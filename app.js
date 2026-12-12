@@ -1,7 +1,7 @@
 // AlertGap map: loads data/counties.json (made by scripts/build_data.py)
 // and US county shapes, then shades each county by its priority score.
 
-const COUNTY_SHAPES = "https://cdn.jsdelivr.net/npm/us-atlas@3/counties-albers-10m.json";
+const COUNTY_SHAPES = "data/counties-albers-10m.json";
 
 const statusEl = document.getElementById("status");
 const detailsEl = document.getElementById("details");
