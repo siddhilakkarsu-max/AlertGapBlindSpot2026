@@ -60,25 +60,35 @@ document.getElementById("add-form").addEventListener("submit", e => {
 
 document.getElementById("filter").addEventListener("change", render);
 
+// Approve / Flag buttons (one listener for the whole library).
+document.getElementById("library").addEventListener("click", e => {
+  const btn = e.target.closest("button[data-kind]");
+  if (btn) review(Number(btn.dataset.id), btn.dataset.kind);
+});
+
 function review(id, kind) {
   const item = items.find(i => i.id === id);
-  const name = (prompt("Your name (you must speak this language):") || "").trim();
-  if (!name) return;
+  const nameBox = document.getElementById("rv-name-" + id);
+  const reasonBox = document.getElementById("rv-reason-" + id);
+  const msg = document.getElementById("rv-msg-" + id);
+  const name = nameBox.value.trim();
+  if (!name) { msg.textContent = "Type your name first."; return; }
 
   const lower = name.toLowerCase();
   if (lower === item.submitter.toLowerCase()) {
-    alert("You can't review your own translation.");
+    msg.textContent = "You can't review your own translation.";
     return;
   }
   if (item.approvals.concat(item.flags).some(r => r.name.toLowerCase() === lower)) {
-    alert("You already reviewed this one.");
+    msg.textContent = "You already reviewed this one.";
     return;
   }
 
   if (kind === "approve") {
     item.approvals.push({ name, at: new Date().toISOString() });
   } else {
-    const reason = (prompt("What's wrong with it?") || "").trim();
+    const reason = reasonBox.value.trim();
+    if (!reason) { msg.textContent = "Say what's wrong so the translator can fix it."; return; }
     item.flags.push({ name, reason, at: new Date().toISOString() });
   }
   save();
@@ -120,8 +130,15 @@ function render() {
         <p class="translation">${escapeHtml(i.translation)}</p>
         <p class="meta">By ${escapeHtml(i.submitter)}${i.approvals.length ? " · Approved by " + i.approvals.map(a => escapeHtml(a.name)).join(", ") : ""}</p>
         ${flags ? `<ul class="flags">${flags}</ul>` : ""}
-        <button onclick="review(${i.id}, 'approve')">Approve</button>
-        <button class="secondary" onclick="review(${i.id}, 'flag')">Flag a problem</button>
+        <div class="review">
+          <label for="rv-name-${i.id}">Review as (you must speak ${escapeHtml(i.language)})</label>
+          <input id="rv-name-${i.id}" placeholder="Your name">
+          <label for="rv-reason-${i.id}">Problem (only if flagging)</label>
+          <input id="rv-reason-${i.id}" placeholder="e.g. wrong word for 'flood'">
+          <button data-id="${i.id}" data-kind="approve">Approve</button>
+          <button class="secondary" data-id="${i.id}" data-kind="flag">Flag a problem</button>
+          <p class="note" id="rv-msg-${i.id}" role="status"></p>
+        </div>
       </article>`;
   }).join("");
 }
