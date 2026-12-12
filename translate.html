@@ -35,11 +35,12 @@
           <select id="alert-type" required></select>
 
           <label for="language">Language</label>
-          <input id="language" required placeholder="e.g. Ilocano, Hmong, Somali">
+          <input id="language" required list="language-list" placeholder="e.g. Ilocano, Hmong, Somali">
+          <datalist id="language-list"></datalist>
 
-          <label for="english">Official English wording</label>
-          <textarea id="english" required rows="3"
-            placeholder="Copy the FCC template text you are translating"></textarea>
+          <label for="english">Official FCC English wording</label>
+          <textarea id="english" required rows="6" readonly></textarea>
+          <p class="note">Keep the parts in [BRACKETS] in English. Officials fill them in when they send the alert.</p>
 
           <label for="translation">Your translation</label>
           <textarea id="translation" required rows="3"></textarea>
@@ -55,10 +56,15 @@
         <h2>Library</h2>
         <label for="filter">Show language</label>
         <select id="filter"><option value="">All languages</option></select>
+        <div id="progress"></div>
         <div id="library"></div>
       </section>
     </div>
 
+    <p class="note">
+      English wording: <a href="https://www.fcc.gov/sites/default/files/FillableAlertTemplates-WEA-MultilingualOrder.pdf">FCC Required Multilingual WEA Templates</a>
+      (January 8, 2025). The FCC already provides official versions in its 13 covered languages.
+    </p>
     <p class="note">
       Demo note: submissions are saved in this browser only. The next step is a shared
       database so volunteers anywhere can review each other's work.

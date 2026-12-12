@@ -5,12 +5,16 @@
 const STORE_KEY = "alertgap-translations";
 const APPROVALS_NEEDED = 2;
 
-// Alert types from the FCC multilingual WEA rule (the FCC lists 18; these are
-// the ones confirmed so far - add the rest from the FCC template PDF).
-const ALERT_TYPES = [
-  "Tornado emergency", "Tornado warning", "Flash flood emergency",
-  "Flash flood warning", "Severe thunderstorm", "Snow squall", "Dust storm",
-  "Hurricane", "Storm surge", "Extreme wind",
+// The 18 official FCC alert templates (English) are loaded from data/fcc_templates.json.
+let templates = [];
+
+// Suggested languages: ones the FCC's 2028 alerts don't cover.
+const SUGGESTED_LANGUAGES = [
+  "Ilocano", "Samoan", "Hawaiian", "Chamorro", "Marshallese", "Japanese", "Hmong",
+  "Khmer", "Lao", "Thai", "Persian (Farsi)", "Dari", "Armenian", "Punjabi", "Urdu",
+  "Bengali", "Gujarati", "Nepali", "Telugu", "Tamil", "Polish", "Ukrainian", "Greek",
+  "Yiddish", "Hebrew", "Amharic", "Somali", "Tigrinya", "Yoruba", "Swahili", "Navajo",
+  "Mixteco", "Burmese", "Karen",
 ];
 
 let items = load();
@@ -36,9 +40,26 @@ function status(item) {
   return item.approvals.length >= APPROVALS_NEEDED ? "approved" : "pending";
 }
 
-// Fill the alert type dropdown.
 const typeSelect = document.getElementById("alert-type");
-ALERT_TYPES.forEach(t => typeSelect.add(new Option(t, t)));
+const englishBox = document.getElementById("english");
+
+const langList = document.getElementById("language-list");
+SUGGESTED_LANGUAGES.forEach(l => langList.appendChild(new Option(l)));
+
+function showTemplate() {
+  const t = templates.find(t => t.type === typeSelect.value);
+  englishBox.value = t ? t.english : "";
+}
+typeSelect.addEventListener("change", showTemplate);
+
+fetch("data/fcc_templates.json")
+  .then(r => r.json())
+  .then(d => {
+    templates = d.templates;
+    templates.forEach(t => typeSelect.add(new Option(t.type, t.type)));
+    showTemplate();
+  })
+  .catch(() => { englishBox.value = "Could not load the FCC templates."; });
 
 // Add a new translation.
 document.getElementById("add-form").addEventListener("submit", e => {
@@ -54,7 +75,7 @@ document.getElementById("add-form").addEventListener("submit", e => {
     flags: [],
   });
   save();
-  e.target.reset();
+  document.getElementById("translation").value = "";
   render();
 });
 
@@ -108,6 +129,14 @@ function render() {
   const langs = [...new Set(items.map(i => i.language))].sort();
   filter.innerHTML = '<option value="">All languages</option>' +
     langs.map(l => `<option ${l === chosen ? "selected" : ""}>${escapeHtml(l)}</option>`).join("");
+
+  const prog = document.getElementById("progress");
+  if (chosen) {
+    const done = new Set(items.filter(i => i.language === chosen && status(i) === "approved").map(i => i.type));
+    prog.innerHTML = `<p><strong>${escapeHtml(chosen)}: ${done.size} of 18 alerts approved</strong></p>`;
+  } else {
+    prog.innerHTML = "";
+  }
 
   const shown = items.filter(i => !chosen || i.language === chosen);
   const box = document.getElementById("library");

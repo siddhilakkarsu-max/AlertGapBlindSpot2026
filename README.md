@@ -31,6 +31,7 @@ language and built a peer-reviewed way for those communities to translate alerts
 | Detailed languages × English ability, by state | US Census ACS 2019–2023, table B16001 (summary file) |
 | Disaster risk by county | FEMA National Risk Index v1.20 (December 2025) |
 | Languages covered by 2028 alerts | FCC multilingual WEA rule |
+| Official English wording of the 18 alerts | FCC Required Multilingual WEA Templates (Jan 8, 2025) → `data/fcc_templates.json` |
 
 **Method:** the census only publishes 12 language groups per county. We split each county's
 mixed groups using its state's detailed language mix, drop languages the FCC covers, and add up
