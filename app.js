@@ -73,9 +73,9 @@ function showCounty(c) {
 
   detailsEl.innerHTML = `
     <h3>${c.name}</h3>
-    <p class="big">${fmt(c.uncovered_lep)}</p>
+    <p class="big">~${fmt(c.uncovered_lep)}</p>
     <p>people speak a language the 2028 alerts won't cover and speak English less than "very well".</p>
-    <h4>Top uncovered languages</h4><ul>${langs}</ul>
+    <h4>Top uncovered languages (estimated)</h4><ul>${langs}</ul>
     <h4>Biggest disaster risks</h4><ul>${hazards}</ul>
     <p>Overall FEMA risk: <strong>${c.risk_score}</strong> / 100 ${c.risk_rating ? `(${c.risk_rating})` : ""}</p>
     <p><a href="translate.html">Help translate alerts for these languages →</a></p>

@@ -27,25 +27,33 @@ language and built a peer-reviewed way for those communities to translate alerts
 
 | Data | Source |
 |---|---|
-| Language spoken at home × English ability, by county | US Census ACS 5-year, table B16001 |
-| Disaster risk by county | FEMA National Risk Index |
+| Language groups × English ability, by county | US Census ACS 2019–2023, table C16001 (summary file) |
+| Detailed languages × English ability, by state | US Census ACS 2019–2023, table B16001 (summary file) |
+| Disaster risk by county | FEMA National Risk Index v1.20 (December 2025) |
 | Languages covered by 2028 alerts | FCC multilingual WEA rule |
 
-**Priority score** = people speaking an uncovered language with limited English × FEMA risk score ÷ 100.
+**Method:** the census only publishes 12 language groups per county. We split each county's
+mixed groups using its state's detailed language mix, drop languages the FCC covers, and add up
+the rest. This is an **estimate**.
+
+**Priority score** = estimated people speaking an uncovered language with limited English × FEMA risk score ÷ 100.
 
 ## Run it
 
 ```bash
-pip install requests
-python scripts/build_data.py      # creates data/counties.json
 python -m http.server 8000        # then open http://localhost:8000
 ```
 
-If the FEMA download fails, save the NRI county table CSV from
-https://hazards.fema.gov/nri/data-resources as `data/NRI_Table_Counties.csv` and run again.
+The data file `data/counties.json` is included. To rebuild it from the public sources:
+
+```bash
+pip install requests
+python scripts/build_data.py
+```
 
 ## What it can't do yet
 
+- County numbers are estimates that assume each county's language mix matches its state's.
 - The census groups some languages (Ilocano is counted with Samoan, Hawaiian and other
   Austronesian languages), so the map shows language **groups**, not single languages.
 - Census figures are survey estimates with margins of error.

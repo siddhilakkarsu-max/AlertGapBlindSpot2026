@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AlertGap: about</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -30,19 +31,27 @@
 
     <h2>How the map works</h2>
     <ol>
-      <li>Census table B16001 counts, for each county, people who speak each language
-        group at home and speak English less than "very well."</li>
-      <li>We keep only language groups the FCC's 13 don't cover.</li>
+      <li>For every county, Census table C16001 counts people who speak English less than
+        "very well," in 12 language groups.</li>
+      <li>Some groups ("Other Asian and Pacific Island," "Other Indo-European," and others)
+        mix covered and uncovered languages. We split each county's group using its state's
+        detailed language mix (Census table B16001, 42 groups).</li>
+      <li>We drop languages the FCC covers and add up the rest. This gives an
+        <strong>estimate</strong> of residents the 2028 alerts will miss.</li>
       <li>FEMA's National Risk Index gives each county a risk score (0–100).</li>
-      <li>Priority = people not covered × risk score ÷ 100.</li>
+      <li>Priority = estimated people not covered × risk score ÷ 100.</li>
     </ol>
 
     <h2>What this can't do yet</h2>
     <ul>
+      <li>County numbers are estimates: they assume a county's language mix matches its
+        state's. A county with an unusual community may be over- or under-counted.</li>
       <li>The census groups some languages together (for example, Ilocano is counted
         with Samoan, Hawaiian and other Austronesian languages). The map shows
         language <em>groups</em>, not single languages.</li>
-      <li>Census numbers are estimates from a survey and have margins of error.</li>
+      <li>Census numbers come from a survey and have margins of error.</li>
+      <li>Connecticut's new planning regions and Puerto Rico aren't drawn on the map,
+        though they appear in the data.</li>
       <li>Community translations are not official FCC wording.</li>
       <li>The translation library saves to one browser in this demo.</li>
     </ul>

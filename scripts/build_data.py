@@ -1,201 +1,199 @@
 """
 Build data/counties.json for the AlertGap map.
 
-Combines two free public datasets:
-  1. US Census ACS 5-year table B16001 (language spoken at home by
-     ability to speak English), county level.
-  2. FEMA National Risk Index (NRI), county level.
+Data (all free, no API key needed):
+  1. US Census ACS 2019-2023 5-year table-based summary files
+     - C16001 (12 language groups x English ability) for every county
+     - B16001 (42 language groups x English ability) for every state
+  2. FEMA National Risk Index v1.20, county table (OpenFEMA)
+  3. County names: us-atlas county shapes (data/counties-albers-10m.json)
 
-Run:  python scripts/build_data.py
-Needs: Python 3.9+ and the 'requests' package (pip install requests).
+Method
+  The FCC's 2028 emergency alerts cover English + 13 languages. The census
+  county table only has 12 groups. Three of them ("Other Asian and Pacific Island",
+  "Other and unspecified", "Other Indo-European") plus parts of two others
+  ("Russian, Polish, or other Slavic", "German or other West Germanic") contain
+  languages the FCC does not cover. For each county we split those groups into
+  specific languages using that state's detailed (B16001) mix, then drop the
+  covered languages (German, Russian, Italian, Portuguese, Hindi). The result is
+  an ESTIMATE of residents who speak an uncovered language and speak English
+  less than "very well".
 
-If the FEMA download fails, download the NRI county table CSV yourself from
-https://hazards.fema.gov/nri/data-resources and save it as data/NRI_Table_Counties.csv
+Run:  pip install requests
+      python scripts/build_data.py
 """
 
 import csv
 import io
 import json
 import os
-import sys
 import zipfile
 
 import requests
 
-ACS_YEAR = "2023"
-ACS_BASE = f"https://api.census.gov/data/{ACS_YEAR}/acs/acs5"
-NRI_ZIP_URL = ("https://hazards.fema.gov/nri/Content/StaticDocuments/"
-               "DataDownload//NRI_Table_Counties/NRI_Table_Counties.zip")
+SF = ("https://www2.census.gov/programs-surveys/acs/summary_file/2023/"
+      "table-based-SF/data/5YRData/acsdt5y2023-{}.dat")
+NRI_ZIP = ("https://www.fema.gov/about/reports-and-data/openfema/nri/v120/"
+           "NRI_Table_Counties.zip")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(HERE, "..", "data")
-NRI_CSV = os.path.join(DATA_DIR, "NRI_Table_Counties.csv")
-OUT_JSON = os.path.join(DATA_DIR, "counties.json")
+DATA = os.path.join(HERE, "..", "data")
 
-# Languages the FCC will cover in Wireless Emergency Alerts by June 2028:
-# English plus these 13 (source: fcc.gov multilingual WEA page).
-# A census language group counts as "covered" if its name starts with one of these.
-FCC_COVERED = [
-    "Spanish", "Chinese", "Tagalog", "Vietnamese", "Arabic", "French",
-    "Korean", "Russian", "Haitian", "German", "Hindi", "Portuguese", "Italian",
-]
+# County group column (C16001, "speak English less than very well") -> the
+# detailed B16001 language groups inside it, with their B16001 column.
+GROUPS = {
+    "C16001_E011": {"German": "B16001_E020",
+                    "Yiddish, Pennsylvania Dutch or other West Germanic languages": "B16001_E023"},
+    "C16001_E014": {"Russian": "B16001_E029", "Polish": "B16001_E032",
+                    "Serbo-Croatian": "B16001_E035",
+                    "Ukrainian or other Slavic languages": "B16001_E038"},
+    "C16001_E017": {"Italian": "B16001_E014", "Portuguese": "B16001_E017",
+                    "Greek": "B16001_E026", "Armenian": "B16001_E041",
+                    "Persian (incl. Farsi, Dari)": "B16001_E044",
+                    "Gujarati": "B16001_E047", "Hindi": "B16001_E050",
+                    "Urdu": "B16001_E053", "Punjabi": "B16001_E056",
+                    "Bengali": "B16001_E059",
+                    "Nepali, Marathi, or other Indic languages": "B16001_E062",
+                    "Other Indo-European languages": "B16001_E065"},
+    "C16001_E032": {"Telugu": "B16001_E068", "Tamil": "B16001_E071",
+                    "Malayalam, Kannada, or other Dravidian languages": "B16001_E074",
+                    "Japanese": "B16001_E080", "Hmong": "B16001_E086",
+                    "Thai, Lao, or other Tai-Kadai languages": "B16001_E095",
+                    "Khmer": "B16001_E092",
+                    "Ilocano, Samoan, Hawaiian, or other Austronesian languages": "B16001_E104",
+                    "Other languages of Asia": "B16001_E098"},
+    "C16001_E038": {"Hebrew": "B16001_E110",
+                    "Amharic, Somali, or other Afro-Asiatic languages": "B16001_E113",
+                    "Navajo": "B16001_E122",
+                    "Other Native languages of North America": "B16001_E125",
+                    "Yoruba, Twi, Igbo, or other languages of Western Africa": "B16001_E116",
+                    "Swahili or other languages of Central, Eastern, and Southern Africa": "B16001_E119",
+                    "Other and unspecified languages": "B16001_E128"},
+}
+COVERED_HERE = {"German", "Russian", "Italian", "Portuguese", "Hindi"}
 
-# FEMA NRI hazard columns we show (risk score columns end in _RISKS).
 HAZARDS = {
-    "WFIR": "Wildfire",
-    "HRCN": "Hurricane",
-    "RFLD": "River flooding",
-    "CFLD": "Coastal flooding",
-    "TRND": "Tornado",
-    "ERQK": "Earthquake",
-    "HWAV": "Heat wave",
-    "WNTW": "Winter weather",
+    "AVLN": "Avalanche", "CFLD": "Coastal flooding", "CWAV": "Cold wave",
+    "DRGT": "Drought", "ERQK": "Earthquake", "HAIL": "Hail", "HWAV": "Heat wave",
+    "HRCN": "Hurricane", "ISTM": "Ice storm", "LNDS": "Landslide",
+    "LTNG": "Lightning", "IFLD": "Inland flooding", "SWND": "Strong wind",
+    "TRND": "Tornado", "TSUN": "Tsunami", "VLCN": "Volcanic activity",
+    "WFIR": "Wildfire", "WNTW": "Winter weather",
 }
 
 
-def is_covered(group_name):
-    return any(group_name.startswith(c) for c in FCC_COVERED)
+def read_sf(table, prefix):
+    """Yield (geo_id, {column: value}) rows for one geography level."""
+    text = requests.get(SF.format(table), timeout=600).text
+    lines = text.split("\n")
+    head = lines[0].split("|")
+    for line in lines[1:]:
+        if line.startswith(prefix):
+            yield line.split("|")[0], dict(zip(head, line.split("|")))
 
 
-def get_language_variables():
-    """Read the B16001 variable list and keep the 'less than very well' ones.
-
-    Returns {variable_code: language_group_name}.
-    """
-    url = f"{ACS_BASE}/groups/B16001.json"
-    meta = requests.get(url, timeout=60).json()["variables"]
-    out = {}
-    for code, info in meta.items():
-        if not code.endswith("E"):          # skip margins of error etc.
-            continue
-        label = info["label"]               # e.g. Estimate!!Total:!!Hmong:!!Speak English less than "very well"
-        parts = [p.strip().rstrip(":") for p in label.split("!!")]
-        if len(parts) >= 4 and parts[-1].startswith("Speak English less than"):
-            out[code] = parts[-2]
-    if not out:
-        sys.exit("Could not find B16001 variables - check ACS_YEAR.")
-    return out
+def num(x):
+    try:
+        return max(0.0, float(x))
+    except (TypeError, ValueError):
+        return 0.0
 
 
-def get_county_language_data(var_map):
-    """Download 'less than very well' counts for every county."""
-    codes = list(var_map)
-    rows_by_fips = {}
-    # The Census API allows ~50 variables per call, so ask in chunks.
-    for i in range(0, len(codes), 45):
-        chunk = codes[i:i + 45]
-        params = {"get": "NAME," + ",".join(chunk),
-                  "for": "county:*", "in": "state:*"}
-        key = os.environ.get("CENSUS_API_KEY")
-        if key:
-            params["key"] = key
-        res = requests.get(ACS_BASE, params=params, timeout=120)
-        res.raise_for_status()
-        table = res.json()
-        header, body = table[0], table[1:]
-        for row in body:
-            rec = dict(zip(header, row))
-            fips = rec["state"] + rec["county"]
-            entry = rows_by_fips.setdefault(fips, {"name": rec["NAME"], "langs": {}})
-            for code in chunk:
-                val = rec.get(code)
-                n = int(val) if val not in (None, "", "null") and int(val) > 0 else 0
-                entry["langs"][var_map[code]] = n
-        print(f"  census: got variables {i + 1}-{i + len(chunk)}")
-    return rows_by_fips
-
-
-def load_nri():
-    """Return {county_fips: {...risk fields...}} from the FEMA NRI table."""
-    if not os.path.exists(NRI_CSV):
-        print("Downloading FEMA National Risk Index (county table)...")
-        try:
-            res = requests.get(NRI_ZIP_URL, timeout=300)
-            res.raise_for_status()
-            zf = zipfile.ZipFile(io.BytesIO(res.content))
-            name = next(n for n in zf.namelist() if n.lower().endswith(".csv"))
-            with open(NRI_CSV, "wb") as f:
-                f.write(zf.read(name))
-        except Exception as err:
-            sys.exit(f"FEMA download failed ({err}). Download the county CSV from "
-                     "https://hazards.fema.gov/nri/data-resources and save it as "
-                     f"{NRI_CSV}")
-
-    out = {}
-    with open(NRI_CSV, newline="", encoding="utf-8-sig") as f:
-        for row in csv.DictReader(f):
-            fips = (row.get("STCOFIPS") or "").zfill(5)
-            if not fips.strip("0"):
-                continue
-
-            def num(col):
-                try:
-                    return float(row.get(col) or 0)
-                except ValueError:
-                    return 0.0
-
-            hazards = {label: round(num(f"{code}_RISKS"), 1)
-                       for code, label in HAZARDS.items()}
-            out[fips] = {
-                "risk_score": round(num("RISK_SCORE"), 1),   # 0-100 percentile
-                "risk_rating": row.get("RISK_RATNG", ""),
-                "hazards": hazards,
-            }
-    return out
+def county_names():
+    topo = json.load(open(os.path.join(DATA, "counties-albers-10m.json")))
+    states = {g["id"]: g["properties"]["name"]
+              for g in topo["objects"]["states"]["geometries"]}
+    names = {}
+    for g in topo["objects"]["counties"]["geometries"]:
+        fips, st = g["id"], states.get(g["id"][:2], "")
+        if st == "Louisiana":
+            kind = " Parish"
+        elif st in ("Alaska", "District of Columbia"):
+            kind = ""
+        elif st == "Virginia" and int(fips[2:]) >= 500:
+            kind = " city"
+        else:
+            kind = " County"
+        names[fips] = f'{g["properties"]["name"]}{kind}, {st}'
+    # Connecticut switched from counties to planning regions in 2022; the census
+    # uses the new region codes, which the county shapes file does not have.
+    for fips in [f"09{n}" for n in range(110, 200, 10)]:
+        names.setdefault(fips, f"Connecticut planning region {fips}")
+    names.setdefault("02063", "Chugach Census Area, Alaska")
+    names.setdefault("02066", "Copper River Census Area, Alaska")
+    return names
 
 
 def main():
-    os.makedirs(DATA_DIR, exist_ok=True)
+    print("Census: state detail (B16001)...")
+    state_mix = {}
+    for geo, row in read_sf("b16001", "0400000US"):
+        state_mix[geo[9:]] = {lang: num(row.get(col))
+                              for g in GROUPS.values() for lang, col in g.items()}
 
-    print("Reading census language table definitions...")
-    var_map = get_language_variables()
-    groups = sorted(set(var_map.values()))
-    uncovered = [g for g in groups if not is_covered(g)]
-    print(f"  {len(groups)} language groups, {len(uncovered)} not covered by FCC alerts")
+    print("Census: county groups (C16001)...")
+    est = {}
+    for geo, row in read_sf("c16001", "0500000US"):
+        fips = geo[9:]
+        mix = state_mix.get(fips[:2])
+        if not mix:
+            continue
+        langs = {}
+        for gcol, members in GROUPS.items():
+            county_lep = num(row.get(gcol))
+            state_total = sum(mix[l] for l in members)
+            if not county_lep or not state_total:
+                continue
+            for lang in members:
+                if lang not in COVERED_HERE and mix[lang]:
+                    langs[lang] = langs.get(lang, 0) + county_lep * mix[lang] / state_total
+        est[fips] = langs
 
-    print("Downloading county language data...")
-    lang = get_county_language_data(var_map)
+    print("FEMA National Risk Index...")
+    z = zipfile.ZipFile(io.BytesIO(requests.get(NRI_ZIP, timeout=600).content))
+    name = next(n for n in z.namelist() if n.startswith("NRI_Table") and n.endswith(".csv"))
+    risk = {}
+    for row in csv.DictReader(io.StringIO(z.read(name).decode("utf-8-sig"))):
+        fips = row["STCOFIPS"].zfill(5)
+        hz = sorted(((HAZARDS[k], round(num(row.get(k + "_RISKS")), 1)) for k in HAZARDS),
+                    key=lambda kv: -kv[1])
+        risk[fips] = (round(num(row["RISK_SCORE"]), 1), row["RISK_RATNG"],
+                      [[h, s] for h, s in hz[:3] if s > 0])
 
-    nri = load_nri()
+    write_json(est, risk)
 
+
+def write_json(est, risk):
+    names = county_names()
     counties = []
-    for fips, rec in lang.items():
-        langs = rec["langs"]
-        unc = {g: n for g, n in langs.items() if not is_covered(g) and n > 0}
-        uncovered_total = sum(unc.values())
-        risk = nri.get(fips, {"risk_score": 0, "risk_rating": "", "hazards": {}})
-        top_hazards = sorted(risk["hazards"].items(), key=lambda kv: -kv[1])[:3]
-
+    for fips, langs in est.items():
+        score, rating, hz = risk.get(fips, (0, "", []))
+        total = round(sum(langs.values()))
+        top = sorted(langs.items(), key=lambda kv: -kv[1])[:3]
         counties.append({
             "fips": fips,
-            "name": rec["name"],
-            "uncovered_lep": uncovered_total,       # people who speak an uncovered
-                                                    # language AND English < "very well"
-            "top_uncovered": sorted(unc.items(), key=lambda kv: -kv[1])[:5],
-            "risk_score": risk["risk_score"],
-            "risk_rating": risk["risk_rating"],
-            "top_hazards": [[h, s] for h, s in top_hazards if s > 0],
-            # Simple, explainable priority: people at risk of not understanding
-            # an alert, weighted by how disaster-prone the county is.
-            "priority": round(uncovered_total * risk["risk_score"] / 100),
+            "name": names.get(fips, "Puerto Rico" if fips.startswith("72") else fips),
+            "uncovered_lep": total,
+            "top_uncovered": [[l, round(v)] for l, v in top if round(v) > 0],
+            "risk_score": score,
+            "risk_rating": rating,
+            "top_hazards": hz,
+            "priority": round(total * score / 100),
         })
-
     counties.sort(key=lambda c: -c["priority"])
-    output = {
+    out = {
         "source": {
-            "census": f"ACS {ACS_YEAR} 5-year, table B16001",
-            "risk": "FEMA National Risk Index, county table",
-            "fcc_covered": FCC_COVERED,
+            "census": "ACS 2019-2023 5-year summary files: C16001 (county), B16001 (state)",
+            "risk": "FEMA National Risk Index v1.20 (December 2025), county table",
+            "method": "County 'other' language groups split by each state's detailed mix; estimate",
         },
-        "uncovered_groups": uncovered,
         "counties": counties,
     }
-    with open(OUT_JSON, "w", encoding="utf-8") as f:
-        json.dump(output, f)
-    print(f"Wrote {len(counties)} counties to {OUT_JSON}")
-    print("Top 10 counties by priority:")
+    with open(os.path.join(DATA, "counties.json"), "w", encoding="utf-8") as f:
+        json.dump(out, f, separators=(",", ":"))
+    print(f"Wrote {len(counties)} counties. Top 10:")
     for c in counties[:10]:
-        print(f"  {c['name']}: {c['uncovered_lep']:,} people, risk {c['risk_score']}")
+        print(f"  {c['name']}: ~{c['uncovered_lep']:,} people, risk {c['risk_score']}")
 
 
 if __name__ == "__main__":
