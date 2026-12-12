@@ -56,6 +56,7 @@ function draw(data, us) {
     .attr("d", path);
 
   drawLegend(color, maxPriority);
+  loadLive(byFips);
   fillSearch(data.counties, byFips);
   fillTable(data.counties.slice(0, 25));
 }
@@ -67,6 +68,75 @@ function moe(x) {
 function reliability(x) {
   // Census guidance: a margin of error larger than half the estimate means low reliability.
   return x.e > 0 && x.m > x.e / 2 ? ' <span class="flag">low reliability</span>' : "";
+}
+
+// ---------------------------------------------------------------- live NWS alerts
+const NWS_URL = "https://api.weather.gov/alerts/active?status=actual";
+let LIVE = {};          // county fips -> active NWS alerts touching it
+
+// NWS event names that match one of the FCC's 18 multilingual templates.
+const FCC_MATCH = {
+  "Tornado Warning": "Tornado Warning", "Flash Flood Warning": "Flash Flood Warning",
+  "Severe Thunderstorm Warning": "Severe Thunderstorm Warning", "Snow Squall Warning": "Snow Squall Warning",
+  "Dust Storm Warning": "Dust Storm Warning", "Hurricane Warning": "Hurricane Warning",
+  "Storm Surge Warning": "Storm Surge Warning", "Extreme Wind Warning": "Extreme Wind Warning",
+  "Tsunami Warning": "Tsunami Warning", "Avalanche Warning": "Avalanche Warning",
+  "Fire Warning": "Fire Warning", "Hazardous Materials Warning": "Hazardous Materials Warning",
+  "911 Telephone Outage Emergency": "911 Outage Alert", "Earthquake Warning": "Earthquake Warning",
+  "Boil Water Advisory": "Boil Water Advisory",
+};
+
+function loadLive(byFips) {
+  const statusEl2 = document.getElementById("live-status");
+  fetch(NWS_URL, { headers: { Accept: "application/geo+json" } })
+    .then(r => r.json())
+    .then(j => {
+      LIVE = {};
+      for (const f of j.features || []) {
+        const a = f.properties;
+        if (a.status !== "Actual" || !["Alert", "Update"].includes(a.messageType)) continue;
+        // SAME codes look like "015009": a leading 0, then state + county FIPS.
+        for (const same of (a.geocode && a.geocode.SAME) || []) {
+          const fips = same.slice(1);
+          if (byFips.has(fips)) (LIVE[fips] = LIVE[fips] || []).push(a);
+        }
+      }
+      const rows = Object.keys(LIVE).map(f => byFips.get(f)).filter(c => c.documented.e > 0)
+        .sort((a, b) => b.documented.e - a.documented.e);
+      const when = new Date().toLocaleString();
+      statusEl2.textContent = `${(j.features || []).length} active NWS alerts as of ${when}. ` +
+        `${rows.length} counties with a documented gap are under at least one. Biggest gaps first:`;
+      document.querySelector("#live-table tbody").innerHTML = rows.slice(0, 15).map(c => {
+        const events = [...new Set(LIVE[c.fips].map(a => a.event))].join(", ");
+        const langs = [...new Set(LIVE[c.fips].map(a => a.language || "not stated"))].join(", ");
+        return `<tr><td><button class="link" data-fips="${c.fips}">${c.name}</button></td>
+          <td>${fmt(c.documented.e)}</td><td>${escapeText(events)}</td><td>${escapeText(langs)}</td></tr>`;
+      }).join("");
+    })
+    .catch(() => { statusEl2.textContent = "Couldn't reach the National Weather Service right now."; });
+
+  document.getElementById("live-table").addEventListener("click", e => {
+    const b = e.target.closest("button[data-fips]");
+    if (b) { showCounty(byFips.get(b.dataset.fips)); document.getElementById("panel").scrollIntoView(); }
+  });
+}
+
+function escapeText(s) {
+  return String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+}
+
+function liveAlerts(fips) {
+  const list = LIVE[fips];
+  if (!list || !list.length) return "";
+  const items = list.map(a => {
+    const tpl = FCC_MATCH[a.event];
+    return `<li><strong>${escapeText(a.event)}</strong> · ${escapeText(a.senderName || "")}
+      ${a.expires ? `· until ${escapeText(new Date(a.expires).toLocaleString())}` : ""}
+      · language: ${escapeText(a.language || "not stated")}
+      ${tpl ? `<br><a href="translate.html">FCC template "${escapeText(tpl)}" exists → see community translations</a>`
+            : `<br><span class="note">No FCC multilingual template for this alert type.</span>`}</li>`;
+  }).join("");
+  return `<div class="live-box"><h4>Active NWS alerts now</h4><ul>${items}</ul></div>`;
 }
 
 let GROUP_INFO = {};   // group code -> {name, class, note}, from counties.json
@@ -102,6 +172,7 @@ function showCounty(c) {
 
   detailsEl.innerHTML = `
     <h3>${c.name}</h3>
+    ${liveAlerts(c.fips)}
     <p class="big">${fmt(c.documented.e)}${moe(c.documented)}</p>
     <p>residents (age 5+) speak English less than "very well" and speak a language
       <strong>no</strong> 2028 FCC alert template covers.${reliability(c.documented)}</p>
