@@ -88,3 +88,6 @@ th { color: #4a5563; }
 
 .review { margin-top: 8px; max-width: 420px; }
 .review label { font-weight: 500; }
+.moe { color: #4a5563; font-size: 0.85em; }
+.flag { font-size: 12px; background: #fef3c7; color: #78350f; padding: 1px 6px; border-radius: 8px; }
+#details li { margin-bottom: 6px; }

@@ -27,17 +27,18 @@ language and built a peer-reviewed way for those communities to translate alerts
 
 | Data | Source |
 |---|---|
-| Language groups × English ability, by county | US Census ACS 2019–2023, table C16001 (summary file) |
-| Detailed languages × English ability, by state | US Census ACS 2019–2023, table B16001 (summary file) |
-| Disaster risk by county | FEMA National Risk Index v1.20 (December 2025) |
+| Language groups × English ability, by county, with margins of error | US Census ACS 2020–2024, table C16001 (summary file) |
+| Disaster risk by county (overall + 5 hazards) | FEMA National Risk Index v1.20 (December 2025) |
 | Languages covered by 2028 alerts | FCC multilingual WEA rule |
 | Official English wording of the 18 alerts | FCC Required Multilingual WEA Templates (Jan 8, 2025) → `data/fcc_templates.json` |
 
-**Method:** the census only publishes 12 language groups per county. We split each county's
-mixed groups using its state's detailed language mix, drop languages the FCC covers, and add up
-the rest. This is an **estimate**.
+**Method:** each of the 12 census language groups is labeled covered, uncovered or mixed.
+The **documented gap** is the uncovered groups; the **possible gap** is the mixed groups, kept
+separate. Sums carry a Census-method margin of error. We do not assign state or regional language
+detail to counties.
 
-**Priority score** = estimated people speaking an uncovered language with limited English × FEMA risk score ÷ 100.
+**Outreach priority** = documented gap × FEMA risk score ÷ 100. It ranks where to start; it does
+not count people who will miss a future alert.
 
 ## Run it
 
@@ -52,9 +53,11 @@ pip install requests
 python scripts/build_data.py
 ```
 
+(`python scripts/build_data.py combined.csv` rebuilds from a saved combined file instead of downloading.)
+
 ## What it can't do yet
 
-- County numbers are estimates that assume each county's language mix matches its state's.
+- It can't name the exact language in each county, only the census language group.
 - The census groups some languages (Ilocano is counted with Samoan, Hawaiian and other
   Austronesian languages), so the map shows language **groups**, not single languages.
 - Census figures are survey estimates with margins of error.
