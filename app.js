@@ -70,6 +70,18 @@ function reliability(x) {
 }
 
 let GROUP_INFO = {};   // group code -> {name, class, note}, from counties.json
+let LOCAL = {};        // county fips -> named-language evidence, from local_evidence.json
+
+fetch("data/local_evidence.json").then(r => r.json()).then(d => { LOCAL = d.counties; }).catch(() => {});
+
+function localEvidence(fips) {
+  const items = LOCAL[fips];
+  if (!items) return "";
+  return `<div class="evidence"><h4>Local evidence (named language)</h4>` + items.map(x => `
+      <p><strong>${x.language}:</strong> ${x.evidence}
+      <br><a href="${x.url}">${x.source}</a> (${x.dates})</p>`).join("") +
+    `<p class="note">From a local source, kept separate from the Census estimate above.</p></div>`;
+}
 
 function groupList(groups) {
   const rows = groups.map(([code, e, m]) => ({ ...GROUP_INFO[code], e, m })).filter(g => g.e > 0);
@@ -94,6 +106,7 @@ function showCounty(c) {
     <p>residents (age 5+) speak English less than "very well" and speak a language
       <strong>no</strong> 2028 FCC alert template covers.${reliability(c.documented)}</p>
     <ul>${groupList(c.documented.groups)}</ul>
+    ${localEvidence(c.fips)}
 
     <h4>Possible gap: ${fmt(c.possible.e)}${moe(c.possible)}</h4>
     <p class="note">These groups mix covered and uncovered languages. The census doesn't say how they split.</p>

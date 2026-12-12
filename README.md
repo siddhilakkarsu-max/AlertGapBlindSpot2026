@@ -66,12 +66,22 @@ python scripts/build_data.py
 
 ## Who else works on this (what we searched)
 
-- Washington State Emergency Management has a language map for its own counties, without disaster risk.
-- FEMA analyzes the languages of affected areas after each disaster, internally.
-- Translators Without Borders does volunteer humanitarian translation.
+- **GAO (January 2026):** found that from December 2019 to December 2024 state and local alerting
+  authorities mostly sent English-only phone alerts, while NWS sends them in English and Spanish.
+  ([GAO-26-107680](https://www.gao.gov/products/gao-26-107680))
+- **National Weather Service:** pilots AI translation of some forecasts and warnings into Spanish,
+  Simplified Chinese, Vietnamese, French and Samoan, in about a quarter of forecast offices as of
+  December 2025 (same GAO report).
+- **FCC:** template alerts in English + 13 languages + ASL, required by June 12, 2028.
+- **Reviewed message libraries:** Portland PublicAlerts (1,200+ messages, 26–32 languages) and
+  California OES (sample messages in 20 languages) already publish reviewed wording. AlertGap links
+  to them instead of duplicating them.
+- **Washington State Emergency Management** maps languages for its own counties, without disaster risk.
+- **FEMA** analyzes the languages of affected areas after each disaster, internally.
 
-We did not find a public, nationwide map crossing disaster risk with languages
-the 2028 alerts won't cover.
+**What we didn't find:** a public, nationwide county map that separates languages the 2028 FCC
+templates cover from those they don't, set beside FEMA risk, plus an open two-reviewer record for
+translating those exact 18 templates.
 
 ## AI tools used
 
