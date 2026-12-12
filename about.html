@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AlertGap: about</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>AlertGap</h1>
+    <nav>
+      <a href="index.html">Gap map</a>
+      <a href="translate.html">Translation library</a>
+      <a href="about.html" class="active">About</a>
+    </nav>
+  </header>
+
+  <main class="narrow">
+    <h2>The problem</h2>
+    <p>
+      After the 2023 Maui wildfire, the FCC voted to send emergency phone alerts in
+      13 more languages. The deadline is now June 12, 2028. Until then, alerts go out
+      in English and Spanish only.
+    </p>
+    <p>
+      Even in 2028, the 13 languages are the most common <em>nationwide</em>. Languages
+      concentrated in specific places, often places with high disaster risk, are left out.
+    </p>
+
+    <h2>How the map works</h2>
+    <ol>
+      <li>Census table B16001 counts, for each county, people who speak each language
+        group at home and speak English less than "very well."</li>
+      <li>We keep only language groups the FCC's 13 don't cover.</li>
+      <li>FEMA's National Risk Index gives each county a risk score (0–100).</li>
+      <li>Priority = people not covered × risk score ÷ 100.</li>
+    </ol>
+
+    <h2>What this can't do yet</h2>
+    <ul>
+      <li>The census groups some languages together (for example, Ilocano is counted
+        with Samoan, Hawaiian and other Austronesian languages). The map shows
+        language <em>groups</em>, not single languages.</li>
+      <li>Census numbers are estimates from a survey and have margins of error.</li>
+      <li>Community translations are not official FCC wording.</li>
+      <li>The translation library saves to one browser in this demo.</li>
+    </ul>
+
+    <h2>Next steps</h2>
+    <ul>
+      <li>Use the Census detailed language tables (500+ languages) where available.</li>
+      <li>Move the library to a shared database and recruit volunteers in the
+        highest-priority counties.</li>
+      <li>Share the county list with local emergency managers and the FCC.</li>
+    </ul>
+  </main>
+</body>
+</html>

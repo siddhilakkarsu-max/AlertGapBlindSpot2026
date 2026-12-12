@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AlertGap: community translation library</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>AlertGap</h1>
+    <nav>
+      <a href="index.html">Gap map</a>
+      <a href="translate.html" class="active">Translation library</a>
+      <a href="about.html">About</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="intro">
+      <p>
+        Native speakers translate official English alert wording into languages the
+        FCC's 2028 alerts won't cover. A translation is <strong>approved only after two
+        other speakers check it</strong>. These are community translations, not official FCC wording.
+      </p>
+    </section>
+
+    <div class="layout">
+      <section class="card">
+        <h2>Add a translation</h2>
+        <form id="add-form">
+          <label for="alert-type">Alert type</label>
+          <select id="alert-type" required></select>
+
+          <label for="language">Language</label>
+          <input id="language" required placeholder="e.g. Ilocano, Hmong, Somali">
+
+          <label for="english">Official English wording</label>
+          <textarea id="english" required rows="3"
+            placeholder="Copy the FCC template text you are translating"></textarea>
+
+          <label for="translation">Your translation</label>
+          <textarea id="translation" required rows="3"></textarea>
+
+          <label for="submitter">Your name</label>
+          <input id="submitter" required>
+
+          <button type="submit">Submit for review</button>
+        </form>
+      </section>
+
+      <section class="card grow">
+        <h2>Library</h2>
+        <label for="filter">Show language</label>
+        <select id="filter"><option value="">All languages</option></select>
+        <div id="library"></div>
+      </section>
+    </div>
+
+    <p class="note">
+      Demo note: submissions are saved in this browser only. The next step is a shared
+      database so volunteers anywhere can review each other's work.
+    </p>
+  </main>
+
+  <script src="library.js"></script>
+</body>
+</html>

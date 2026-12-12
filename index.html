@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AlertGap: who emergency alerts will still miss</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>AlertGap</h1>
+    <nav>
+      <a href="index.html" class="active">Gap map</a>
+      <a href="translate.html">Translation library</a>
+      <a href="about.html">About</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="intro">
+      <p>
+        By June 2028, US emergency phone alerts must support English plus 13 languages.
+        This map shows counties where many people speak a <strong>different</strong> language,
+        don't speak English very well, and face high disaster risk.
+      </p>
+    </section>
+
+    <div class="layout">
+      <div class="map-box">
+        <svg id="map" viewBox="0 0 975 610" role="img"
+             aria-label="Map of US counties shaded by alert language gap"></svg>
+        <div id="legend"></div>
+        <p id="status">Loading data...</p>
+      </div>
+
+      <aside id="panel">
+        <h2>Pick a county</h2>
+        <label for="search">Search</label>
+        <input id="search" list="county-list" placeholder="e.g. Maui County, Hawaii">
+        <datalist id="county-list"></datalist>
+        <div id="details"><p>Click a county on the map, or search above.</p></div>
+      </aside>
+    </div>
+
+    <section>
+      <h2>Top 25 counties</h2>
+      <div class="table-box">
+        <table id="top-table">
+          <thead>
+            <tr>
+              <th>#</th><th>County</th><th>People not covered*</th>
+              <th>Main uncovered languages</th><th>Disaster risk (0–100)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="note">
+        *Residents who speak a language group not covered by the FCC's 13 and speak
+        English less than "very well." Census groups some languages together.
+        Sources: US Census ACS table B16001; FEMA National Risk Index.
+      </p>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+  <script src="app.js"></script>
+</body>
+</html>
