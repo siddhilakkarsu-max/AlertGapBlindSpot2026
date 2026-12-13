@@ -47,18 +47,64 @@
       <li>Outreach priority = documented gap × overall risk score ÷ 100.</li>
     </ol>
 
-    <h2>What this can't do yet</h2>
+    <h2 id="limitations">Limitations</h2>
+    <p>What this prototype does not show, and where it could mislead if read too literally.</p>
+
+    <h3>The numbers</h3>
     <ul>
-      <li>It can't name the exact language in each county. The county table groups languages
-        (for example, Ilocano is inside "Other Asian and Pacific Island languages"). We do not
-        guess county languages from state or regional data.</li>
-      <li>It ranks where to start outreach. It does not count people who will miss a future
-        alert, and FEMA scores are relative, not predictions.</li>
-      <li>Census numbers come from a survey; small counties can have large margins of error.</li>
-      <li>Connecticut's planning regions and Puerto Rico are in the data but not drawn on the map.</li>
-      <li>Community translations are not official FCC wording.</li>
-      <li>The translation library saves to one browser in this demo.</li>
+      <li><strong>Language groups, not languages.</strong> The county table groups languages
+        (Ilocano is inside "Other Asian and Pacific Island languages"). The map can't name the
+        exact language in a county. We don't guess county languages from state or regional data.
+        Language links on county cards are examples of what a group contains, not county counts.
+        Named languages come only from cited local sources.</li>
+      <li><strong>Survey estimates.</strong> ACS 2020–2024 is a five-year average from a survey, not
+        a count of who lives there today. Small counties can have large margins of error. We show
+        each margin and flag the unreliable ones.</li>
+      <li><strong>Self-reported English ability.</strong> "Less than very well" is how people rate
+        themselves. Some of them could read an English alert, and some people who say "very well"
+        couldn't read one under stress.</li>
+      <li><strong>The possible gap is a range, not a number.</strong> Mixed groups contain both
+        covered and uncovered languages, so anywhere from none to all of them could be uncovered.</li>
+      <li><strong>Priority is not a prediction.</strong> FEMA scores are relative, and
+        documented gap × risk ranks where to start outreach. It does not count people who will
+        miss a future alert.</li>
+      <li><strong>Missing FEMA data.</strong> FEMA rates all 78 Puerto Rico municipios
+        "Insufficient Data". They show "No FEMA data" and are not ranked. Missing is not low risk.</li>
+      <li><strong>Map gaps.</strong> Connecticut's planning regions and Puerto Rico are in the data
+        and search but not drawn on the map. Connecticut's regions (2022) are newer than the bundled
+        county shapes, and the bundled US map leaves out Puerto Rico. Puerto Rico municipios are
+        labeled by FIPS code.</li>
     </ul>
+
+    <h3>The translation library</h3>
+    <ul>
+      <li><strong>Community translations, not official wording.</strong> Nothing here is approved by
+        the FCC or by any alert-sending agency.</li>
+      <li><strong>One browser only.</strong> Translations are saved in the browser that made them.
+        Export and import move them between devices, but there is no shared database yet.</li>
+      <li><strong>Reviewer names are not verified.</strong> The two-reviewer rule blocks self-review
+        and double review by the same name, but anyone can type any name. Verified reviewers need
+        accounts and a shared database.</li>
+      <li><strong>The fill-in check only checks brackets.</strong> It makes sure [LOCATION], [TIME],
+        [SENDING AGENCY] and [URL] survive, not that the translation is accurate. Accuracy depends on
+        the two human reviewers.</li>
+      <li><strong>Templates can change.</strong> Each record notes which FCC template version it
+        translates (January 8, 2025). If the FCC revises the wording, old translations need review.</li>
+    </ul>
+
+    <h3>Live alerts</h3>
+    <ul>
+      <li>The "Live now" list uses the National Weather Service feed only. Phone alerts can also come
+        from local, state and other federal agencies, and those aren't included.</li>
+      <li>Alerts are matched to an FCC template by alert name. A match means a template exists, not
+        that the alert used it.</li>
+    </ul>
+
+    <h3>How this was built</h3>
+    <p>Built during the Blind Spot hackathon with help from Claude, an AI assistant, for code and
+      research. Every figure on the site comes from the Census, FEMA, FCC or NWS files listed in
+      the README, and the scripts that produce them are in the repository. No translations in the
+      library were written by AI.</p>
 
     <h2>Next steps</h2>
     <ul>
