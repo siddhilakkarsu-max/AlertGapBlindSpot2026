@@ -21,7 +21,8 @@
     "Demo only": ["Pagwadan laeng", "Solo demostración", "مثال توضيحي فقط", "Démonstration seulement"],
     "Tsunami warning": ["Ballaag maipapan iti tsunami", "Aviso de tsunami", "تحذير من تسونامي", "Alerte de tsunami"],
     "What would you like to do?": ["Ania ti kayatmo nga aramiden?", "¿Qué quieres hacer?", "ماذا تريد أن تفعل؟", "Que souhaitez-vous faire ?"],
-    "Pick a county to see which language groups may need help or to review a local translation.": ["Piliem ti kondado tapno makita no ania dagiti grupo ti pagsasao a mabalin a kasapulanda ti tulong, wenno tapno sukimatem ti lokal a patarus.", "Elige un condado para ver qué grupos lingüísticos pueden necesitar ayuda o revisar una traducción local.", "اختر مقاطعة لمعرفة المجموعات اللغوية التي قد تحتاج إلى المساعدة أو لمراجعة ترجمة محلية.", "Choisissez un comté pour connaître les groupes linguistiques qui pourraient avoir besoin d’aide ou pour vérifier une traduction locale."],
+    "Compare a demo warning in two languages and report unclear wording.": ["Idilig ti pagwadan a ballaag iti dua a pagsasao ket ipadamag dagiti saan a nalawag a sasao.", "Compara una alerta de ejemplo en dos idiomas e indica qué palabras son poco claras.", "قارن تنبيهًا تجريبيًا بلغتين وأبلغ عن أي عبارة غير واضحة.", "Comparez un exemple d’alerte en deux langues et signalez les passages peu clairs."],
+    "See which U.S. counties may need warnings in more languages.": ["Kitaem no ania dagiti kondado iti Estados Unidos a mabalin a makasapul kadagiti ballaag iti ad-adu a pagsasao.", "Consulta qué condados de EE. UU. podrían necesitar alertas en más idiomas.", "تعرّف على المقاطعات الأمريكية التي قد تحتاج إلى تنبيهات بلغات إضافية.", "Repérez les comtés des États-Unis qui pourraient avoir besoin d’alertes dans davantage de langues."],
     "Try a U.S. demo warning and check that you understand the instructions.": ["Padasem ti pagwadan a ballaag iti Estados Unidos ket kitaem no maawatam dagiti bilin.", "Prueba una alerta ficticia de EE. UU. y comprueba si entiendes las instrucciones.", "جرّب تحذيرًا افتراضيًا أمريكيًا وتحقّق من فهمك للتعليمات.", "Essayez une alerte américaine fictive et vérifiez que vous en comprenez les consignes."],
     "Try a demo outside the U.S.": ["Padasem ti pagwadan iti ruar ti Estados Unidos", "Probar un ejemplo fuera de EE. UU.", "جرّب مثالًا خارج الولايات المتحدة", "Essayer un exemple hors des États-Unis"],
     "Country or area": ["Pagilian wenno lugar", "País o zona", "البلد أو المنطقة", "Pays ou territoire"],
@@ -35,9 +36,9 @@
   };
   window.AlertGapSiteCopy = rows;
   window.AlertGapFrenchCopy = {
-    Main: "Navigation principale", Language: "Langue", "Site language": "Langue du site", "Gap map": "Carte de couverture",
+    Main: "Navigation principale", Language: "Langue", "Site language": "Langue du site", "Gap map": "Carte des besoins",
     "Translation library": "Bibliothèque de traductions", About: "À propos",
-    "Check a translation": "Vérifier une traduction", "Gap brief": "Rapport de couverture",
+    "Check a translation": "Vérifier une traduction", "Gap brief": "Résumé de couverture",
     "Practice alert": "Alerte d’exercice",
     ...Object.fromEntries(Object.entries(rows).map(([key, row]) => [key, row[3]]))
   };

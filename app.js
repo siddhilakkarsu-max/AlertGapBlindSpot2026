@@ -235,7 +235,7 @@ function showCounty(c) {
   detailsEl.innerHTML = `<article class="county-card" data-fips="${c.fips}">
     <h3 id="selected-county" tabindex="-1">${escapeText(c.name)}</h3>
     <div class="county-actions">
-      <a id="county-live-link" href="index.html?county=${c.fips}">${ui("View live alerts")}</a>
+      <a id="county-live-link" href="alerts.html?county=${c.fips}">${ui("View live alerts")}</a>
       <a id="county-check-link" href="check.html?${escapeText(check)}">${ui("Check an alert translation")}</a>
     </div>
     <p>${headline}</p>${wide ? `<p class="note">${ui("This estimate is uncertain.")} ${estimateRange(d.e, d.m)}.</p>` : ""}

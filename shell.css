@@ -39,7 +39,7 @@
     display: flex;
     justify-content: center;
     flex-wrap: wrap;
-    gap: .05rem clamp(.65rem,1.55vw,1.6rem);
+    gap: .15rem .25rem;
     grid-column: 2; grid-row: 1;
     align-self: center;
   }
@@ -49,14 +49,22 @@
     margin: 0;
     min-height: 2.75rem;
     box-sizing: border-box;
-    padding: .3rem 0;
+    padding: .3rem .55rem;
+    border-radius: .4rem;
+    min-inline-size: 0;
+    max-inline-size: 100%;
     font-size: .93rem;
     line-height: 1.3;
     font-weight: 550;
     text-decoration: none;
     color: #3a413c;
   }
-  body header nav a[aria-current="page"] { box-shadow: inset 0 -2px #a14326; border: 0; }
+  body header nav a[aria-current="page"] {
+    background: #f3e8df;
+    color: #722f1b;
+    font-weight: 700;
+    box-shadow: inset 0 -2px #913b21;
+  }
   body header nav a:hover, .site-brand:hover { color: #8d381c; }
   body header nav a:hover { text-decoration: underline; text-underline-offset: .27em; }
   body > header .site-locale, body.checker > header .site-locale, body:not(.checker) > header .site-locale {
@@ -77,13 +85,18 @@
     font-size: 1rem;
   }
   header :is(a, select):focus-visible, .welcome :is(a, select):focus-visible { outline: 3px solid #9a4325; outline-offset: 3px; }
-  @media (max-width: 70rem) {
+  @media (max-width: 76rem) {
     body > header, body.checker > header, body:not(.checker) > header { grid-template-columns: minmax(0,auto) minmax(0,1fr); }
     body > header .site-locale, body.checker > header .site-locale, body:not(.checker) > header .site-locale { grid-column: 2; }
-    body header nav, body.checker header nav, body:not(.checker) header nav { grid-column: 1 / -1; grid-row: 2; justify-content: start; }
+    body header nav, body.checker header nav, body:not(.checker) header nav {
+      grid-column: 1 / -1; grid-row: 2; justify-content: start;
+      padding-block-start: .25rem; border-block-start: 1px solid #e5e4dc;
+    }
   }
   @media (max-width: 30rem) {
     body header .site-locale label { font-size: .85rem; }
     body > header, body.checker > header, body:not(.checker) > header { padding: .4rem .9rem; column-gap: .65rem; }
+    body header nav, body.checker header nav, body:not(.checker) header nav { gap: .05rem .15rem; }
+    body header nav a, body.checker header nav a, body:not(.checker) header nav a { padding-inline: .45rem; }
   }
 }

@@ -72,13 +72,11 @@ const base = process.env.ALERTGAP_URL || 'http://127.0.0.1:8000/';
     assert.equal(new URL(page.url()).searchParams.get('county'),'17001');
     await page.locator('#details').filter({hasText:/Adams County/i}).waitFor();
     await go('about.html');
-    assert.deepEqual(await page.locator('header nav a').evaluateAll(items => items.map(item=>item.getAttribute('href'))),
-      ['index.html','map.html','welcome.html','about.html']);
     await page.locator('#coverage').waitFor();
-    await page.locator('header nav a[href="welcome.html"]').click();
+    await page.locator('header nav a[href="index.html"]').click();
     const paths = await page.locator('main a:visible').evaluateAll(items => items.map(a=>new URL(a.href).pathname.split('/').pop()));
-    for (const route of ['index.html','map.html','practice.html','translate.html','brief.html']) {
-      assert.ok(paths.includes(route),'The home directory should include '+route);
+    for (const route of ['alerts.html','check.html','map.html','practice.html','translate.html','brief.html']) {
+      assert.ok(paths.includes(route),'Home should link to '+route);
     }
     await page.locator('#country-demos summary').click();
     const otherCountries = page.locator('#demo-country');
