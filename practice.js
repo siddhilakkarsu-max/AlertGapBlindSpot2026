@@ -78,7 +78,7 @@ function setCounty(c, type, lang) {
 function fillLanguages(selected) {
   const community = [...new Set([
     ...(county ? (local[county.fips] || []).map(x => x.language) : []),
-    ...records.map(r => r.language),
+    ...records.filter(r => (r.country || "US") === "US").map(r => r.language),
     ...(selected && selected !== "English" && !FCC_LANGUAGES.includes(selected) ? [selected] : []),
   ])].sort();
   const opt = l => `<option ${l === selected ? "selected" : ""}>${escP(l)}</option>`;
@@ -147,7 +147,8 @@ function show() {
       Phones set to ${escP(lang)} will show the FCC's own ${escP(lang)} version of this alert.
       Until then, this alert goes out in English${lang === "Spanish" ? " or Spanish" : ""}.</p>`;
   } else {
-    const mine = records.filter(r => r.type === tpl.type && r.language.toLowerCase() === lang.toLowerCase());
+    const mine = records.filter(r => (r.country || "US") === "US" && r.type === tpl.type &&
+      r.english === tpl.english && r.language.toLowerCase() === lang.toLowerCase());
     const approved = mine.filter(r => status_(r) === "approved").sort((a, b) => b.version - a.version)[0];
     const pending = mine.find(r => status_(r) === "pending");
     if (approved) {

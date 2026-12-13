@@ -1,0 +1,433 @@
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const reviews = window.AlertGapReviews;
+  const locale = window.AlertLocale;
+  const t = locale.t;
+  let ranked = [], reviewKind = "", settingLanguage = false;
+  const catalog = window.AlertTemplates;
+  const params = new URLSearchParams(location.search);
+  const prefKey = "alertgap-check-preferences";
+  const same = value => value.trim().normalize("NFKC").toLowerCase();
+  const langCodes = { ilocano: "ilo", ilokano: "ilo", spanish: "es", english: "en", french: "fr", german: "de",
+    arabic: "ar", russian: "ru", italian: "it", korean: "ko", vietnamese: "vi", hindi: "hi", tagalog: "tl", japanese: "ja", swahili: "sw",
+    portuguese: "pt", "haitian creole": "ht", "chinese (simplified)": "zh-Hans", "chinese (traditional)": "zh-Hant" };
+  let area, usTemplates, loadingUS, usFailed = false;
+  let localEvidence = {}, locationChoice, displayPlace, language, selected, shown;
+  const canada = window.AlertGapCanada;
+  const world = window.AlertGapWorld;
+  const providerFor = country => country === "US" ? catalog : country === "CA" ? canada : world;
+  const provider = () => providerFor(locationChoice.country);
+  const optionalRead = () => {
+    try { return JSON.parse(localStorage.getItem(prefKey)) || {}; } catch { return {}; }
+  };
+  function saveChoices(choices, template) {
+    const saved = {...choices, language: locale.language(), template: template || ""};
+    try {
+      localStorage.setItem(prefKey, JSON.stringify(saved));
+    } catch { $("setup-status").textContent = t("Your choices could not be saved on this device."); }
+    // Deep links supply initial values. A reload should follow later choices.
+    if (location.search) {
+      const url = new URL(location.href);
+      for (const [key, value] of Object.entries(saved)) {
+        const param = key === "language" ? "lang" : key;
+        if (value) url.searchParams.set(param, value);
+        else url.searchParams.delete(param);
+      }
+      history.replaceState(null, "", url);
+    }
+  }
+  async function json(path) {
+    const res = await fetch(path);
+    if (!res.ok) throw Error("Could not load " + path);
+    return res.json();
+  }
+  function suggestLanguages() {
+    const place = area.country() === "US" ? area.search.resolve() : null;
+    const named = (localEvidence[place?.fips] || []).map(row => row.language);
+    const countyGroups = place ? place.documented.groups.concat(place.possible.groups)
+      .filter(([, count]) => count > 0).sort((a,b) => b[1] - a[1]) : [];
+    const examples = [...new Set(countyGroups.flatMap(([code]) => AlertGapCounties.examples[code] || []))];
+    const choices = [...new Set([...named, ...examples, "English", ...providerFor(area.country()).languages, ...catalog.languages])];
+    $("languages").replaceChildren(...choices.map(l => new Option(l)));
+    $("suggestions").textContent = named.length ? t("Local language example: {languages}.", {languages: named.join(", ")}) : t("Enter your language.");
+  }
+  function hideWarnings() {
+    setWarningDrawer(false);
+    $("saved-settings").hidden = true;
+    $("workspace").hidden = true;
+  }
+  function warningName(type) {
+    return t(type.slice(0, 1) + type.slice(1).toLowerCase());
+  }
+  function renderChoices() {
+    $("warning-list").replaceChildren(...ranked.map(({template}) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.type = template.type;
+      button.textContent = warningName(template.type);
+      const active = template === selected;
+      button.setAttribute("aria-pressed", String(active));
+      if (active) {
+        const mark = document.createElement("span");
+        mark.className = "selected-mark";
+        mark.setAttribute("aria-hidden", "true");
+        mark.textContent = "✓";
+        button.append(mark);
+      }
+      return button;
+    }));
+    $("rank-note").textContent = ranked.some(r => r.hazard) ? t("Warnings linked to higher local risk appear first.") : t("Choose any warning below.");
+  }
+  function setWarningDrawer(open, returnFocus) {
+    const panel = $("template-panel");
+    const reader = $("comparison").parentElement;
+    $("workspace").toggleAttribute("data-drawer-open", open);
+    $("warning-toggle").setAttribute("aria-expanded", String(open));
+    reader.inert = open;
+    panel.inert = !open;
+    if (open) {
+      panel.removeAttribute("aria-hidden");
+      panel.scrollTop = 0;
+      $("pick-title").focus({preventScroll:true});
+    } else {
+      if (returnFocus) returnFocus.focus({preventScroll:true});
+      panel.setAttribute("aria-hidden", "true");
+    }
+  }
+  function displayLanguage() {
+    const nativeName = $("site-language")?.selectedOptions[0]?.textContent;
+    return nativeName || language;
+  }
+  function applySettings(type, editingArea = false) {
+    const country = area.country();
+    const isUS = country === "US";
+    const supported = Boolean(country);
+    const value = $("language").value.trim();
+    settingLanguage = true;
+    try { if (value) locale.setLanguage(value); } finally { settingLanguage = false; }
+    $("setup-status").textContent = "";
+    $("retry").hidden = true;
+    document.querySelectorAll("[data-sources-for]").forEach(row => { row.hidden = row.dataset.sourcesFor !== country; });
+    $("template-source").parentElement.hidden = !supported;
+    $("template-source").textContent = t(isUS ? "FCC warning templates" : country === "CA" ? "Canadian warning examples" : "IFRC preparedness guidance");
+    if (supported) {
+      const sources = providerFor(country);
+      const currentType = locationChoice?.country === country && selected ? selected.type :
+        (isUS ? "Fire Warning" : sources.templates[0].type);
+      $("template-source").href = sources.source(currentType).url;
+    }
+    $("translation-source-row").hidden = true;
+    if (isUS && !usTemplates) {
+      hideWarnings();
+      $("setup-status").textContent = t(usFailed ? "Could not load the checker." : "Loading counties…");
+      $("retry").hidden = !usFailed;
+      if (!usFailed) loadUS(type);
+      return false;
+    }
+    const place = isUS ? area.search.resolve() : null;
+    const choices = {country, region: area.region(), county: place?.fips || "", city: area.city()};
+    suggestLanguages();
+    if (!supported || !value || (isUS && $("county").value.trim() && !place)) {
+      hideWarnings();
+      if (country) saveChoices(choices);
+      return false;
+    }
+    if (place && !editingArea) $("county").value = area.search.label(place);
+    const samePlace = locationChoice && Object.keys(choices).every(key => choices[key] === locationChoice[key]);
+    if (samePlace && language === locale.language() && !$("workspace").hidden && !type) {
+      if (shown) displayWording();
+      return true;
+    }
+    const sameCatalogAndRisk = locationChoice?.country === country && locationChoice.county === choices.county;
+    const keepType = type || (sameCatalogAndRisk ? selected?.type : null);
+    const switchingLanguage = samePlace && language !== locale.language();
+    const keepOriginalOpen = switchingLanguage && $("english-disclosure").open;
+    const keepDrawerOpen = switchingLanguage && $("workspace").hasAttribute("data-drawer-open");
+    locationChoice = choices;
+    language = locale.language();
+    displayPlace = area.placeName();
+    $("language").value = language;
+    $("area-summary").textContent = displayPlace + " · " + displayLanguage();
+    $("saved-settings").hidden = false;
+    $("setup-status").textContent = "";
+    const templates = isUS ? usTemplates : provider().templates;
+    ranked = provider().ranks(place, templates);
+    selected = templates.find(item => item.type === keepType) || ranked[0].template;
+    setWarningDrawer(false);
+    $("workspace").hidden = false;
+    renderChoices();
+    showTemplate();
+    if (keepOriginalOpen) $("english-disclosure").open = true;
+    if (keepDrawerOpen) setWarningDrawer(true);
+    return true;
+  }
+  function resolveWording(template) {
+    const name = catalog.canonicalLanguage(language);
+    const reference = locationChoice.country !== "US" ? provider().translation(template.type, name) : ["english", "en"].includes(same(name)) ?
+      {kind: "official", text: template.english, version: "FCC DA 25-12", source: catalog.source(template.type).agency,
+        url: catalog.source(template.type).url} : catalog.translation(template.type, name);
+    const keyParts = [template.type, reference?.version, same(name)];
+    if (locationChoice.country !== "US") keyParts.unshift(locationChoice.country);
+    const key = reference && JSON.stringify(keyParts);
+    if (reference?.kind === "official" || reference?.kind === "example") return {reference, key};
+    const slots = text => (text.match(/\[[^\[\]]+\]/g) || []).sort().join("|");
+    const expectedFields = slots(template.english);
+    const available = reviews.list().filter(r => (r.country || "US") === locationChoice.country && r.type === template.type && r.english === template.english &&
+      same(catalog.canonicalLanguage(r.language)) === same(name) && slots(r.translation) === expectedFields &&
+      (!r.seedKey || (r.seedKey === key && r.seedText === reference?.text)));
+    const requested = params.get("record");
+    available.sort((a,b) => Number(reviews.status(b) === "approved") - Number(reviews.status(a) === "approved")
+      || Number(String(b.id) === requested) - Number(String(a.id) === requested)
+      || Number(reviews.status(a) === "flagged") - Number(reviews.status(b) === "flagged") || b.id - a.id);
+    if (available.length) return {record: available[0]};
+    if (reference?.kind === "draft") return {record: reviews.ensureDraft({key, country: locationChoice.country,
+      templateVersion: template.version, type: template.type, language: name,
+      english: template.english, translation: reference.text, submitter: "AlertGap draft", sourceUrl: reference.url})};
+    return null;
+  }
+  function showFeedback() {
+    const record = shown.record;
+    const entries = record ? record.feedback.filter(e => e.version === record.version)
+      : reviews.referenceFeedback(shown.key, shown.reference.text);
+    const list = $("feedback");
+    $("feedback-details").hidden = !entries.length;
+    list.replaceChildren();
+    for (const event of entries) {
+      const li = document.createElement("li");
+      const subject = event.phrase ? "“" + event.phrase + "”" : t("Whole message");
+      li.textContent = [event.kind === "flag" ? t("Problem reported") : t("Meaning confirmed"), subject,
+        event.city || event.county, event.reason, event.correction && t("Suggested wording: {text}", {text: event.correction})].filter(Boolean).join(" · ");
+      if (event.kind === "flag") li.append(reportActions(event));
+      list.append(li);
+    }
+  }
+  function reportActions(event) {
+    const actions = document.createElement("div");
+    actions.className = "actions feedback-actions";
+    const report = {
+      purpose: "Demo only · translation feedback", template: selected.type,
+      source: provider().source(selected.type).url, country: event.country || "US", region: event.region || "",
+      county: event.county, city: event.city || "", language,
+      version: shown.record?.version || shown.reference.version,
+      translationId: shown.record?.id || shown.key,
+      original: selected.english, wording: event.rendered, checkedPart: event.phrase || "Whole message",
+      problem: event.reason, suggestion: event.correction, reviewedAt: event.at
+    };
+    const download = document.createElement("button");
+    download.type = "button";
+    download.className = "secondary";
+    download.textContent = t("Download report");
+    download.addEventListener("click", () => {
+      const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], {type:"application/json"}));
+      const a = document.createElement("a");
+      a.href = url; a.download = "alertgap-translation-report.json"; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    actions.append(download);
+    const share = document.createElement("a");
+    const issue = new URL("https://github.com/siddhilakkarsu-max/AlertGapBlindSpot2026/issues/new");
+    issue.searchParams.set("title", "Translation review · " + language + " · " + selected.type);
+    issue.searchParams.set("body", [report.purpose, report.source, [report.city, report.county, report.region, report.country].filter(Boolean).join(", "), "Version: " + report.version,
+      "Translation ID: " + report.translationId, "Displayed wording: " + report.wording, "Part checked: " + report.checkedPart,
+      "Problem: " + report.problem, "Suggested correction: " + (report.suggestion || "—")].join("\n\n"));
+    share.href = issue.href.length < 7000 ? issue.href : "https://github.com/siddhilakkarsu-max/AlertGapBlindSpot2026/issues/new";
+    share.textContent = t(issue.href.length < 7000 ? "Review report on GitHub before sending" : "Open GitHub to attach your report");
+    share.target = "_blank"; share.rel = "noopener noreferrer";
+    actions.append(share);
+    return actions;
+  }
+  function displayWording() {
+    const record = shown?.record;
+    const reference = shown?.reference;
+    const sourceLink = $("translation-source");
+    $("translation-source-row").hidden = true;
+    $("review-panel").hidden = false;
+    $("report").disabled = $("match").disabled = !shown;
+    if (!shown) {
+      $("feedback").replaceChildren();
+      $("feedback-details").hidden = true;
+    }
+    $("library-link").textContent = shown ? t("Open translation library") : t("Submit a translation");
+    let status = t("No translation yet.");
+    if (record) {
+      $("library-link").href = libraryLink(record.language) + "#translation-" + record.id;
+      const state = reviews.status(record);
+      const label = state === "approved" ? "Community-reviewed translation" : state === "flagged" ?
+        "Reported problem — needs review" : "Draft — needs review";
+      status = t(label) + (record.seedKey && record.version === 1 ? " · " + t("AI draft") : "") + (record.dialect ? " · " + record.dialect : "");
+      if (record.sourceUrl) { sourceLink.href = record.sourceUrl; $("translation-source-row").hidden = false; }
+    } else if (reference) {
+      status = t(reference.kind === "example" ? "AlertGap example" : locationChoice.country === "CA" ? "Government wording" : "Official translation");
+      sourceLink.href = reference.url;
+      $("translation-source-row").hidden = false;
+    }
+    $("translation-status").textContent = status;
+    const text = record?.translation || reference?.text;
+    $("translated-text").textContent = text ? provider().render(text, displayPlace) : "";
+    if (!text) $("english-disclosure").open = true;
+    $("translated-text").lang = langCodes[same(catalog.canonicalLanguage(language))] || "";
+    if (shown) {
+      try { showFeedback(); }
+      catch { $("feedback").replaceChildren(); $("review-status").textContent = t("Saved feedback is unavailable in this browser."); }
+    }
+  }
+  function libraryLink(lang) {
+    return "translate.html?" + new URLSearchParams({...locationChoice, name: displayPlace, lang, template: selected.type});
+  }
+  function showTemplate() {
+    if (!selected) return;
+    saveChoices(locationChoice, selected.type);
+    const source = provider().source(selected.type);
+    $("template-source").href = source.url;
+    $("comparison").hidden = false;
+    $("example-title").textContent = warningName(selected.type);
+    $("english-disclosure").open = false;
+    $("original-text").textContent = provider().render(selected.english, displayPlace);
+    $("language-title").textContent = displayLanguage();
+    $("library-link").href = libraryLink(catalog.canonicalLanguage(language));
+    resetReview();
+    try {
+      shown = resolveWording(selected);
+      displayWording();
+    } catch (error) {
+      shown = null;
+      displayWording();
+      $("translation-status").textContent = t("Could not open the review data.") + " " + t(error.message);
+    }
+  }
+  function closeReview() {
+    reviewKind = "";
+    $("review-form").hidden = true;
+    $("match").setAttribute("aria-expanded", "false");
+    $("report").setAttribute("aria-expanded", "false");
+    $("explanation").open = false;
+  }
+  function openReview(kind) {
+    reviewKind = kind;
+    $("review-form").hidden = false;
+    $("match").setAttribute("aria-expanded", String(kind === "approve"));
+    $("report").setAttribute("aria-expanded", String(kind === "flag"));
+    $("issue").hidden = kind !== "flag";
+    $("save-report").textContent = kind === "flag" ? t("Save report") : t("Save check");
+    $(kind === "approve" ? "save-report" : ($("phrase").value ? "correction" : "phrase")).focus();
+  }
+  function resetReview() {
+    $("review-form").reset();
+    $("review-status").textContent = "";
+    $("feedback-details").open = false;
+    closeReview();
+  }
+  function mark(kind) {
+    if (!shown || !$("review-form").reportValidity()) return;
+    const phrase = $("phrase").value.trim();
+    if (phrase && !$("translated-text").textContent.includes(phrase)) {
+      $("review-status").textContent = t("Copy the exact words from the translation.");
+      $("phrase").focus();
+      return;
+    }
+    const data = {...locationChoice, kind, phrase, anonymous: true, county: locationChoice.county ? area.search.resolve()?.name : "",
+      rendered: $("translated-text").textContent,
+      reason: kind === "flag" ? $("reason").value : "", correction: kind === "flag" ? $("correction").value : ""};
+    try {
+      if (shown.record) {
+        shown.record = reviews.review({...data, id: shown.record.id, version: shown.record.version});
+      } else {
+        reviews.reviewReference({...data, key: shown.key, english: selected.english, translation: shown.reference.text,
+          type: selected.type, language, source: shown.reference.kind, templateVersion: shown.reference.version});
+      }
+      resetReview();
+      displayWording();
+      $("feedback-details").open = true;
+      $("review-status").textContent = t("Saved on this device.");
+    } catch (error) { $("review-status").textContent = t(error.message); }
+  }
+  $("review-form").addEventListener("submit", event => {
+    event.preventDefault();
+    if (reviewKind) mark(reviewKind);
+  });
+  $("match").addEventListener("click", () => openReview("approve"));
+  $("report").addEventListener("click", () => openReview("flag"));
+  $("cancel-review").addEventListener("click", () => { const trigger = reviewKind === "flag" ? "report" : "match"; resetReview(); $(trigger).focus(); });
+  document.addEventListener("selectionchange", () => {
+    const selection = window.getSelection();
+    if (selection?.isCollapsed || !$("translated-text").contains(selection?.anchorNode) ||
+      !$("translated-text").contains(selection?.focusNode)) return;
+    const phrase = selection.toString().trim();
+    if (phrase) $("phrase").value = phrase;
+  });
+  $("lookup").addEventListener("alertgap:area-input", () => {
+    applySettings(undefined, true);
+  });
+  $("lookup").addEventListener("alertgap:area-change", () => applySettings());
+  $("warning-list").addEventListener("click", event => {
+    const btn = event.target.closest("button[data-type]");
+    if (!btn) return;
+    if (selected.type !== btn.dataset.type) {
+      selected = ranked.find(row => row.template.type === btn.dataset.type).template;
+      renderChoices();
+      showTemplate();
+    }
+    setWarningDrawer(false, $("example-title"));
+  });
+  $("warning-toggle").addEventListener("click", () => setWarningDrawer(true));
+  $("close-warnings").addEventListener("click", () => setWarningDrawer(false, $("warning-toggle")));
+  $("template-panel").addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setWarningDrawer(false, $("warning-toggle"));
+    }
+  });
+  $("language").addEventListener("change", () => applySettings());
+  window.addEventListener("alertgap:language", () => {
+    if (settingLanguage) return;
+    $("language").value = locale.language();
+    if (area) applySettings();
+  });
+  $("lookup").addEventListener("submit", event => {
+    event.preventDefault();
+    if (applySettings()) $("example-title").focus();
+    else if (!$("setup-status").textContent && area.country())
+      $("setup-status").textContent = t("Check the area and language.");
+  });
+  async function loadUS(type) {
+    if (loadingUS) return;
+    loadingUS = true;
+    try {
+      const [data, info, local] = await Promise.all([json("data/counties.json"), json("data/fcc_templates.json"),
+        json("data/local_evidence.json").catch(() => ({counties:{}})), catalog.load()]);
+      usTemplates = info.templates;
+      localEvidence = local.counties;
+      area.setCounties(data.counties);
+    } catch {
+      usFailed = true;
+      usTemplates = null;
+    } finally {
+      loadingUS = false;
+    }
+    if (area.country() === "US") applySettings(type);
+  }
+  $("retry").addEventListener("click", event => {
+    event.preventDefault();
+    usFailed = false;
+    applySettings();
+  });
+  const saved = optionalRead();
+  const linkedCounty = params.get("county");
+  const initial = {...saved};
+  if (!initial.country && initial.county) initial.country = "US";
+  if (params.has("country") || linkedCounty) {
+    const country = params.get("country") || "US";
+    if (country !== (saved.country || "US") || (linkedCounty && linkedCounty !== saved.county)) {
+      Object.assign(initial, {region:"", county:"", city:"", template:""});
+    }
+    initial.country = country;
+  }
+  for (const key of ["region","county","city","template"]) if (params.has(key)) initial[key] = params.get(key);
+  $("language").value = params.get("lang") || saved.language || locale.language();
+  $("ca-geography").href = canada.geographySource.url;
+  area = AlertGapArea.attach([], initial);
+  $("show-templates").disabled = false;
+  applySettings(initial.template);
+  $("area-controls").disabled = false;
+})();

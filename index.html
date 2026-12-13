@@ -3,91 +3,89 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AlertGap: who emergency alerts will still miss</title>
+  <title data-i18n>AlertGap: who emergency alerts will still miss</title>
   <meta name="claude:search" content="AlertGap gap map: a US county map shaded by how many residents speak a language that 2028 emergency phone alerts will not cover, weighted by disaster risk. Click or search a county to see its main uncovered languages and hazards, plus a top-25 table.">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="locale.css">
+  <script src="site-copy.js"></script>
+  <script src="french-copy.js"></script>
+  <script src="locale.js"></script>
 </head>
 <body>
   <header>
     <h1>AlertGap</h1>
     <nav>
-      <a href="index.html" class="active">Gap map</a>
-      <a href="practice.html">Practice alert</a>
-      <a href="translate.html">Translation library</a>
-      <a href="brief.html">Gap brief</a>
-      <a href="about.html">About</a>
+      <a href="index.html" class="active" data-i18n>Gap map</a>
+      <a href="check.html" data-i18n>Check a translation</a>
+      <a href="practice.html" data-i18n>Practice alert</a>
+      <a href="translate.html" data-i18n>Translation library</a>
+      <a href="brief.html" data-i18n>Gap brief</a>
+      <a href="about.html" data-i18n>About</a>
     </nav>
+    <div data-language-picker></div>
   </header>
   <div id="my-place" class="my-place" hidden></div>
 
-  <!-- Gap map page. app.js draws the map into #map, the county card into #details,
-       the live alerts into #live-table and the top 25 into #top-table. -->
+  <p data-language-notice hidden></p>
   <main>
     <section class="intro">
-      <p>
-        By June 2028, US emergency phone alerts must support English plus 13 languages.
-        This map shows where residents who don't speak English very well use a language
-        those alerts <strong>won't</strong> cover, alongside each county's disaster risk.
-        Use it to decide where to start outreach and translation.
-      </p>
+      <p data-i18n>Find counties where residents may need warnings in more languages. Search a county to see its language groups and disaster risks.</p>
+      <p><a class="check-link" href="check.html" data-i18n>Check an alert translation</a></p>
     </section>
 
     <div class="layout">
       <div class="map-box">
-        <svg id="map" viewBox="0 0 975 610" role="img"
-             aria-label="Map of US counties shaded by alert language gap"></svg>
+        <p id="map-coverage" hidden data-i18n>The gap map and county data cover the United States. You can still search the US data below.</p>
+        <div id="map-picture" hidden>
+          <svg id="map" viewBox="0 0 975 610" role="img"
+               aria-label="Map of US counties shaded by alert language gap" data-i18n-label="Map of US counties shaded by alert language gap"></svg>
+        </div>
+        <p id="map-error" role="status" hidden data-i18n>The map image could not load. You can still search for a county.</p>
         <div id="legend"></div>
-        <p id="status">Loading data...</p>
+        <p id="status" data-i18n>Loading data...</p>
       </div>
 
       <aside id="panel">
-        <h2>Pick a county</h2>
-        <label for="search">Search</label>
-        <input id="search" list="county-list" placeholder="e.g. Maui County, Hawaii">
+        <h2 data-i18n>Pick a county</h2>
+        <label for="search" data-i18n>Search</label>
+        <input id="search" list="county-list" placeholder="e.g. Maui County, Hawaii" data-i18n-placeholder="e.g. Maui County, Hawaii">
         <datalist id="county-list"></datalist>
-        <div id="details"><p>Click a county on the map, or search above.</p></div>
+        <div id="details"><p data-i18n>Search above for a US county.</p></div>
       </aside>
     </div>
 
     <!-- Live NWS alerts in counties with a gap; filled by loadLive() in app.js. -->
     <section id="live">
-      <h2>Live now: active weather alerts in gap counties</h2>
-      <p id="live-status" class="note">Checking the National Weather Service...</p>
+      <h2 data-i18n>Active weather alerts</h2>
+      <p id="live-status" class="note" data-i18n>Checking the National Weather Service...</p>
       <div class="table-box">
         <table id="live-table">
           <thead>
-            <tr><th>County</th><th>Documented gap</th><th>Active NWS alerts</th><th>Alert language</th></tr>
+            <tr><th data-i18n>County</th><th data-i18n>Documented gap</th><th data-i18n>Active NWS alerts</th><th data-i18n>Alert language</th></tr>
           </thead>
           <tbody></tbody>
         </table>
       </div>
-      <p class="note">
-        Source: National Weather Service active alerts (api.weather.gov), loaded when you open the page.
-        These are NWS weather products only; local evacuation orders and other agencies' alerts may not appear.
-      </p>
+      <p class="note" data-i18n>Source: National Weather Service. Local evacuation orders and other alerts may be missing.</p>
     </section>
 
     <section>
-      <h2>Top 25 counties</h2>
+      <h2 data-i18n>Top 25 counties</h2>
       <div class="table-box">
         <table id="top-table">
           <thead>
             <tr>
-              <th>#</th><th>County</th><th>Documented gap*</th>
-              <th>Possible gap†</th><th>FEMA risk (0–100)</th>
+              <th>#</th><th data-i18n>County</th><th data-i18n>Documented gap*</th>
+              <th data-i18n>Possible gap†</th><th data-i18n>FEMA risk (0–100)</th>
             </tr>
           </thead>
           <tbody></tbody>
         </table>
       </div>
-      <p class="note">
-        *Residents age 5+ who speak English less than "very well" in a language group with no
-        FCC alert template, ± Census margin of error. †Groups that mix covered and uncovered
-        languages. Ranked by documented gap × FEMA risk score. This ranks outreach priorities;
-        it does not count who will miss a future alert.
-        Sources: US Census ACS 2020–2024, table C16001; FEMA National Risk Index v1.20.
-      </p>
+      <p class="note" data-i18n>*Estimated residents aged five and older with limited English in a language group outside FCC coverage. ± shows the margin of error.</p>
+      <p class="note" data-i18n>†Mixed groups contain both covered and uncovered languages. Rankings combine the documented gap with FEMA risk.</p>
+      <p class="note" data-i18n>Sources: US Census ACS 2020–2024 (C16001) and FEMA National Risk Index v1.20.</p>
     </section>
   </main>
 
@@ -95,6 +93,7 @@
   <script src="prefs.js"></script>
   <script src="vendor/d3.min.js"></script>
   <script src="vendor/topojson-client.min.js"></script>
+  <script src="county-search.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

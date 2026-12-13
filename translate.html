@@ -3,33 +3,36 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AlertGap: community translation library</title>
+  <title data-i18n>AlertGap: community translation library</title>
   <meta name="claude:search" content="AlertGap translation library: volunteers add translations of official emergency alert wording into uncovered languages, and two other speakers must approve each one. Shows approved, pending and flagged translations.">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="locale.css">
+  <script src="site-copy.js"></script>
+  <script src="check-copy.js"></script>
+  <script src="library-copy.js"></script>
+  <script src="french-copy.js"></script>
+  <script src="locale.js"></script>
 </head>
 <body>
   <header>
     <h1>AlertGap</h1>
     <nav>
-      <a href="index.html">Gap map</a>
-      <a href="practice.html">Practice alert</a>
-      <a href="translate.html" class="active">Translation library</a>
-      <a href="brief.html">Gap brief</a>
-      <a href="about.html">About</a>
+      <a href="index.html" data-i18n>Gap map</a>
+      <a href="check.html" data-i18n>Check an alert translation</a>
+      <a href="practice.html" data-i18n>Practice alert</a>
+      <a href="translate.html" class="active" data-i18n>Translation library</a>
+      <a href="brief.html" data-i18n>Gap brief</a>
+      <a href="about.html" data-i18n>About</a>
     </nav>
+    <div data-language-picker></div>
   </header>
   <div id="my-place" class="my-place" hidden></div>
 
-  <!-- Translation library page. library.js runs the form (#add-form), the checklist (#progress)
-       and the list of records (#library). records.js holds the shared record rules. -->
+  <p data-language-notice hidden></p>
   <main>
     <section class="intro">
-      <p>
-        Native speakers translate official English alert wording into languages the
-        FCC's 2028 alerts won't cover. A translation is <strong>approved only after two
-        other speakers check it</strong>. These are community translations, not official FCC wording.
-      </p>
+      <p data-i18n>Translate a warning or check someone’s wording. Community translations need two independent reviews.</p>
     </section>
 
     <div id="context"></div>
@@ -37,49 +40,49 @@
     <div class="layout">
       <!-- Left: add a translation. The fill-in check shows in #placeholder-hint as you type. -->
       <section class="card" id="add-card">
-        <h2>Add a translation</h2>
+        <h2 data-i18n>Add a translation</h2>
         <form id="add-form">
-          <label for="alert-type">Alert type</label>
+          <label for="alert-type" data-i18n>Alert type</label>
           <select id="alert-type" required></select>
 
-          <label for="language">Language</label>
-          <input id="language" required list="language-list" placeholder="e.g. Ilocano, Hmong, Somali">
+          <label for="language" data-i18n>Language</label>
+          <input id="language" required list="language-list" placeholder="e.g. Ilocano, Hmong, Somali" data-i18n-placeholder="e.g. Ilocano, Hmong, Somali">
           <datalist id="language-list"></datalist>
 
-          <label for="english">Official FCC English wording</label>
-          <textarea id="english" required rows="6" readonly></textarea>
-          <p class="note">Keep the parts in [BRACKETS] exactly as written, in English. Officials' systems fill them in when they send the alert, so a missing or translated one would leave out where, when or who.</p>
+          <label id="english-label" for="english" data-i18n>Official FCC English wording</label>
+          <textarea id="english" lang="en" dir="ltr" required rows="6" readonly></textarea>
+          <p id="field-note" class="note" data-i18n>Keep the parts in [BRACKETS] in English. Officials fill them in when they send the alert.</p>
 
-          <label for="dialect">Dialect or variety (optional)</label>
-          <input id="dialect" placeholder="e.g. Hmong Daw, Iranian Persian">
+          <label for="dialect" data-i18n>Dialect or variety (optional)</label>
+          <input id="dialect" placeholder="e.g. Hmong Daw, Iranian Persian" data-i18n-placeholder="e.g. Hmong Daw, Iranian Persian">
 
-          <label for="translation">Your translation</label>
-          <textarea id="translation" required rows="3"></textarea>
+          <label for="translation" data-i18n>Your translation</label>
+          <textarea id="translation" dir="auto" required rows="3"></textarea>
           <div id="placeholder-hint" class="placeholder-hint" aria-live="polite"></div>
 
-          <label for="source-url">Adapted from (link, optional)</label>
-          <input id="source-url" type="url" placeholder="If you started from an existing reviewed message">
+          <label for="source-url" data-i18n>Adapted from (link, optional)</label>
+          <input id="source-url" type="url" placeholder="If you started from an existing reviewed message" data-i18n-placeholder="If you started from an existing reviewed message">
 
-          <label for="submitter">Your name</label>
+          <label for="submitter" data-i18n>Your name</label>
           <input id="submitter" required>
 
-          <button type="submit">Save in this browser</button>
-          <button type="button" class="secondary" id="submit-github">Submit to the shared library (GitHub)</button>
-          <p class="note">The shared library is reviewed by GitHub accounts and seen by everyone. "Save in
-            this browser" keeps a draft here only.</p>
-          <p class="note" id="add-msg" role="status"></p>
+          <button type="submit" data-i18n>Submit for review</button>
+          <button type="button" class="secondary" id="submit-github" data-i18n>Submit to the shared library (GitHub)</button>
+          <p id="shared-note" class="note" data-i18n>Submitting for review saves a draft in this browser. The shared library on GitHub is public.</p>
+          <p id="add-msg" role="status"></p>
+          <a id="back-check" href="check.html" hidden data-i18n>Check this translation in a demo alert</a>
         </form>
       </section>
 
       <!-- Right: language filter, 18-alert checklist, export/import, and every record with its review box. -->
       <section class="card grow">
-        <h2>Library</h2>
-        <label for="filter">Show language</label>
-        <select id="filter"><option value="">All languages</option></select>
+        <h2 data-i18n>Library</h2>
+        <label for="filter" data-i18n>Show language</label>
+        <select id="filter"><option value="" data-i18n>All languages</option></select>
         <div id="progress"></div>
         <div class="io">
-          <button type="button" class="secondary" id="export">Export records</button>
-          <label class="file-btn" for="import">Import records</label>
+          <button type="button" class="secondary" id="export" data-i18n>Export records</button>
+          <label class="file-btn" for="import" data-i18n>Import records</label>
           <input type="file" id="import" accept="application/json" hidden>
           <p class="note" id="io-msg" role="status"></p>
         </div>
@@ -88,36 +91,29 @@
     </div>
 
     <section>
-      <h2>Check existing reviewed translations first</h2>
-      <p>Some agencies already publish reviewed emergency wording in uncovered languages. Before
-        translating from scratch, check these, and follow each publisher's reuse terms.</p>
-      <ul class="sources">
-        <li><a href="https://www.publicalerts.org/messaging-tools">Portland PublicAlerts messaging tools</a>:
-          over 1,200 urgent written messages in 26–32 languages; the publisher says they can be used in emergency alerts.</li>
-        <li><a href="https://www.calalerts.caloes.ca.gov/resources.html">California OES alert and warning resources</a>:
-          sample messages in 20 languages, including Hmong, Japanese, Khmer, Lao, Thai, Farsi, Punjabi and Armenian.</li>
-        <li><a href="https://health.hawaii.gov/ola/maui-fire-ilocano/">Hawaii Department of Health: Maui wildfire resources in Ilocano</a>:
-          real advisories issued after the 2023 fires.</li>
-        <li><a href="https://dod.hawaii.gov/hiema/language-access/ilocano-ilokano-2/">Hawaii Emergency Management Agency: Ilocano resources</a></li>
-        <li><a href="https://www.muni.org/Departments/OEM/Yupik/Pages/disaster-communications.aspx">Anchorage Office of Emergency Management: Yup'ik communications</a></li>
-        <li><a href="https://ready.alaska.gov/Preparedness/Other_Languages">Alaska: emergency materials in other languages</a></li>
-        <li><a href="https://kingcounty.gov/en/dept/executive-services/governance-leadership/emergency-management/teams-committees/inclusive-communications">King County (WA): inclusive communications</a></li>
+      <h2 data-i18n>Reviewed wording from local agencies</h2>
+      <p data-i18n>Check these sources and their reuse terms before translating.</p>
+      <ul class="sources" id="us-library-sources">
+        <li><a href="https://www.publicalerts.org/messaging-tools" data-i18n>Portland PublicAlerts messaging tools</a></li>
+        <li><a href="https://www.calalerts.caloes.ca.gov/resources.html" data-i18n>California OES alert and warning resources</a></li>
+        <li><a href="https://health.hawaii.gov/ola/maui-fire-ilocano/" data-i18n>Hawaii Department of Health: Maui wildfire resources in Ilocano</a></li>
+        <li><a href="https://dod.hawaii.gov/hiema/language-access/ilocano-ilokano-2/" data-i18n>Hawaii Emergency Management Agency: Ilocano resources</a></li>
+        <li><a href="https://www.muni.org/Departments/OEM/Yupik/Pages/disaster-communications.aspx" data-i18n>Anchorage Office of Emergency Management: Yup'ik communications</a></li>
+        <li><a href="https://ready.alaska.gov/Preparedness/Other_Languages" data-i18n>Alaska: emergency materials in other languages</a></li>
+        <li><a href="https://kingcounty.gov/en/dept/executive-services/governance-leadership/emergency-management/teams-committees/inclusive-communications" data-i18n>King County (WA): inclusive communications</a></li>
       </ul>
     </section>
 
-    <p class="note">
-      English wording: <a href="https://www.fcc.gov/sites/default/files/FillableAlertTemplates-WEA-MultilingualOrder.pdf">FCC Required Multilingual WEA Templates</a>
-      (January 8, 2025). The FCC already provides official versions in its 13 covered languages.
-    </p>
-    <p class="note">
-      Demo note: records are saved in this browser. Use Export and Import to share them with
-      other reviewers. The next step is a shared database.
-    </p>
+    <p class="note"><a id="library-source" href="https://www.fcc.gov/sites/default/files/FillableAlertTemplates-WEA-MultilingualOrder.pdf" data-i18n>Official FCC templates (January 2025)</a></p>
+    <p class="note" data-i18n>Reviews stay in this browser. Export records to share them. Reviewers enter their own names and language skills.</p>
   </main>
 
   <script src="prefs.js"></script>
   <!-- records.js must load first: library.js uses its functions. -->
   <script src="records.js"></script>
+  <script src="review-store.js"></script>
+  <script src="canada-pilot.js"></script>
+  <script src="world-examples.js"></script>
   <script src="library.js"></script>
 </body>
 </html>

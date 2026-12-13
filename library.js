@@ -1,8 +1,13 @@
+(() => {
 // Community translation library with peer review.
 // Record rules (approval, fill-in check, storage format) live in records.js.
 // Export / Import moves records between browsers.
 
-// ---------------------------------------------------------------- setup
+const store = window.AlertGapReviews;
+const tr = window.AlertLocale.t;
+function recordStatus(item) {
+  return itemProblems(item).length ? "flagged" : store.status(item);
+}
 
 // Suggested languages: ones the FCC's 2028 alerts don't cover.
 const SUGGESTED_LANGUAGES = [
@@ -17,32 +22,27 @@ let templates = [];          // the 18 official FCC templates, from data/fcc_tem
 
 // Arriving from a county on the map: ?county=15009&name=Maui%20County,%20Hawaii&lang=Ilocano
 const params = new URLSearchParams(location.search);
-// Opened with no county in the address: use the saved place and language, if any (prefs.js).
-const savedPlace = params.get("county") ? null : loadPrefs();
-const fromCounty = params.get("county") ? { fips: params.get("county"), name: params.get("name") || params.get("county") }
-  : savedPlace ? { fips: savedPlace.fips, name: savedPlace.name } : null;
-let startLang = (params.get("lang") || (savedPlace && savedPlace.lang) || "").trim();
-if (startLang.toLowerCase() === "english") startLang = "";   // nothing to translate into
-// All translation records saved in this browser (see records.js).
-let items = load();
-let shared = [];   // records from the shared library on GitHub (loaded below)
-
-// Shared records first, then this browser's own.
+let savedArea = {};
+try { savedArea = JSON.parse(localStorage.getItem("alertgap-check-preferences")) || {}; } catch { /* New session. */ }
+const savedPlace = loadPrefs();
+const country = params.get("country") || (params.get("county") ? "US" : savedArea.country) || "US";
+const canadian = country === "CA";
+const demoCatalog = country === "US" ? null : canadian ? window.AlertGapCanada : window.AlertGapWorld;
+const city = params.has("city") ? params.get("city") : (params.get("county") ? "" : savedArea.city || "");
+const region = params.get("region") || (city === savedArea.city ? savedArea.region : "") || "";
+const fromCounty = params.get("county") ? { fips: params.get("county"), name: params.get("name") || params.get("county") } :
+  country === "US" && savedPlace && (!savedArea.country || savedArea.county === savedPlace.fips) ? savedPlace : null;
+let startLang = (params.get("lang") || savedArea.language || fromCounty?.lang || "").trim();
+if (startLang.toLowerCase() === "english") startLang = "";
+let shared = [];
 const allItems = () => shared.concat(items);
-
-// ---------------------------------------------------------------- storage
-
-// Saves all records to this browser. If saving isn't allowed (some private modes), the page keeps working
-// but records are lost on reload.
-function save() {
-  try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(items));
-  } catch (e) {
-    /* storage unavailable - keep working in memory */
-  }
+let items = [];
+function reload() {
+  try { items = store.list().filter(item => (item.country || "US") === country).map(item => ({...item, shared:false})); }
+  catch { message(document.getElementById("io-msg"), "This browser could not load your saved translations."); }
 }
+reload();
 
-// Small helpers: the current time as text, and a short way to find an element by its id.
 const now = () => new Date().toISOString();
 const $ = id => document.getElementById(id);
 
@@ -51,6 +51,29 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, ch => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   }[ch]));
+}
+
+// Mark rendered labels, so switching languages updates the existing nodes.
+// Form controls, selections, open editors, and the user's wording stay intact.
+function message(el, key, vars = {}) {
+  el.dataset.i18n = key;
+  el.dataset.i18nVars = JSON.stringify(vars);
+  el.textContent = tr(key, vars);
+}
+
+function labelHtml(key, vars = {}) {
+  return `<span data-i18n="${escapeHtml(key)}" data-i18n-vars="${escapeHtml(JSON.stringify(vars))}">${escapeHtml(tr(key, vars))}</span>`;
+}
+
+function typeKey(type) { return type.charAt(0) + type.slice(1).toLowerCase(); }
+
+function historyText(action) {
+  if (action === "submitted") return labelHtml("Submitted");
+  const matched = /^(approved|revised|checked|checked a phrase in|reported a problem with) version (\d+)$/.exec(action);
+  if (!matched) return `<span dir="auto">${escapeHtml(action)}</span>`;
+  const key = {approved:"Approved version {v}", revised:"Revised version {v}", checked:"Checked version {v}",
+    "checked a phrase in":"Checked a phrase in version {v}", "reported a problem with":"Reported a problem in version {v}"}[matched[1]];
+  return labelHtml(key, {v:matched[2]});
 }
 
 // ---------------------------------------------------------------- add form
@@ -65,6 +88,7 @@ SUGGESTED_LANGUAGES.forEach(l => $("language-list").appendChild(new Option(l)));
 function showTemplate() {
   const t = templates.find(t => t.type === typeSelect.value);
   englishBox.value = t ? t.english : "";
+  if (demoCatalog && t) $("library-source").href = demoCatalog.source(t.type).url;
 }
 typeSelect.addEventListener("change", () => { showTemplate(); showPlaceholderHint(); });
 
@@ -76,26 +100,38 @@ function showPlaceholderHint() {
   const have = countPlaceholders(text);
   const chips = want.map(p => `<span class="ph ${have[p] ? "ok" : "missing"}">${have[p] ? "✓" : "✗"} ${escapeHtml(p)}</span>`).join(" ");
   const problems = text.trim() ? placeholderProblems(englishBox.value, text) : [];
-  $("placeholder-hint").innerHTML = `<span class="ph-label">Fill-in parts:</span> ${chips}` +
+  $("placeholder-hint").innerHTML = `<span class="ph-label">${labelHtml("Fill-in parts")}</span> ${chips}` +
     (problems.length ? `<ul class="ph-problems">${problems.map(p => `<li>${escapeHtml(p)}</li>`).join("")}</ul>` : "");
 }
 $("translation").addEventListener("input", showPlaceholderHint);
 
-// Load the 18 FCC templates into the alert-type dropdown, then draw the page.
-fetch("data/fcc_templates.json")
-  .then(r => r.json())
+if (demoCatalog) {
+  $("submit-github").hidden = true;
+  $("shared-note").hidden = true;
+  message($("english-label"), canadian ? "Canadian example in English" : "AlertGap example in English");
+  message($("field-note"), "Keep [LOCATION] for the selected area.");
+  message($("library-source"), canadian ? "Canadian warning examples" : "IFRC preparedness guidance");
+  $("us-library-sources").parentElement.hidden = true;
+}
+const templateData = demoCatalog ? Promise.resolve({templates: demoCatalog.templates}) :
+  fetch("data/fcc_templates.json").then(r => { if (!r.ok) throw Error("Unavailable"); return r.json(); });
+templateData
   .then(d => {
     templates = d.templates;
-    templates.forEach(t => typeSelect.add(new Option(t.type, t.type)));
+    templates.forEach(t => {
+      const opt = new Option("", t.type);
+      message(opt, typeKey(t.type));
+      typeSelect.add(opt);
+    });
     // Arriving from a live alert: pre-select its FCC template.
     if (templates.some(t => t.type === params.get("template"))) typeSelect.value = params.get("template");
     showTemplate();
     showPlaceholderHint();
     render();
     // Then add the shared library and draw again.
-    loadShared().then(r => { shared = r; render(); });
+    if (!demoCatalog) loadShared().then(r => { shared = r.filter(item => (item.country || "US") === country); render(); });
   })
-  .catch(() => { englishBox.value = "Could not load the FCC templates."; });
+  .catch(() => { message($("add-msg"), "Could not load the FCC templates."); });
 
 // "Submit for review": checks the fill-in parts, then saves a new record as version 1 with no reviews.
 $("add-form").addEventListener("submit", e => {
@@ -104,30 +140,28 @@ $("add-form").addEventListener("submit", e => {
   const problems = placeholderProblems(englishBox.value, $("translation").value);
   if (problems.length) {
     showPlaceholderHint();
-    $("add-msg").textContent = "Not submitted: fix the fill-in parts listed above.";
+    message($("add-msg"), "Fix the fill-in parts listed above.");
     $("translation").focus();
     return;
   }
-  $("add-msg").textContent = "";
-  items.push({
-    id: Date.now(),
-    type: typeSelect.value,
-    templateVersion: TEMPLATE_VERSION,
-    english: englishBox.value,
-    language: $("language").value.trim(),
-    dialect: $("dialect").value.trim(),
-    translation: $("translation").value.trim(),
-    sourceUrl: $("source-url").value.trim(),
-    submitter,
-    version: 1,
-    approvals: [],
-    flags: [],
-    history: [{ at: now(), by: submitter, action: "submitted" }],
-  });
-  save();
-  $("translation").value = "";
-  showPlaceholderHint();
-  render();
+  const result = $("add-msg");
+  try {
+    const item = store.submit({country, type: typeSelect.value, english: englishBox.value,
+      templateVersion: templates.find(entry => entry.type === typeSelect.value)?.version,
+      language: $("language").value, dialect: $("dialect").value, translation: $("translation").value,
+      sourceUrl: $("source-url").value, submitter});
+    reload();
+    $("translation").value = "";
+    showPlaceholderHint();
+    message(result, "Saved in this browser for review.");
+    const query = new URLSearchParams({country, lang: item.language, template: item.type, record: String(item.id)});
+    if (region) query.set("region", region);
+    if (city) query.set("city", city);
+    if (fromCounty) query.set("county", fromCounty.fips);
+    $("back-check").href = "check.html?" + query;
+    $("back-check").hidden = false;
+    render();
+  } catch (error) { message(result, error.message); }
 });
 
 // "Submit to the shared library": opens GitHub's translation form filled in from this form,
@@ -136,8 +170,8 @@ $("submit-github").addEventListener("click", () => {
   const problems = placeholderProblems(englishBox.value, $("translation").value);
   if (!$("language").value.trim() || !$("translation").value.trim() || problems.length) {
     showPlaceholderHint();
-    $("add-msg").textContent = problems.length ? "Not sent: fix the fill-in parts listed above."
-      : "Fill in the language and your translation first.";
+    message($("add-msg"), problems.length ? "Fix the fill-in parts listed above."
+      : "Fill in the language and your translation first.");
     return;
   }
   window.open(githubSubmitUrl({ type: typeSelect.value, language: $("language").value.trim(),
@@ -151,7 +185,7 @@ $("submit-github").addEventListener("click", () => {
 function reviewerName(item) {
   const name = $("rv-name-" + item.id).value.trim();
   const msg = $("rv-msg-" + item.id);
-  if (!name) { msg.textContent = "Type your name first."; return null; }
+  if (!name) { message(msg, "Type your name first."); return null; }
   return name;
 }
 
@@ -161,44 +195,17 @@ function review(item, kind) {
   const msg = $("rv-msg-" + item.id);
   const name = reviewerName(item);
   if (!name) return;
-  const lower = name.toLowerCase();
-
-  if (kind === "revise") {
-    const text = $("rv-text-" + item.id).value.trim();
-    if (!text || text === item.translation) { msg.textContent = "Change the wording in the box first."; return; }
-    const problems = placeholderProblems(item.english, text);
-    if (problems.length) { msg.textContent = "Not saved: " + problems.join(" "); return; }
-    item.translation = text;
-    item.version += 1;
-    item.approvals = [];
-    item.flags = [];
-    item.history.push({ at: now(), by: name, action: `revised to version ${item.version}; reviews reset` });
-    save(); render();
-    return;
-  }
-
-  if (lower === item.submitter.toLowerCase()) {
-    msg.textContent = "The translator can't review their own translation.";
-    return;
-  }
-  if (item.approvals.concat(item.flags).some(r => r.name.toLowerCase() === lower)) {
-    msg.textContent = "You already reviewed this version.";
-    return;
-  }
-  if (kind === "approve" && itemProblems(item).length) {
-    msg.textContent = "Can't approve: the fill-in parts are wrong. Save a fixed version first.";
-    return;
-  }
-  if (kind === "approve") {
-    item.approvals.push({ name, at: now() });
-    item.history.push({ at: now(), by: name, action: `approved version ${item.version}` });
-  } else {
-    const reason = $("rv-reason-" + item.id).value.trim();
-    if (!reason) { msg.textContent = "Say what's wrong so the translator can fix it."; return; }
-    item.flags.push({ name, reason, at: now() });
-    item.history.push({ at: now(), by: name, action: `flagged version ${item.version}: ${reason}` });
-  }
-  save(); render();
+  const problems = kind === "revise" ? placeholderProblems(item.english, $("rv-text-" + item.id).value)
+    : kind === "approve" ? itemProblems(item) : [];
+  if (problems.length) { message(msg, "Fix the fill-in parts: {problems}", {problems:problems.join(" ")}); return; }
+  try {
+    const options = {id: item.id, version: item.version, name, kind, county: fromCounty?.fips || ""};
+    if (kind === "revise") store.revise({...options, translation: $("rv-text-" + item.id).value});
+    else store.review({...options, reason: $("rv-reason-" + item.id).value});
+    reload();
+    render();
+    message($("io-msg"), kind === "revise" ? "Revised wording saved. It needs two new reviews." : "Review saved in this browser.");
+  } catch (error) { message(msg, error.message); }
 }
 
 // One click handler for every review button in the list; finds which record and which button.
@@ -227,17 +234,13 @@ $("import").addEventListener("change", async e => {
   const file = e.target.files[0];
   if (!file) return;
   try {
-    const records = JSON.parse(await file.text()).records || [];
-    let added = 0, updated = 0;
-    for (const r of records.map(upgrade)) {
-      const mine = items.find(i => i.id === r.id);
-      if (!mine) { items.push(r); added++; }
-      else if (r.history.length > mine.history.length) { Object.assign(mine, r); updated++; }
-    }
-    save(); render();
-    $("io-msg").textContent = `Imported: ${added} new, ${updated} updated.`;
+    const {added, updated, conflicts} = store.importRecords(JSON.parse(await file.text()).records);
+    reload();
+    render();
+    message($("io-msg"), conflicts ? "Imported: {added} new, {updated} updated. Kept {conflicts} conflicting local records." :
+      "Imported: {added} new, {updated} updated.", {added,updated,conflicts});
   } catch (err) {
-    $("io-msg").textContent = "That file isn't an AlertGap export.";
+    message($("io-msg"), "That file isn't an AlertGap export.");
   }
   e.target.value = "";
 });
@@ -254,18 +257,18 @@ function checklist(lang) {
   const rank = { approved: 3, pending: 2, flagged: 1 };
   const rows = templates.map(t => {
     const best = mine.filter(i => i.type === t.type)
-      .sort((a, b) => rank[status(b)] - rank[status(a)])[0];
-    const st = best ? status(best) : "none";
+      .sort((a, b) => rank[recordStatus(b)] - rank[recordStatus(a)])[0];
+    const st = best ? recordStatus(best) : "none";
     const label = { approved: "Approved", pending: "In review", flagged: "Needs fixing", none: "Not started" }[st];
     return { type: t.type, st, label };
   });
   const done = rows.filter(r => r.st === "approved").length;
-  return `<p><strong>${escapeHtml(lang)}: ${done} of ${templates.length} alerts approved</strong></p>
+  return `<p><strong>${labelHtml("{lang}: {done} of {total} alerts approved", {lang,done,total:templates.length})}</strong></p>
     <ul class="checklist">${rows.map(r => `<li>
-      <span class="badge ${r.st}">${r.label}</span> ${escapeHtml(r.type)}
-      ${r.st !== "approved" ? `<button type="button" class="small secondary" data-type="${escapeHtml(r.type)}">${r.st === "none" ? "Translate" : "Work on it"}</button>` : ""}
+      <span class="badge ${r.st}">${labelHtml(r.label)}</span> ${labelHtml(typeKey(r.type))}
+      ${r.st !== "approved" ? `<button type="button" class="small secondary" data-type="${escapeHtml(r.type)}">${labelHtml(r.st === "none" ? "Translate" : "Work on it")}</button>` : ""}
     </li>`).join("")}</ul>
-    ${done === templates.length ? "<p>All 18 alerts are approved for this language.</p>" : ""}`;
+    ${done === templates.length ? "<p>" + labelHtml("All alerts are approved for this language.") + "</p>" : ""}`;
 }
 
 // Redraws the language filter, the 18-alert checklist and the list of records.
@@ -275,65 +278,69 @@ function render() {
   // A language picked on the map (or typed in the form) leads, until the filter is changed.
   if (startLang && !filter.dataset.touched) chosen = startLang;
   const langs = [...new Set(allItems().map(i => i.language).concat(chosen ? [chosen] : []))].sort();
-  filter.innerHTML = '<option value="">All languages</option>' +
+  filter.innerHTML = '<option value="" data-i18n="All languages">' + escapeHtml(tr("All languages")) + '</option>' +
     langs.map(l => `<option ${l === chosen ? "selected" : ""}>${escapeHtml(l)}</option>`).join("");
 
   $("progress").innerHTML = chosen ? checklist(chosen) : "";
 
   const shown = allItems().filter(i => !chosen || i.language === chosen);
   if (!shown.length) {
-    $("library").innerHTML = "<p>No translations yet. Be the first to add one.</p>";
+    $("library").innerHTML = "<p>" + labelHtml("No translations yet. Be the first to add one.") + "</p>";
     return;
   }
 
   $("library").innerHTML = shown.map(i => {
-    const st = status(i);
+    const st = recordStatus(i);
     const label = {
       approved: "Approved by community",
-      pending: `Needs review (${i.approvals.length}/${APPROVALS_NEEDED})`,
+      pending: "Needs review ({n}/{total})",
       flagged: "Flagged: needs fixing",
     }[st];
     const phProblems = itemProblems(i);
     const lang = escapeHtml(i.language) + (i.dialect ? ` (${escapeHtml(i.dialect)})` : "");
-    const flags = i.flags.map(f => `<li>${escapeHtml(f.name)}: ${escapeHtml(f.reason)}</li>`).join("");
+    const flags = i.flags.map(f => {
+      const phrase = f.phrase ? ` · “${escapeHtml(f.phrase)}”` : "";
+      const correction = f.correction ? " · " + labelHtml("Suggested wording: {text}", {text:f.correction}) : "";
+      return `<li>${escapeHtml(f.name)}${phrase}: ${escapeHtml(f.reason)}${correction}</li>`;
+    }).join("");
     const history = i.history.map(h =>
-      `<li>${escapeHtml(h.at.slice(0, 16).replace("T", " "))} UTC · ${escapeHtml(h.by)} ${escapeHtml(h.action)}</li>`).join("");
+      `<li>${escapeHtml(h.at.slice(0, 16).replace("T", " "))} UTC · ${escapeHtml(h.by)} · ${historyText(h.action)}</li>`).join("");
     return `
-      <article class="entry ${st}">
+      <article class="entry ${st}" id="translation-${i.id}">
         <div class="entry-head">
-          <strong>${escapeHtml(i.type)}</strong> · ${lang} · version ${i.version}
-          <span class="badge ${st}">${label}</span>
-          ${i.shared ? `<span class="badge shared">Shared · reviewed on GitHub</span>` : `<span class="badge local">This browser only</span>`}
+          <strong>${labelHtml(typeKey(i.type))}</strong> · ${lang} · ${labelHtml("version {v}", {v:i.version})}
+          <span class="badge ${st}">${labelHtml(label, {n:i.approvals.length,total:APPROVALS_NEEDED})}</span>
+          <span class="badge ${i.shared ? "shared" : "local"}">${labelHtml(i.shared ? "Shared · reviewed on GitHub" : "This browser only")}</span>
         </div>
-        <p class="english">${escapeHtml(i.english)}</p>
-        <p class="translation">${escapeHtml(i.translation)}</p>
-        <p class="meta">Translated by ${escapeHtml(i.submitter)}${i.approvals.length ? " · Approved by " + i.approvals.map(a => escapeHtml(a.name)).join(", ") : ""}
-          ${/^https?:\/\//.test(i.sourceUrl || "") ? ` · Adapted from <a href="${escapeHtml(i.sourceUrl)}">this source</a>` : ""}</p>
+        <p class="english" lang="en" dir="ltr" translate="no">${escapeHtml(i.english)}</p>
+        <p class="translation" dir="auto" translate="no">${escapeHtml(i.translation)}</p>
+        <p class="meta">${labelHtml("Translated by {name}",{name:i.submitter})}${i.approvals.length ? " · " + labelHtml("Approved by {name}",{name:i.approvals.map(a => a.name).join(", ")}) : ""}
+          ${/^https?:\/\//i.test(i.sourceUrl || "") ? ` · <a href="${escapeHtml(i.sourceUrl)}">${labelHtml("Translation source")}</a>` : ""}</p>
         ${flags ? `<ul class="flags">${flags}</ul>` : ""}
         ${phProblems.length ? `<ul class="flags">${phProblems.map(p => `<li>Fill-in parts: ${escapeHtml(p)}</li>`).join("")}</ul>` : ""}
         ${i.shared ? `<p class="meta">Reviewers sign in with GitHub. <a href="${escapeHtml(i.githubUrl)}">Review on GitHub</a>:
           comment <code>/approve</code>, <code>/flag what is wrong</code>, or <code>/revise</code> with new wording below it.</p>` : `
         <details>
-          <summary>Review or revise</summary>
+          <summary>${labelHtml("Review or revise")}</summary>
           <div class="review">
-            <label for="rv-name-${i.id}">Your name</label>
+            <label for="rv-name-${i.id}">${labelHtml("Your name")}</label>
             <input id="rv-name-${i.id}">
-            <label for="rv-reason-${i.id}">Problem (only if flagging)</label>
-            <input id="rv-reason-${i.id}" placeholder="e.g. wrong word for 'flood'">
-            <button data-id="${i.id}" data-kind="approve">Approve</button>
-            <button class="secondary" data-id="${i.id}" data-kind="flag">Flag a problem</button>
-            <label for="rv-text-${i.id}">Revised wording (resets reviews)</label>
+            <label for="rv-reason-${i.id}">${labelHtml("Problem (only if flagging)")}</label>
+            <input id="rv-reason-${i.id}" dir="auto">
+            <button data-id="${i.id}" data-kind="approve">${labelHtml("Approve")}</button>
+            <button class="secondary" data-id="${i.id}" data-kind="flag">${labelHtml("Flag a problem")}</button>
+            <label for="rv-text-${i.id}">${labelHtml("Revised wording (resets reviews)")}</label>
             <textarea id="rv-text-${i.id}" rows="3">${escapeHtml(i.translation)}</textarea>
-            <button class="secondary" data-id="${i.id}" data-kind="revise">Save new version</button>
+            <button class="secondary" data-id="${i.id}" data-kind="revise">${labelHtml("Save new version")}</button>
             <p class="note" id="rv-msg-${i.id}" role="status"></p>
           </div>
         </details>
-        <p class="meta"><a href="${escapeHtml(githubSubmitUrl(i))}">Send to the shared library on GitHub</a></p>`}
+        ${demoCatalog ? "" : `<p class="meta"><a href="${escapeHtml(githubSubmitUrl(i))}">${labelHtml("Send to the shared library on GitHub")}</a></p>`}`}
         <details>
-          <summary>Evidence record</summary>
+          <summary>${labelHtml("Evidence record")}</summary>
           <ul class="history">${history}</ul>
-          <p class="note">Template: ${escapeHtml(i.templateVersion)}</p>
-          ${(() => { const c = checkSummary(i.type, i.language, i.version);
+          <p class="note">${labelHtml("Template: {template}", {template:i.templateVersion})}</p>
+          ${(() => { if (demoCatalog) return ""; const c = checkSummary(i.type, i.language, i.version);
             return c.total ? `<p class="note">Understanding checks of version ${i.version} (this browser): ${c.bothRight} of ${c.total} got both answers right.</p>` : ""; })()}
         </details>
       </article>`;
@@ -342,11 +349,16 @@ function render() {
 
 // When opened from the map, shows "Translating for <county> into <language>" and fills in the language.
 function showContext() {
+  if (startLang) $("language").value = startLang;
+  if (demoCatalog && (params.get("name") || city)) {
+    message($("context"), startLang ? "Translating for {county} into {language}." : "Translating for {county}.", {county:params.get("name") || city,language:startLang});
+    return;
+  }
   if (!fromCounty) return;
   $("context").innerHTML = `<div class="context-box">
-      <p>Translating for <strong>${escapeHtml(fromCounty.name)}</strong>${startLang ? ` into <strong>${escapeHtml(startLang)}</strong>` : ""}.
-      <a href="index.html">Back to the map</a> ·
-      <a href="practice.html?${new URLSearchParams({ county: fromCounty.fips, ...(startLang ? { lang: startLang } : {}) })}">Preview a practice alert</a></p>
+      <p>${labelHtml(startLang ? "Translating for {county} into {language}." : "Translating for {county}.", {county:fromCounty.name,language:startLang})}
+      <a href="index.html">${labelHtml("Back to the map")}</a> ·
+      <a href="practice.html?${new URLSearchParams({ county: fromCounty.fips, ...(startLang ? { lang: startLang } : {}) })}">${labelHtml("Preview a practice alert")}</a></p>
     </div>`;
   if (startLang) $("language").value = startLang;
   else $("language").focus();
@@ -364,9 +376,19 @@ $("progress").addEventListener("click", e => {
   if (!b) return;
   typeSelect.value = b.dataset.type;
   showTemplate();
+  showPlaceholderHint();
   $("add-card").scrollIntoView({ behavior: "smooth" });
   $("translation").focus();
 });
 
+window.addEventListener("storage", event => {
+  if (event.key === "alertgap-translations" || event.key === null) {
+    // Leave any in-progress edits intact; store mutations always re-read the current version.
+    if (document.activeElement?.closest("#library input, #library textarea")) return;
+    reload();
+    render();
+  }
+});
 showContext();
 render();
+})();

@@ -7,7 +7,7 @@ more languages. The deadline is now **June 12, 2028**, and until then alerts go 
 English and Spanish only. Even in 2028, the 13 languages are the most common
 *nationwide*, so languages concentrated in specific disaster-prone places are left out.
 
-AlertGap has four parts:
+AlertGap has five parts:
 
 1. **Gap map** (`index.html`): ranks every US county by how many residents speak a
    language the FCC's alerts won't cover, speak English less than "very well," and face
@@ -21,6 +21,8 @@ AlertGap has four parts:
    ([LOCATION], [TIME], [SENDING AGENCY], [URL]).
 4. **Gap brief** (`brief.html`): a printable brief for a county's emergency manager, and a
    national summary with a draft comment for FCC dockets 15-91 and 15-94.
+5. **Check a translation** (`check.html`): compare a local warning example with its English
+   original, highlight wording and save feedback about that version.
 
 ## Key phrase: "After the headlines"
 
@@ -62,8 +64,30 @@ after every issue or comment and commits `data/translations.json`, which the sit
 
 ## Run it
 
-For how the code is organized, see docs/HOW_THE_CODE_WORKS.md. The planned one-county pilot
-(Maui County, Ilocano) is in docs/PILOT_MAUI.md.
+The **Check an alert translation** button opens `check.html`. Choose a country and language. You can add a region, US county, or city. Leaving the city blank uses the most specific area already selected.
+All 250 entries in the source catalog have examples. The US and Canada use government wording. The other 248 use AlertGap flood and heat examples based on IFRC preparedness guidance. Their bundled translations start as drafts for community review.
+For 126 other countries and areas, Sources links to the issuing agency's record in the World Meteorological Organization directory.
+In the US, adding a county sorts the 18 warnings by available local hazard scores. The Canadian city field suggests 20 cities and also accepts typed names.
+**Pick a warning** opens a side panel with every example for that country. Choosing one returns to the warning in the selected language.
+The checker remembers the city, language and warning. Other language choices without interface translations use an
+explicit English interface fallback. Warning translation availability is tracked separately.
+The new interface translations are AI-assisted and still need review by fluent speakers.
+The checker creates fictional examples on the device. Live NWS alerts use a separate feed.
+
+The checker includes 18 English templates and 237 imported wordings across 14 language/script
+options from [FCC order DA 25-12, Appendix D](https://docs.fcc.gov/public/attachments/DA-25-12A1.pdf#page=29).
+The importer skips rows with mismatched fields and two Spanish warning rows with a severity discrepancy.
+See `scripts/import_fcc_translations.py` to reproduce the import. Two Ilocano examples (fire and earthquake)
+start as AI drafts. They need fluent-speaker review. County census data suggests language groups;
+the resident chooses their language. The Canadian pilot uses bilingual government excerpts for [tornado](https://www.canada.ca/en/services/environment/weather/severeweather/severe-thunderstorms-tornadoes.html) and [blizzard](https://www.canada.ca/en/services/environment/weather/severeweather/weather-alerts.html) warnings.
+Canadian examples use the selected area. City-level hazard rankings and live Canadian alerts are outside this pilot.
+
+Reports are saved in the current browser. A reviewer can download a report or open a GitHub issue draft
+to send it to the team. Local library approvals use distinct self-entered names. A wording edit starts a
+new review version. To run the phone regression test against a running app with Playwright available,
+set `ALERTGAP_URL` to its local address and run `node scripts/check_review_flow.cjs`.
+
+See the [code guide](docs/HOW_THE_CODE_WORKS.md) and the [planned Maui County Ilocano pilot](docs/PILOT_MAUI.md).
 
 ```bash
 python -m http.server 8000        # then open http://localhost:8000
@@ -85,8 +109,8 @@ python scripts/build_data.py
   Austronesian languages), so the map shows language **groups**, not single languages.
 - Census figures are survey estimates with margins of error.
 - Community translations are **not** official FCC wording, and are labeled that way.
-- The shared translation library runs on GitHub issues: reviewers are GitHub accounts, which
-  proves who they are but not that they speak the language, and needing an account is a barrier.
+- The shared translation library uses GitHub accounts to distinguish reviewers. Language
+  skills are self-reported, and needing an account is a barrier.
   Drafts saved "in this browser" stay there.
 
 The full list is on the About page, under Limitations.
@@ -111,6 +135,8 @@ templates cover from those they don't, set beside FEMA risk, plus an open two-re
 translating those exact 18 templates.
 
 ## AI tools used
+
+OpenAI Codex implemented and tested the translation checker and drafted the two Ilocano examples.
 
 Claude (Anthropic) was used for research on the problem and data sources, and to help
 write the code. All data comes from the public sources above.
