@@ -153,7 +153,7 @@
   #sources, #review-panel { border-color: var(--tool-line); }
   #phrase-help, .checker .helper { color: var(--tool-muted); }
 
-  body main.practice { max-width: 67rem; gap: clamp(1.1rem, 4vw, 3.25rem); }
+  body main.practice { max-width: 52rem; }
   .practice-controls, .practice .phone-wrap { min-width: 0; }
   .practice-controls > :is(h1, h2) { margin-block-end: 1.35rem; }
   .phone { background: #282923; padding: clamp(.7rem, 2vw, 1rem); border-radius: 1.6rem; }
@@ -183,7 +183,6 @@
   main .table-box, .brief-table-wrap { max-inline-size: 100%; }
   #refresh-live { margin-inline: .35rem 0; }
   main #panel, main .card { flex-basis: 100%; }
-  .practice { grid-template-columns: minmax(0, 1fr); }
 }
 @media screen and (forced-colors: active) {
   main .phone-title, main .demo-label, main .badge { border: 1px solid CanvasText; }

@@ -157,8 +157,12 @@ button.small { padding: 4px 10px; font-size: 13px; }
 }
 @page { margin: 14mm; }
 
+/* practice alert */
 /* Practice alert */
-.practice { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(300px, 380px); gap: 32px; align-items: start; }
+.practice { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+.practice-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); column-gap: 1rem; }
+.practice-fields > div { min-width: 0; }
+.practice-fields #place-status:empty { margin: 0; }
 .practice-controls label { display: block; margin-top: 12px; font-weight: 600; }
 .practice-controls input, .practice-controls select { width: 100%; box-sizing: border-box; }
 .phone { background: #111827; border-radius: 28px; padding: 18px 14px 28px; }
@@ -169,7 +173,6 @@ button.small { padding: 4px 10px; font-size: 13px; }
 .phone-text mark { background: #fde68a; padding: 0 2px; border-radius: 3px; }
 .phone-english { font-size: 14px; color: #4a5563; }
 .alert-status { margin-top: 12px; }
-@media (max-width: 760px) { .practice { grid-template-columns: 1fr; } }
 
 /* My place bar and the save form on a county card */
 .my-place { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 8px 24px; background: #f1f5fa; font-size: 14px; border-bottom: 1px solid #e3e7ee; }

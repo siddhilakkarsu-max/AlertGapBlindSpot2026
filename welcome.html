@@ -1,18 +1,127 @@
 <!doctype html>
 <!-- Old welcome page address that forwards to the main page -->
+<!-- Main page that welcomes visitors and lists every tool -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AlertGap home</title>
-  <link rel="canonical" href="index.html">
+  <title data-i18n>Welcome to AlertGap</title>
+  <meta name="description" content="Read local U.S. weather alerts, check warning translations, and find communities that need alerts in more languages.">
   <script>
     // This was the old welcome page address so it forwards bookmarks to the same section
-    location.replace("index.html" + location.search + (location.hash || (new URLSearchParams(location.search).has("county") ? "#main" : "")));
+    if (["#tools-heading", "#tools-for"].includes(location.hash)) location.replace(location.search + "#tools");
   </script>
-  <noscript><meta http-equiv="refresh" content="0; url=index.html"></noscript>
+
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="locale.css">
+  <link rel="stylesheet" href="shell.css">
+  <link rel="stylesheet" href="home.css">
+  <script defer src="welcome-copy.js"></script>
+  <script defer src="locale.js"></script>
+  <script defer src="welcome-tools.js"></script>
 </head>
-<body>
-  <p><a href="index.html">Go to AlertGap home</a></p>
+<body class="welcome">
+  <a class="skip-home" href="#main" data-i18n>Skip to content</a>
+  <header>
+    <a class="site-brand" href="index.html"><span class="signal-mark" aria-hidden="true"></span>AlertGap</a>
+    <nav aria-label="Main" data-i18n-label="Main">
+      <a href="welcome.html" aria-current="page" data-i18n>Home</a>
+      <a href="alerts.html" data-i18n>Live alerts</a>
+      <a href="check.html" data-i18n>Check a translation</a>
+      <a href="map.html" data-i18n>Gap map</a>
+      <a href="translate.html" data-i18n>Translation library</a>
+      <a href="practice.html" data-i18n>Practice alert</a>
+      <a href="brief.html" data-i18n>Gap brief</a>
+      <a href="about.html" data-i18n>About</a>
+    </nav>
+    <div data-language-picker></div>
+  </header>
+  <p data-language-notice hidden></p>
+  <!-- Lucide line icons stored locally with their license in the vendor folder -->
+  <svg class="icon-sprite" width="0" height="0" focusable="false" aria-hidden="true">
+    <symbol id="i-languages" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></symbol>
+    <symbol id="i-smartphone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2" ry="2"/><path d="M12 18h.01"/></symbol>
+    <symbol id="i-pen-line" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 21h8"/><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></symbol>
+    <symbol id="i-file-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></symbol>
+  </svg>
+  <main id="main">
+    <section class="welcome-hero" aria-labelledby="headline">
+      <div class="hero-copy">
+        <h1 id="headline"><span data-i18n>Emergency alerts,</span> <em data-i18n>in your language.</em></h1>
+        <p data-i18n>Choose your U.S. county to read current weather alerts. Translations appear when available.</p>
+        <div class="hero-actions">
+          <a class="primary-action" href="alerts.html"><span data-i18n>View local alerts</span><i class="arrow" aria-hidden="true"></i></a>
+          <a class="secondary-action" href="#tools"><span data-i18n>Explore other tools</span><i class="arrow" aria-hidden="true"></i></a>
+        </div>
+      </div>
+      <figure class="warning-scene" aria-labelledby="scene-title">
+        <picture aria-hidden="true">
+          <source media="(max-width: 40rem)" srcset="assets/welcome-coast-mobile.webp">
+          <img src="assets/welcome-coast.webp" alt="" width="1440" height="720">
+        </picture>
+        <div class="warning-sheet">
+          <div id="scene-title"><span class="example-label" data-i18n>Demo only</span>
+            <strong data-i18n>Tsunami warning</strong>
+          </div>
+          <dl class="language-pair">
+            <div lang="en" dir="ltr"><dt>English</dt><dd>Get away from coastal waters. Move to high ground or inland now.</dd></div>
+            <div class="example-translation" lang="es" dir="ltr"><dt>Español</dt><dd>Aléjese ahora mismo de las aguas costeras y diríjase a terrenos elevados o hacia el interior.</dd></div>
+          </dl>
+        </div>
+      </figure>
+    </section>
+    <section class="welcome-tools" id="tools" aria-labelledby="tools-title">
+      <h2 id="tools-title" data-i18n>What would you like to do?</h2>
+      <div class="tool-links">
+        <a href="check.html">
+          <h3><svg class="tool-icon" aria-hidden="true" focusable="false"><use href="#i-languages"/></svg><span data-i18n>Check a translation</span><i class="arrow" aria-hidden="true"></i></h3>
+          <p data-i18n>Compare a demo warning in two languages and report unclear wording.</p>
+        </a>
+        <a href="map.html">
+          <h3><svg class="tool-icon" aria-hidden="true" focusable="false"><use href="#i-map"/></svg><span data-i18n>Gap map</span><i class="arrow" aria-hidden="true"></i></h3>
+          <p data-i18n>See which U.S. counties may need warnings in more languages.</p>
+        </a>
+        <a href="practice.html">
+          <h3><svg class="tool-icon" aria-hidden="true" focusable="false"><use href="#i-smartphone"/></svg><span data-i18n>Practice alert</span><i class="arrow" aria-hidden="true"></i></h3>
+          <p data-i18n>Try a U.S. demo warning and check that you understand the instructions.</p>
+        </a>
+        <a href="translate.html">
+          <h3><svg class="tool-icon" aria-hidden="true" focusable="false"><use href="#i-pen-line"/></svg><span data-i18n>Translation library</span><i class="arrow" aria-hidden="true"></i></h3>
+          <p data-i18n>Find warning translations and see which ones still need a reviewer.</p>
+        </a>
+        <a href="brief.html">
+          <h3><svg class="tool-icon" aria-hidden="true" focusable="false"><use href="#i-file-text"/></svg><span data-i18n>Gap brief</span><i class="arrow" aria-hidden="true"></i></h3>
+          <p data-i18n>Read or print a national report. County reports are available on the gap map.</p>
+        </a>
+      </div>
+      <details class="country-demos" id="country-demos">
+        <summary data-i18n>Try a demo outside the U.S.</summary>
+        <p id="country-load-error" role="status" hidden data-i18n>Couldn’t load all countries. Reopen this list to try again.</p>
+        <form action="check.html" method="get">
+          <label for="demo-country" data-i18n>Country or area</label>
+          <select id="demo-country" name="country" required>
+            <option value="" data-i18n>Choose a country</option>
+            <option value="CA">Canada</option>
+          </select>
+          <button id="open-demo" type="submit" data-i18n>Open demo warning</button>
+        </form>
+      </details>
+      <details id="national-gap">
+        <summary data-i18n>Why more translations are needed</summary>
+        <p data-i18n>The 18 U.S. federal warning templates leave out languages spoken in some communities.</p>
+        <p id="national-estimate" role="status"></p>
+        <a href="brief.html" data-i18n>Read the national estimates and sources</a>
+      </details>
+    </section>
+  </main>
+  <footer class="welcome-footer">
+    <a class="site-brand" href="index.html"><span class="signal-mark" aria-hidden="true"></span>AlertGap</a>
+    <div>
+      <a href="about.html#coverage" data-i18n>Where it works</a>
+      <a href="https://docs.fcc.gov/public/attachments/DA-25-12A1.pdf" data-i18n>Source of the demo wording (FCC)</a>
+    </div>
+  </footer>
+  <script src="offline-shell.js"></script>
 </body>
 </html>

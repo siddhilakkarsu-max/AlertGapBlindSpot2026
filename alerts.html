@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title data-i18n>Live alerts for my area</title>
   <meta name="description" content="Choose a U.S. county to see current National Weather Service warnings and available translations.">
+  <meta name="alertgap-notification-api" content="">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="locale.css">
@@ -20,6 +21,8 @@
   <script defer src="county-search.js"></script>
   <script defer src="live-feed.js"></script>
   <script defer src="resident-alerts.js"></script>
+  <script defer src="resident-language.js"></script>
+  <script defer src="notification-signup.js"></script>
   <script defer src="resident-page.js"></script>
   <script defer src="offline-shell.js"></script>
 </head>
@@ -28,7 +31,7 @@
   <header>
     <a class="site-brand" href="index.html"><span class="signal-mark" aria-hidden="true"></span>AlertGap</a>
     <nav aria-label="Main" data-i18n-label="Main">
-      <a href="index.html" data-i18n>Home</a>
+      <a href="welcome.html" data-i18n>Home</a>
       <a href="alerts.html" aria-current="page" data-i18n>Live alerts</a>
       <a href="check.html" data-i18n>Check a translation</a>
       <a href="map.html" data-i18n>Gap map</a>
@@ -41,8 +44,17 @@
   </header>
   <p data-language-notice hidden></p>
   <main class="resident-page">
-    <h1 id="resident-heading" data-i18n>Live alerts for my area</h1>
-    <p class="resident-intro" data-i18n>Find weather warnings from the U.S. National Weather Service.</p>
+    <div class="resident-masthead">
+      <div>
+        <h1 id="resident-heading" data-i18n>Live alerts in your language</h1>
+        <p class="resident-intro" data-i18n>See current weather warnings and available translations for your U.S. county.</p>
+      </div>
+      <div class="resident-issuer">
+        <span data-i18n>Warning source</span>
+        <a href="https://www.weather.gov/" data-i18n>National Weather Service</a>
+      </div>
+    </div>
+    <a id="jump-to-saved" href="#saved-heading" hidden data-i18n>Go to saved areas</a>
     <section id="local-alerts" aria-labelledby="resident-heading">
       <div id="area-picker">
         <h2 data-i18n>Choose an area</h2>
@@ -66,6 +78,13 @@
         <button id="cancel-area" type="button" class="secondary" hidden data-i18n>Keep current area</button>
       </div>
 
+      <div id="resident-update">
+        <p id="resident-status" role="status"></p>
+        <div class="resident-update-actions">
+          <p id="last-checked" class="note"></p>
+          <a id="read-warnings" href="#resident-list" hidden data-i18n>Read warnings</a>
+        </div>
+      </div>
       <div id="area-settings" hidden>
         <div class="resident-selection">
           <h2 tabindex="-1" id="current-area" dir="auto"></h2>
@@ -73,24 +92,33 @@
         </div>
         <div class="resident-language">
           <label for="save-lang" data-i18n>Alert language</label>
-          <input id="save-lang" list="warning-languages" maxlength="100" autocomplete="off" dir="auto">
-          <datalist id="warning-languages"></datalist>
+          <div class="language-entry">
+            <input id="save-lang" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="warning-languages" aria-describedby="language-hint" maxlength="100" autocomplete="off" dir="auto">
+            <button type="button" id="toggle-languages" class="secondary" aria-label="Show languages" data-i18n-label="Show languages" aria-haspopup="listbox" aria-controls="warning-languages" aria-expanded="false"><span aria-hidden="true">▾</span></button>
+          </div>
+          <ul id="warning-languages" role="listbox" aria-label="Alert language" data-i18n-label="Alert language" hidden></ul>
+          <p id="language-hint" class="note" data-i18n>Pick a language or type your own.</p>
         </div>
+        <div id="notification-signup"></div>
       </div>
       <div id="result">
-        <p id="resident-status" role="status"></p>
-        <p id="last-checked" class="note"></p>
-        <div id="resident-list"></div>
+        <div id="resident-list" tabindex="-1"></div>
         <button id="refresh-live" type="button" class="secondary" hidden data-i18n>Refresh alerts</button>
       </div>
       <div id="place-memory" hidden>
-        <span id="memory-status"></span>
-        <button type="button" id="forget-place" class="link" data-i18n>Forget my place</button>
+        <p id="memory-status" role="status"></p>
+        <button type="button" id="save-area" data-i18n>Save area</button>
+        <button type="button" id="forget-place" class="link" hidden data-i18n>Remove saved area</button>
       </div>
       <noscript><p>Turn on JavaScript to choose your county, or visit the <a href="https://www.weather.gov/">National Weather Service</a>.</p></noscript>
     </section>
-    <p class="resident-source"><a href="https://www.weather.gov/" data-i18n>National Weather Service</a>
-      <span data-i18n>Local evacuation orders may come from a different agency.</span></p>
+    <aside id="saved-areas" aria-labelledby="saved-heading">
+      <h2 id="saved-heading" tabindex="-1" data-i18n>Saved areas</h2>
+      <p id="no-saved-areas" data-i18n>Choose an area and save it here.</p>
+      <ul id="saved-area-list"></ul>
+      <button id="add-area" type="button" class="secondary" data-i18n>Add an area</button>
+    </aside>
+    <p class="resident-source" data-i18n>Local evacuation orders may come from a different agency.</p>
   </main>
 </body>
 </html>

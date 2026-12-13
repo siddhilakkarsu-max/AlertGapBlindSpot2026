@@ -1,6 +1,10 @@
 // Translation library page text in Ilocano and Spanish and Arabic and AI assisted and waiting for
 // review
 window.AlertGapLibraryCopy = {
+  "Find, add or review translations that people can reuse in future warnings.": ["Birukem, inayunmo wenno sukimatem dagiti patarus a mabalin nga usaren manen dagiti tattao kadagiti sumaruno a ballaag.","Busca, añade o revisa traducciones que otras personas puedan usar en futuros avisos.","ابحث عن ترجمات يمكن استخدامها في تحذيرات لاحقة، أو أضف ترجمة أو راجعها."],
+  "Browse by language to find a translation to review.": ["Piliem ti pagsasao tapno makasarakka iti patarus a sukimaem.","Busca por idioma para encontrar una traducción que revisar.","تصفّح حسب اللغة للعثور على ترجمة تود مراجعتها."],
+  "To add one, translate a warning and keep fields like [LOCATION] in English.": ["Tapno manginayonka iti patarus, ipatarusmo ti ballaag ken bay-am iti Ingles dagiti paset a kas iti [LOCATION].","Para añadir una traducción, traduce un aviso y deja en inglés los campos como [LOCATION].","لإضافة ترجمة، ترجم تحذيرًا وأبقِ الحقول مثل [LOCATION] بالإنجليزية."],
+  "Check the wording in one demo alert": ["Sukimatem dagiti sasao iti maysa a pagarigan a ballaag","Comprobar el texto de un aviso de ejemplo","تحقّق من صياغة تحذير تجريبي واحد"],
   "Two other speakers must each review and approve the wording in the library.": ["Masapul a sukimaten ken aprobaran ti dua a sabali nga agsasao ti patarus iti biblioteka.","Otros dos hablantes deben revisar y aprobar la traducción en la biblioteca.","يجب أن يراجع متحدثان آخران النص في المكتبة ويوافق كل منهما عليه."],
   "Browse translations": ["Kitaen dagiti patarus","Ver las traducciones","تصفّح الترجمات"],
   "AlertGap example in English": ["Pagarigan ti AlertGap iti Ingles", "Ejemplo de AlertGap en inglés", "مثال من AlertGap بالإنجليزية"],

@@ -160,16 +160,21 @@ window.ResidentAlerts = (() => {
     const list = document.getElementById("resident-list"), note = document.getElementById("resident-status");
     const cache = read(cacheKey);
     const saved = cache?.county === p.county && Array.isArray(cache?.alerts) ? cache : null;
-    let alerts = [], time = null, status;
+    let alerts = [], time = null, status, state = "neutral";
     if (p.country !== "US") status = t("Live weather coverage is currently US only.");
     else if (!p.county) status = "";
     else {
       alerts = (checked ? snapshot.get(p.county) || [] : saved?.alerts || []).filter(a => AlertGapLive.active(a));
       time = checked || saved?.time;
       const name = p.name && p.name !== p.county ? p.name : saved?.name || p.county;
-      if (failed) status = t("Feed unavailable. Current warnings are unknown.");
-      else if (!checked) status = t("Checking the National Weather Service...");
-      else status = t(alerts.length ? "Active weather alerts for {county}." : "No active weather alerts found for {county}.", {county:name});
+      if (failed) {
+        state = "unavailable";
+        status = t("Feed unavailable. Current warnings are unknown.");
+      } else if (!checked) status = t("Checking the National Weather Service...");
+      else {
+        state = alerts.length ? "active" : "clear";
+        status = t(alerts.length ? "Active weather alerts for {county}." : "No active weather alerts found for {county}.", {county:name});
+      }
       if (alerts.length && (failed || !checked)) status += " " + t("Showing warnings from the last check.");
       if (checked && !failed && (saved?.time !== checked || saved?.name !== name)) {
         const translations = {};
@@ -181,7 +186,9 @@ window.ResidentAlerts = (() => {
       }
     }
     note.removeAttribute("data-i18n");
+    note.dataset.state = state;
     if (note.textContent !== status) note.textContent = status;
+    document.getElementById("read-warnings").hidden = alerts.length === 0;
     document.getElementById("last-checked").textContent = time ? t("Last checked {time}.", {time:formatTime(time)}) : "";
     const signature = JSON.stringify([p,AlertLocale.code(),alerts]);
     if (signature !== previous) {

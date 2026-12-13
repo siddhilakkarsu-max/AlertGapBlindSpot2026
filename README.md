@@ -58,8 +58,8 @@ The other browser tests (`check_live_alerts.cjs`, `check_practice_brief.cjs`, `c
 
 | Page | File | What you can do |
 |---|---|---|
-| Home | `index.html` | See what AlertGap is and pick a tool. Try a demo for a country outside the US. |
-| Live alerts | `alerts.html` | Pick a county, town or ZIP code and see current National Weather Service warnings, with the agency's translation when one exists. |
+| Live alerts | `index.html` opens `alerts.html` | Choose a county to read current National Weather Service warnings. Your last choice opens on your next visit. Save several areas to switch between them. |
+| Home | `welcome.html` | See what AlertGap is and pick a tool. Try a demo for a country outside the US. |
 | Gap map | `map.html` | See every county shaded by outreach priority, open a county card, and see the top 25 counties. |
 | Check a translation | `check.html` | Read a warning in another language next to the English, mark wording that's unclear, and save a check or a problem report. |
 | Translation library | `translate.html` | Add a translation of one of the 18 FCC alerts, see which ones still need review, and review other people's work. |
@@ -94,9 +94,11 @@ The site itself can switch between English, French, Ilocano, Spanish and Arabic 
 - **Shared library:** each shared translation is a GitHub issue made with a form. Reviewers comment `/approve CODE` or `/flag <problem>`, and anyone can comment `/revise` with new wording. A GitHub Action (`.github/workflows/translations.yml`) runs `scripts/build_translations.py` after every issue or comment and rebuilds `data/translations.json`, which the site reads.
 - Translations saved "in this browser" stay on that device.
 
-AlertGap does not use review submissions to train a model, and it collects no personal data.
+Review submissions improve the shared translation library. Residents can read warnings without giving an email address or phone number.
 
 ## Live alerts
+
+For optional email and text delivery, follow the [notification service setup guide](docs/NOTIFICATIONS.md). It covers hosting, sender accounts, scheduled checks, verification and unsubscribing.
 
 The live alerts page reads the National Weather Service's public alert feed for the chosen county while the page is open. When the alert itself includes the agency's translation, AlertGap shows it. Otherwise, supported browsers can translate on the device, labeled as machine translation, with the original always visible. The last successful result is saved on the device, so reopening the page offline shows it and marks current conditions as unknown. The feed does not cover every local evacuation order.
 

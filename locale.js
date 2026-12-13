@@ -110,8 +110,9 @@ window.AlertLocale = (() => {
     picker.value = current.name;
     updateNotice();
   }
+  // Changes the alert language only. Pages listen for "alertgap:language" and redraw their alerts.
   // Changes only the alert language and tells pages to redraw their alerts
-  function setLanguage(name, persist = true) {
+  function setLanguage(name, persist = true, source = "local") {
     if (typeof name !== "string" || !name.trim()) return;
     const previous = selected;
     setSelected(name);
@@ -120,10 +121,12 @@ window.AlertLocale = (() => {
       localStorage.setItem(settingsKey, JSON.stringify({...saved, language:selected}));
     } catch { /* The current page still uses the selected language. */ }
     if (previous === selected) return;
-    window.dispatchEvent(new CustomEvent("alertgap:language", {detail:{language:selected, code:current.code}}));
+    window.dispatchEvent(new CustomEvent("alertgap:language", {detail:{language:selected, code:current.code, source}}));
   }
+  // Changes the site language only (the header menu). Redraws all marked text, then tells pages to
+  // redraw text they build themselves.
   // Changes only the site language and redraws all marked text
-  function setInterface(name, persist = true) {
+  function setInterface(name, persist = true, source = "local") {
     const previous = current.code;
     setCurrent(name);
     if (persist) try { localStorage.setItem(standaloneKey, current.name); } catch { /* Not saved. */ }
@@ -132,7 +135,7 @@ window.AlertLocale = (() => {
     refreshPicker();
     apply();
     updateNotice();
-    window.dispatchEvent(new CustomEvent("alertgap:language", {detail:{language:selected, code:current.code}}));
+    window.dispatchEvent(new CustomEvent("alertgap:language", {detail:{language:selected, code:current.code, source}}));
   }
   // Adds the site language menu to the header and translates the page
   function mount() {
@@ -207,9 +210,9 @@ window.AlertLocale = (() => {
   // Follows language changes made in another tab or by the back button
   function followSavedLanguage() {
     const saved = restore();
-    if (saved !== selected) setLanguage(saved, false);
+    if (saved !== selected) setLanguage(saved, false, "restore");
     const ui = restoreInterface();
-    if ((lookup(ui) || locales[0]).code !== current.code) setInterface(ui, false);
+    if ((lookup(ui) || locales[0]).code !== current.code) setInterface(ui, false, "restore");
   }
   window.addEventListener("storage", event => {
     if (event.key === settingsKey || event.key === standaloneKey || event.key === null) followSavedLanguage();

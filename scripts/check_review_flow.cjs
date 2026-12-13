@@ -6,7 +6,7 @@ const site = new URL(process.env.ALERTGAP_URL || 'http://127.0.0.1:8000/');
 const county = 'Maui County, Hawaii';
 const city = 'Wailuku';
 const type = 'Fire Warning';
-const navigationPaths = ['index.html', 'alerts.html', 'check.html', 'map.html', 'translate.html', 'practice.html', 'brief.html', 'about.html'];
+const navigationPaths = ['welcome.html', 'alerts.html', 'check.html', 'map.html', 'translate.html', 'practice.html', 'brief.html', 'about.html'];
 
 // Opens pick a warning and chooses one and checks the panel closes
 async function pickWarning(page, warning) {
@@ -61,7 +61,9 @@ async function assertNavigation(page) {
 // Bookmarks from older main pages still reach the same tool or section
 async function checkBookmarks(page) {
   for (const [from, to] of [
-    ['welcome.html#tools', 'index.html#tools'],
+    ['welcome.html#tools', 'welcome.html#tools'],
+    ['index.html#tools-heading', 'welcome.html#tools'],
+    ['index.html#national-gap', 'welcome.html#national-gap'],
     ['index.html#local-alerts', 'alerts.html#local-alerts'],
     ['index.html?county=17001', 'alerts.html?county=17001'],
     ['index.html#rankings', 'map.html#rankings']
@@ -222,7 +224,7 @@ async function checkCanada(page) {
   await page.locator('#top-table tbody tr').first().waitFor();
   assert.equal(await page.locator('#map').isVisible(), false);
   assert.equal(await page.locator('#map-coverage').isVisible(), true);
-  for (const path of ['index.html','alerts.html','about.html','map.html']) {
+  for (const path of ['welcome.html','alerts.html','about.html','map.html']) {
     await page.locator('header nav a[href="' + path + '"]').click();
     await page.waitForURL(url => url.pathname.endsWith('/' + path));
     await assertNavigation(page);
@@ -277,12 +279,15 @@ async function checkSlowCountyLoad(browser) {
 
 // The main walkthrough through the main page and checker and reviews and languages and library
 async function exercise(page) {
-  // Both first time paths start at the main page by opening the checker or the county alerts
+  // Live alerts opens first. Home and the translation checker stay reachable by name.
   await page.goto(site.href);
+  await page.waitForURL(url => url.pathname.endsWith('/alerts.html'));
+  await page.locator('#resident-heading').waitFor();
   await assertNavigation(page);
   assert.deepEqual(await page.locator('header nav a').allInnerTexts(), [
     'Home', 'Live alerts', 'Check a translation', 'Gap map', 'Translation library', 'Practice alert', 'Gap brief', 'About'
   ]);
+  // Both first time paths start at the main page by opening the checker or the county alerts
   await page.getByRole('navigation').getByRole('link', {name:'Check a translation', exact:true}).click();
   await page.locator('#country').waitFor();
   await page.getByRole('navigation').getByRole('link', {name:'Home', exact:true}).click();

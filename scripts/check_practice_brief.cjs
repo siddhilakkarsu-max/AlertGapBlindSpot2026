@@ -3,6 +3,28 @@ const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const templates = require('../data/fcc_templates.json').templates;
 const base = process.env.ALERTGAP_URL || 'http://127.0.0.1:8000/';
+
+async function checkPracticeLayout(page) {
+  for (const [width, direction, textSize] of [[1280, 'ltr', '100%'], [1280, 'rtl', '100%'], [320, 'ltr', '200%']]) {
+    await page.setViewportSize({width, height: 720});
+    await page.evaluate(([dir, size]) => {
+      document.documentElement.dir = dir;
+      document.documentElement.style.fontSize = size;
+    }, [direction, textSize]);
+    const [settings, warning, start, questions] = await Promise.all(
+      ['.practice-controls', '.phone', '#check-start', '#check'].map(selector => page.locator(selector).boundingBox())
+    );
+    assert.ok(warning.y >= settings.y + settings.height - 1, 'The practice warning follows its settings.');
+    assert.ok(start.y >= warning.y + warning.height - 1, 'Check understanding follows the warning.');
+    assert.ok(questions.y >= start.y + start.height - 1, 'The questions open below the button.');
+    assert.ok(Math.abs(warning.x - questions.x) < 2, 'The quiz shares the warning column.');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Practice fits the viewport.');
+  }
+  await page.evaluate(() => {
+    document.documentElement.dir = 'ltr';
+    document.documentElement.style.removeProperty('font-size');
+  });
+}
 (async () => {
   const browser = await chromium.launch({channel: process.env.BROWSER_CHANNEL || undefined});
   try {
@@ -31,6 +53,7 @@ const base = process.env.ALERTGAP_URL || 'http://127.0.0.1:8000/';
     assert.equal(await page.evaluate(()=>window.spoken),'es-US');
     assert.match(await page.locator('#alert-text').innerText(),/INCENDIO/i);
     await page.locator('#check-start').click();
+    await checkPracticeLayout(page);
     for(const [name,value] of [['danger','fire'],['action','leave'],['place','Maui County'],['deadline','18:00 (demo day)']]) {
       await page.locator('input[name="'+name+'"][value="'+value+'"]').check();
     }
@@ -74,7 +97,7 @@ const base = process.env.ALERTGAP_URL || 'http://127.0.0.1:8000/';
     await page.locator('#details').filter({hasText:/Adams County/i}).waitFor();
     await go('about.html');
     await page.locator('#coverage').waitFor();
-    await page.locator('header nav a[href="index.html"]').click();
+    await page.locator('header nav a[href="welcome.html"]').click();
     const paths = await page.locator('main a:visible').evaluateAll(items => items.map(a=>new URL(a.href).pathname.split('/').pop()));
     for (const route of ['alerts.html','check.html','map.html','practice.html','translate.html','brief.html']) {
       assert.ok(paths.includes(route),'Home should link to '+route);
@@ -87,6 +110,6 @@ const base = process.env.ALERTGAP_URL || 'http://127.0.0.1:8000/';
     assert.equal(await page.locator('#country').inputValue(),'Canada');
     assert.match(await page.locator('#comparison .demo-label').innerText(),/demo/i);
     assert.deepEqual(errors,[]);
-    console.log('Passed practice language, reviewed wording, audio routing, quiz persistence, mobile brief, download, missing risk and coverage.');
+    console.log('Passed practice language, reviewed wording, audio routing, quiz persistence, practice layout at desktop, RTL and 200% mobile, mobile brief, download, missing risk and coverage.');
   } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

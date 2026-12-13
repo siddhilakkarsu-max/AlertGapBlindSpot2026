@@ -2,6 +2,41 @@
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 
+async function checkConcurrentAreas(browser, base) {
+  const context = await browser.newContext({serviceWorkers:"block"});
+  try {
+    await context.route("https://api.weather.gov/**",route => route.fulfill({json:{features:[]}}));
+    const first = await context.newPage(), second = await context.newPage();
+    const url = new URL("alerts.html",base).href;
+    await Promise.all([first.goto(url),second.goto(url)]);
+    async function choose(page, fips) {
+      await page.locator("#search").fill(fips);
+      await page.locator("#county-matches button").first().click();
+    }
+    await Promise.all([choose(first,"17001"),choose(second,"51001")]);
+    await Promise.all([first.locator("#save-area").click(),second.locator("#save-area").click()]);
+    for (const page of [first,second]) {
+      await page.waitForFunction(() => document.querySelectorAll("#saved-area-list button").length === 2);
+    }
+    assert.match(await first.locator("#current-area").innerText(),/Adams/);
+    assert.match(await second.locator("#current-area").innerText(),/Accomack/);
+    await first.locator("#add-area").click();
+    assert.equal(await first.locator("#place-memory").isVisible(),false);
+    assert.equal(await first.locator("#result").isVisible(),false);
+    await first.locator("#cancel-area").click();
+    assert.match(await first.locator("#current-area").innerText(),/Adams/);
+    await first.locator("#save-lang").fill("Hmong");
+    await first.locator("#save-lang").press("Enter");
+    await second.locator("#save-lang").fill("Arabic");
+    await second.locator("#save-lang").press("Enter");
+    await second.locator("#save-area").click();
+    await first.locator('[data-county="51001"]').filter({hasText:"Arabic"}).waitFor();
+    assert.equal(await first.locator("#save-lang").inputValue(),"Hmong","A save in another tab preserves the current language draft.");
+    await first.locator("#save-area").click();
+    await second.locator('[data-county="17001"]').filter({hasText:"Hmong"}).waitFor();
+  } finally { await context.close(); }
+}
+
 // Walks through the live alerts page as a resident picking a county
 async function checkResidentJourney(browser, base) {
   const page = await browser.newPage({viewport:{width:320,height:750}});
@@ -11,6 +46,9 @@ async function checkResidentJourney(browser, base) {
     const delayed = new Promise(resolve => {release = resolve;});
     let available = true;
     const areasRequested = [];
+    await page.route("https://api.weather.gov/alerts/urn:**", route => route.fulfill({
+      contentType:"application/cap+xml", body:"<alert><info><language>en-US</language></info></alert>"
+    }));
     await page.route("https://api.weather.gov/alerts/active**", async route => {
       areasRequested.push(new URL(route.request().url()).searchParams.get("area"));
       await delayed;
@@ -28,27 +66,79 @@ async function checkResidentJourney(browser, base) {
       await page.locator("#county-matches").getByRole("button",{name,exact:true}).click();
     };
     const status = page.locator("#resident-status");
+    const language = page.locator("#save-lang");
+    const options = page.locator("#warning-languages");
+    const saved = page.locator("#saved-area-list");
+    const savedAdams = saved.locator('button[data-county="17001"]');
+    const savedAccomack = saved.locator('button[data-county="51001"]');
     await page.goto(base);
-    await page.getByRole("main").getByRole("link",{name:"View local alerts",exact:true}).click();
     await page.waitForURL(url => url.pathname.endsWith("/alerts.html"));
     await page.locator("#resident-heading").waitFor();
     assert.equal(await page.locator("main #map").count(),0);
     assert.deepEqual(areasRequested,[]);
     await choose(adams);
     await status.filter({hasText:/checking|loading/i}).waitFor();
+    await language.fill("Spa");
     release();
     await page.locator("#resident-list article").getByText("Adams fixture instruction",{exact:true}).waitFor();
     assert.match(await status.innerText(), /Adams/);
-    await page.locator("#change-area").click();
+    assert.equal(await language.inputValue(), "Spa", "The feed update preserves a language being typed.");
+    assert.equal(await saved.getByRole("button").count(), 0, "A preview stays unsaved.");
+    await options.getByRole("option",{name:"Spanish",exact:true}).click();
+    assert.equal(await language.inputValue(), "Spanish");
+    assert.equal(await options.isVisible(), false);
+    // Opening a county bookmark is a preview. Returning to the site restores the
+    // resident's own choice, even before they add it to their saved areas.
+    await page.goto(new URL("index.html?county=51001",base).href);
+    await page.locator("#current-area").filter({hasText:accomack}).waitFor();
+    assert.equal(await saved.getByRole("button").count(),0);
+    await page.goto(base);
+    await page.waitForURL(url => url.pathname.endsWith("/alerts.html"));
+    await page.locator("#current-area").filter({hasText:adams}).waitFor();
+    assert.equal(await language.inputValue(),"Spanish");
+    assert.equal(await saved.getByRole("button").count(),0);
+    await page.locator("#save-area").click();
+    await savedAdams.waitFor();
+    await page.locator("#add-area").click();
     await choose(accomack);
     await status.filter({hasText:/no active/i}).waitFor();
     assert.match(await page.locator("#current-area").innerText(),/Accomack/);
     assert.equal(await page.locator("#resident-list article").count(),0);
+    assert.equal(await saved.getByRole("button").count(), 1);
+    await page.locator("#toggle-languages").click();
+    await options.getByRole("option",{name:"Ilocano",exact:true}).waitFor();
+    await language.fill("Iloc");
+    await language.press("ArrowDown");
+    await language.press("Enter");
+    assert.equal(await language.inputValue(), "Ilocano");
+    await page.locator("#save-area").click();
+    await savedAccomack.waitFor();
     await page.reload();
     await status.filter({hasText:/no active/i}).waitFor();
     assert.ok(areasRequested.includes("IL") && areasRequested.includes("VA"));
     assert.ok(areasRequested.every(area => area === "IL" || area === "VA"));
     assert.match(await page.locator("#current-area").innerText(),/Accomack/);
+    assert.equal(await language.inputValue(), "Ilocano");
+    assert.equal(await saved.getByRole("button").count(), 2);
+    await savedAdams.filter({hasText:"Active alerts: 1"}).waitFor();
+    await savedAccomack.filter({hasText:"Active alerts: 0"}).waitFor();
+    await page.setViewportSize({width:1280,height:800});
+    const resultBox = await page.locator("#local-alerts").boundingBox();
+    const areasBox = await page.locator("#saved-areas").boundingBox();
+    assert.ok(areasBox.x >= resultBox.x + resultBox.width - 1, "Saved areas sit beside the results on desktop.");
+    await page.setViewportSize({width:320,height:750});
+    await savedAdams.click();
+    await page.locator("#resident-list article").getByText("Adams fixture instruction",{exact:true}).waitFor();
+    assert.equal(await language.inputValue(), "Spanish");
+    await language.fill("Siksiká");
+    await language.press("Enter");
+    await page.locator("#save-area").click();
+    assert.equal(await saved.getByRole("button").count(), 2, "Editing a saved area keeps one copy.");
+    await savedAccomack.click();
+    await savedAdams.click();
+    assert.equal(await language.inputValue(), "Siksiká");
+    await savedAccomack.click();
+    await status.filter({hasText:/no active/i}).waitFor();
     available = false;
     await page.locator("#refresh-live").click();
     await status.filter({hasText:/unavailable|unknown|could not|couldn.t/i}).waitFor();
@@ -69,15 +159,24 @@ async function checkResidentJourney(browser, base) {
     await page.locator("#county-live-link").click();
     await page.locator("#resident-list article").getByText("Adams fixture instruction",{exact:true}).waitFor();
     assert.match(await page.locator("#current-area").innerText(),/Adams/);
+    await savedAdams.click();
+    // Warm the offline shell, then reopen Home and follow its primary action offline.
     // Loads the offline copy and then reopens the main page and follows its main button while
     // offline
+    // The site root also restores live alerts when the device is offline.
     await page.waitForFunction(() => !!navigator.serviceWorker?.controller);
     available = false;
     await page.context().setOffline(true);
     await page.goto(base);
-    await page.getByRole("main").getByRole("link",{name:"View local alerts",exact:true}).click();
+    await page.waitForURL(url => url.pathname.endsWith("/alerts.html"));
+    await status.filter({hasText:/unavailable|unknown/i}).waitFor();
+    await page.locator('header nav a[href="welcome.html"]').click();
+    await page.locator('main a.primary-action[href="alerts.html"]').click();
     await status.filter({hasText:/unavailable|unknown/i}).waitFor();
     assert.match(await page.locator("#current-area").innerText(),/Adams/);
+    await page.locator("#forget-place").click();
+    assert.equal(await savedAdams.count(), 0);
+    assert.equal(await savedAccomack.count(), 1, "Removing one place keeps the other.");
   } finally { await page.close(); }
 }
 
@@ -103,15 +202,16 @@ async function checkResidentJourney(browser, base) {
     await page.route("https://api.weather.gov/alerts/urn:**", route => offline ? route.abort() : route.fulfill({contentType:"application/cap+xml",
       body:'<alert><identifier>urn:test:one</identifier><info><language>ilo</language><description>Ilocano fixture</description><instruction>Instruction fixture</instruction></info></alert>'}));
     const base = process.env.ALERTGAP_URL || "http://127.0.0.1:8000/";
-    await page.goto(base);
+    await page.goto(new URL("welcome.html",base).href);
     await page.evaluate(() => {
       localStorage.setItem("alertgap-check-preferences",JSON.stringify({country:"US",county:"15009",language:"Ilocano"}));
       // The site language is its own setting so pick Ilocano to test the Ilocano text
       localStorage.setItem("alertgap-interface-language","Ilocano");
     });
     // The main page is also where a returning resident starts
+    // Legacy county and language settings still work on a return visit.
     await page.goto(base);
-    await page.locator("main a.primary-action[href='alerts.html']").click();
+    await page.waitForURL(url => url.pathname.endsWith("/alerts.html"));
     const cards = page.locator("#resident-list article");
     // True when a value shows in the warning list
     const has = value => page.locator("#resident-list").getByText(value,{exact:true}).first().waitFor();
@@ -182,6 +282,7 @@ async function checkResidentJourney(browser, base) {
     await page.locator("#place-matches").getByRole("button",{name:"Maui County, Hawaii",exact:true}).click();
     await page.locator("#save-lang").fill("Spanish");
     await page.locator("#save-lang").press("Tab");
+    await page.locator("#save-area").click();
     await page.waitForFunction(() => JSON.parse(localStorage.getItem("alertgap-check-preferences")).language === "Spanish");
     assert.match(await page.locator("#current-area").innerText(),/Maui/);
     await page.goto(new URL("map.html?county=15009",base).href);
@@ -193,12 +294,14 @@ async function checkResidentJourney(browser, base) {
       document.getElementById("lang")?.value === "Spanish");
     await page.goto(new URL("map.html?county=15009",base).href);
     await page.locator("#county-live-link").click();
+    await page.locator("#current-area").filter({hasText:/Maui/}).waitFor();
     assert.equal(await page.locator("#save-lang").inputValue(),"Spanish");
     await page.locator("#forget-place").click();
     await page.locator("#search").waitFor();
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("alertgap-check-preferences")).county),"");
     assert.deepEqual(errors,[]);
     await checkResidentJourney(browser, base);
-    console.log("Passed Adams and Accomack county selection, active/empty/unavailable states, map handoff, 200% text, saved settings, agency translation, update, cancellation, expiry and offline reload.");
+    await checkConcurrentAreas(browser, base);
+    console.log("Passed saved-area switching, independent languages, typed and listed language selection, removal, reload, feed states, map handoff, 200% text, agency translation, update, cancellation, expiry and offline reload.");
   } finally { await browser.close(); }
 })().catch(error => {console.error(error); process.exitCode=1;});

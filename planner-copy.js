@@ -1,6 +1,10 @@
 // Planner labels in Ilocano and Spanish and Arabic and French
 (() => {
   const labels = {
+    "This map shows where people may need warnings in languages missing from the U.S. plan for phone alerts.": ["Ipakita daytoy a mapa no sadino a mabalin a kasapulan dagiti tattao ti ballaag kadagiti pagsasao nga awan iti plano ti Estados Unidos para kadagiti ballaag iti telepono.","Este mapa muestra dónde podrían hacer falta avisos en idiomas que el plan de EE. UU. para alertas por teléfono deja fuera.","تُظهر هذه الخريطة أين قد يحتاج الناس إلى تحذيرات بلغات لا تشملها الخطة الأمريكية لتنبيهات الهاتف.","Cette carte indique où des habitants pourraient avoir besoin d’alertes dans des langues absentes du programme américain d’alertes sur téléphone."],
+    "How to use this page": ["Kasano nga usaren daytoy a panid","Cómo usar esta página","كيفية استخدام هذه الصفحة","Comment utiliser cette page"],
+    "Search for a U.S. county or select one on the map.": ["Birukem ti maysa a kondado iti Estados Unidos wenno pilien ti maysa iti mapa.","Busca un condado de EE. UU. o elige uno en el mapa.","ابحث عن مقاطعة أمريكية أو اختر واحدة على الخريطة.","Recherchez un comté américain ou choisissez-en un sur la carte."],
+    "Read the estimate, then open the disaster risk section to see local hazards.": ["Basaem ti pattapatta, kalpasanna luktam ti paset maipapan iti peggad ti didigra tapno makita dagiti lokal a peggad.","Lee la estimación y abre la sección de riesgo de desastres para ver los peligros locales.","اقرأ التقدير ثم افتح قسم مخاطر الكوارث للاطلاع على الأخطار المحلية.","Lisez l’estimation, puis ouvrez la rubrique sur les risques de catastrophe pour voir les dangers locaux."],
     "Site language": ["Pagsasao ti website","Idioma del sitio","لغة الموقع","Langue du site"],
     "Sources": ["Dagiti gubuayan","Fuentes","المصادر","Sources"],
     "People in mixed groups (estimate)": ["Tattao iti naglaok a grupo (pattapatta)","Personas en grupos mixtos (estimación)","السكان في المجموعات المختلطة (تقدير)","Personnes dans les groupes mixtes (estimation)"],
