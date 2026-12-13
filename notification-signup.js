@@ -2,6 +2,7 @@
 window.ResidentNotifications = (() => {
   "use strict";
   const copy = {
+    "Signup is paused until the weather feed updates.": ["Naisardeng pay ti panagpalista agingga a mapabaro dagiti datos ti paniempo.","El registro está en pausa hasta que se actualicen las alertas del tiempo.","التسجيل متوقف مؤقتًا حتى تتحدّث بيانات الطقس.","Les inscriptions reprendront après la mise à jour des alertes météo."],
     "Stop these alerts": ["Isardeng dagitoy a ballaag","Dejar de recibir estas alertas","إيقاف هذه التنبيهات","Arrêter ces alertes"],
     "Get alerts by email or text": ["Umawat kadagiti ballaag babaen ti email wenno text","Recibir alertas por correo o SMS","تلقَّ التنبيهات بالبريد أو الرسائل النصية","Recevoir les alertes par courriel ou SMS"],
     "Get weather alerts for {county}, even when this website is closed.": ["Umawat kadagiti ballaag ti paniempo para iti {county}, uray nakaserra ti website.","Recibe alertas del tiempo para {county}, incluso con el sitio cerrado.","تلقَّ تنبيهات الطقس في {county} حتى عند إغلاق الموقع.","Recevez les alertes météo pour {county}, même si le site est fermé."],
@@ -149,9 +150,11 @@ window.ResidentNotifications = (() => {
       loading = true; body.setAttribute("aria-busy","true");
       body.replaceChildren();
       try {
-        const channels = api ? (await request("status")).channels : {};
+        const status = api ? await request("status") : {channels:{}};
         if (version !== generation) return;
-        if (!channels.email && !channels.sms) element("p", body, "Email and text signup is currently unavailable.");
+        const channels = status.channels || {};
+        if (!channels.email && !channels.sms) element("p", body, status.feed === "stale" ?
+          "Signup is paused until the weather feed updates." : "Email and text signup is currently unavailable.");
         else {
           for (const channel of ["email","sms"]) {
             if (channels[channel]) channelForm(body, channel, version);
