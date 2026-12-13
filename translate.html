@@ -42,13 +42,14 @@
 
           <label for="english">Official FCC English wording</label>
           <textarea id="english" required rows="6" readonly></textarea>
-          <p class="note">Keep the parts in [BRACKETS] in English. Officials fill them in when they send the alert.</p>
+          <p class="note">Keep the parts in [BRACKETS] exactly as written, in English. Officials' systems fill them in when they send the alert, so a missing or translated one would leave out where, when or who.</p>
 
           <label for="dialect">Dialect or variety (optional)</label>
           <input id="dialect" placeholder="e.g. Hmong Daw, Iranian Persian">
 
           <label for="translation">Your translation</label>
           <textarea id="translation" required rows="3"></textarea>
+          <div id="placeholder-hint" class="placeholder-hint" aria-live="polite"></div>
 
           <label for="source-url">Adapted from (link, optional)</label>
           <input id="source-url" type="url" placeholder="If you started from an existing reviewed message">
@@ -57,6 +58,7 @@
           <input id="submitter" required>
 
           <button type="submit">Submit for review</button>
+          <p class="note" id="add-msg" role="status"></p>
         </form>
       </section>
 

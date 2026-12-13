@@ -60,8 +60,43 @@ function save() {
   }
 }
 
+// ------------------------------------------------------- placeholder check
+// Officials' alert tools fill [LOCATION], [TIME], [SENDING AGENCY] and [URL] in
+// automatically. If a translation drops, translates or mangles one, the sent
+// alert would be missing where, when or who. So each placeholder in the English
+// must appear in the translation, exactly as written, the same number of times,
+// and no other bracketed text is allowed.
+
+function countPlaceholders(text) {
+  const counts = {};
+  for (const m of String(text).match(/\[[^\]\n]*\]/g) || []) counts[m] = (counts[m] || 0) + 1;
+  return counts;
+}
+
+function placeholderProblems(english, translation) {
+  const want = countPlaceholders(english), have = countPlaceholders(translation);
+  const problems = [];
+  for (const [p, n] of Object.entries(want)) {
+    const got = have[p] || 0;
+    if (got === 0) problems.push(`${p} is missing. Copy it in exactly as written, in English.`);
+    else if (got < n) problems.push(`${p} appears ${n} times in the English but ${got} in the translation.`);
+  }
+  for (const p of Object.keys(have)) {
+    if (!(p in want)) problems.push(`${p} is not one of this alert's fill-in parts. Keep fill-in parts in English, exactly as in the official wording.`);
+  }
+  // Full-width or other brackets typed by some keyboards (common with CJK input).
+  if (/[［］【】〔〕「」]/.test(translation)) {
+    problems.push("Use plain [ ] brackets for fill-in parts, not full-width or other brackets.");
+  }
+  return problems;
+}
+
+function itemProblems(item) {
+  return placeholderProblems(item.english, item.translation);
+}
+
 function status(item) {
-  if (item.flags.length) return "flagged";
+  if (item.flags.length || itemProblems(item).length) return "flagged";
   return item.approvals.length >= APPROVALS_NEEDED ? "approved" : "pending";
 }
 
@@ -85,7 +120,20 @@ function showTemplate() {
   const t = templates.find(t => t.type === typeSelect.value);
   englishBox.value = t ? t.english : "";
 }
-typeSelect.addEventListener("change", showTemplate);
+typeSelect.addEventListener("change", () => { showTemplate(); showPlaceholderHint(); });
+
+// Live checklist of fill-in parts under the translation box.
+function showPlaceholderHint() {
+  const want = Object.keys(countPlaceholders(englishBox.value));
+  const text = $("translation").value;
+  if (!want.length) { $("placeholder-hint").innerHTML = ""; return; }
+  const have = countPlaceholders(text);
+  const chips = want.map(p => `<span class="ph ${have[p] ? "ok" : "missing"}">${have[p] ? "✓" : "✗"} ${escapeHtml(p)}</span>`).join(" ");
+  const problems = text.trim() ? placeholderProblems(englishBox.value, text) : [];
+  $("placeholder-hint").innerHTML = `<span class="ph-label">Fill-in parts:</span> ${chips}` +
+    (problems.length ? `<ul class="ph-problems">${problems.map(p => `<li>${escapeHtml(p)}</li>`).join("")}</ul>` : "");
+}
+$("translation").addEventListener("input", showPlaceholderHint);
 
 fetch("data/fcc_templates.json")
   .then(r => r.json())
@@ -95,6 +143,7 @@ fetch("data/fcc_templates.json")
     // Arriving from a live alert: pre-select its FCC template.
     if (templates.some(t => t.type === params.get("template"))) typeSelect.value = params.get("template");
     showTemplate();
+    showPlaceholderHint();
     render();
   })
   .catch(() => { englishBox.value = "Could not load the FCC templates."; });
@@ -102,6 +151,14 @@ fetch("data/fcc_templates.json")
 $("add-form").addEventListener("submit", e => {
   e.preventDefault();
   const submitter = $("submitter").value.trim();
+  const problems = placeholderProblems(englishBox.value, $("translation").value);
+  if (problems.length) {
+    showPlaceholderHint();
+    $("add-msg").textContent = "Not submitted: fix the fill-in parts listed above.";
+    $("translation").focus();
+    return;
+  }
+  $("add-msg").textContent = "";
   items.push({
     id: Date.now(),
     type: typeSelect.value,
@@ -119,6 +176,7 @@ $("add-form").addEventListener("submit", e => {
   });
   save();
   $("translation").value = "";
+  showPlaceholderHint();
   render();
 });
 
@@ -140,6 +198,8 @@ function review(item, kind) {
   if (kind === "revise") {
     const text = $("rv-text-" + item.id).value.trim();
     if (!text || text === item.translation) { msg.textContent = "Change the wording in the box first."; return; }
+    const problems = placeholderProblems(item.english, text);
+    if (problems.length) { msg.textContent = "Not saved: " + problems.join(" "); return; }
     item.translation = text;
     item.version += 1;
     item.approvals = [];
@@ -155,6 +215,10 @@ function review(item, kind) {
   }
   if (item.approvals.concat(item.flags).some(r => r.name.toLowerCase() === lower)) {
     msg.textContent = "You already reviewed this version.";
+    return;
+  }
+  if (kind === "approve" && itemProblems(item).length) {
+    msg.textContent = "Can't approve: the fill-in parts are wrong. Save a fixed version first.";
     return;
   }
   if (kind === "approve") {
@@ -255,6 +319,7 @@ function render() {
       pending: `Needs review (${i.approvals.length}/${APPROVALS_NEEDED})`,
       flagged: "Flagged: needs fixing",
     }[st];
+    const phProblems = itemProblems(i);
     const lang = escapeHtml(i.language) + (i.dialect ? ` (${escapeHtml(i.dialect)})` : "");
     const flags = i.flags.map(f => `<li>${escapeHtml(f.name)}: ${escapeHtml(f.reason)}</li>`).join("");
     const history = i.history.map(h =>
@@ -270,6 +335,7 @@ function render() {
         <p class="meta">Translated by ${escapeHtml(i.submitter)}${i.approvals.length ? " · Approved by " + i.approvals.map(a => escapeHtml(a.name)).join(", ") : ""}
           ${i.sourceUrl ? ` · Adapted from <a href="${escapeHtml(i.sourceUrl)}">this source</a>` : ""}</p>
         ${flags ? `<ul class="flags">${flags}</ul>` : ""}
+        ${phProblems.length ? `<ul class="flags">${phProblems.map(p => `<li>Fill-in parts: ${escapeHtml(p)}</li>`).join("")}</ul>` : ""}
         <details>
           <summary>Review or revise</summary>
           <div class="review">
