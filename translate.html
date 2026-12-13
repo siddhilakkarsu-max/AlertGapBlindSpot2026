@@ -13,11 +13,16 @@
     <h1>AlertGap</h1>
     <nav>
       <a href="index.html">Gap map</a>
+      <a href="practice.html">Practice alert</a>
       <a href="translate.html" class="active">Translation library</a>
+      <a href="brief.html">Gap brief</a>
       <a href="about.html">About</a>
     </nav>
   </header>
+  <div id="my-place" class="my-place" hidden></div>
 
+  <!-- Translation library page. library.js runs the form (#add-form), the checklist (#progress)
+       and the list of records (#library). records.js holds the shared record rules. -->
   <main>
     <section class="intro">
       <p>
@@ -27,8 +32,11 @@
       </p>
     </section>
 
+    <div id="context"></div>
+
     <div class="layout">
-      <section class="card">
+      <!-- Left: add a translation. The fill-in check shows in #placeholder-hint as you type. -->
+      <section class="card" id="add-card">
         <h2>Add a translation</h2>
         <form id="add-form">
           <label for="alert-type">Alert type</label>
@@ -40,37 +48,76 @@
 
           <label for="english">Official FCC English wording</label>
           <textarea id="english" required rows="6" readonly></textarea>
-          <p class="note">Keep the parts in [BRACKETS] in English. Officials fill them in when they send the alert.</p>
+          <p class="note">Keep the parts in [BRACKETS] exactly as written, in English. Officials' systems fill them in when they send the alert, so a missing or translated one would leave out where, when or who.</p>
+
+          <label for="dialect">Dialect or variety (optional)</label>
+          <input id="dialect" placeholder="e.g. Hmong Daw, Iranian Persian">
 
           <label for="translation">Your translation</label>
           <textarea id="translation" required rows="3"></textarea>
+          <div id="placeholder-hint" class="placeholder-hint" aria-live="polite"></div>
+
+          <label for="source-url">Adapted from (link, optional)</label>
+          <input id="source-url" type="url" placeholder="If you started from an existing reviewed message">
 
           <label for="submitter">Your name</label>
           <input id="submitter" required>
 
-          <button type="submit">Submit for review</button>
+          <button type="submit">Save in this browser</button>
+          <button type="button" class="secondary" id="submit-github">Submit to the shared library (GitHub)</button>
+          <p class="note">The shared library is reviewed by GitHub accounts and seen by everyone. "Save in
+            this browser" keeps a draft here only.</p>
+          <p class="note" id="add-msg" role="status"></p>
         </form>
       </section>
 
+      <!-- Right: language filter, 18-alert checklist, export/import, and every record with its review box. -->
       <section class="card grow">
         <h2>Library</h2>
         <label for="filter">Show language</label>
         <select id="filter"><option value="">All languages</option></select>
         <div id="progress"></div>
+        <div class="io">
+          <button type="button" class="secondary" id="export">Export records</button>
+          <label class="file-btn" for="import">Import records</label>
+          <input type="file" id="import" accept="application/json" hidden>
+          <p class="note" id="io-msg" role="status"></p>
+        </div>
         <div id="library"></div>
       </section>
     </div>
+
+    <section>
+      <h2>Check existing reviewed translations first</h2>
+      <p>Some agencies already publish reviewed emergency wording in uncovered languages. Before
+        translating from scratch, check these, and follow each publisher's reuse terms.</p>
+      <ul class="sources">
+        <li><a href="https://www.publicalerts.org/messaging-tools">Portland PublicAlerts messaging tools</a>:
+          over 1,200 urgent written messages in 26–32 languages; the publisher says they can be used in emergency alerts.</li>
+        <li><a href="https://www.calalerts.caloes.ca.gov/resources.html">California OES alert and warning resources</a>:
+          sample messages in 20 languages, including Hmong, Japanese, Khmer, Lao, Thai, Farsi, Punjabi and Armenian.</li>
+        <li><a href="https://health.hawaii.gov/ola/maui-fire-ilocano/">Hawaii Department of Health: Maui wildfire resources in Ilocano</a>:
+          real advisories issued after the 2023 fires.</li>
+        <li><a href="https://dod.hawaii.gov/hiema/language-access/ilocano-ilokano-2/">Hawaii Emergency Management Agency: Ilocano resources</a></li>
+        <li><a href="https://www.muni.org/Departments/OEM/Yupik/Pages/disaster-communications.aspx">Anchorage Office of Emergency Management: Yup'ik communications</a></li>
+        <li><a href="https://ready.alaska.gov/Preparedness/Other_Languages">Alaska: emergency materials in other languages</a></li>
+        <li><a href="https://kingcounty.gov/en/dept/executive-services/governance-leadership/emergency-management/teams-committees/inclusive-communications">King County (WA): inclusive communications</a></li>
+      </ul>
+    </section>
 
     <p class="note">
       English wording: <a href="https://www.fcc.gov/sites/default/files/FillableAlertTemplates-WEA-MultilingualOrder.pdf">FCC Required Multilingual WEA Templates</a>
       (January 8, 2025). The FCC already provides official versions in its 13 covered languages.
     </p>
     <p class="note">
-      Demo note: submissions are saved in this browser only. The next step is a shared
-      database so volunteers anywhere can review each other's work.
+      Demo note: records are saved in this browser. Use Export and Import to share them with
+      other reviewers. The next step is a shared database.
     </p>
   </main>
 
+  <script src="prefs.js"></script>
+  <!-- records.js must load first: library.js uses its functions. -->
+  <script src="records.js"></script>
   <script src="library.js"></script>
 </body>
 </html>

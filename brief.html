@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AlertGap: gap brief</title>
+  <meta name="claude:search" content="AlertGap gap brief: a printable one-page summary for a county emergency manager of residents who speak languages 2028 phone alerts won't cover, with disaster risk and sources; plus a national summary and a draft comment for FCC dockets 15-91 and 15-94.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="no-print">
+    <h1>AlertGap</h1>
+    <nav>
+      <a href="index.html">Gap map</a>
+      <a href="practice.html">Practice alert</a>
+      <a href="translate.html">Translation library</a>
+      <a href="brief.html" class="active">Gap brief</a>
+      <a href="about.html">About</a>
+    </nav>
+  </header>
+  <div id="my-place" class="my-place" hidden></div>
+
+  <!-- Gap brief page. brief.js writes the county brief (?county=FIPS) or the national brief into #brief.
+       Anything with class no-print is hidden when printing. -->
+  <main class="narrow brief">
+    <p class="no-print toolbar">
+      <button type="button" id="print">Print or save as PDF</button>
+      <a href="index.html">Back to the map</a>
+    </p>
+    <div id="brief"><p>Loading…</p></div>
+  </main>
+
+  <script src="prefs.js"></script>
+  <script src="brief.js"></script>
+</body>
+</html>

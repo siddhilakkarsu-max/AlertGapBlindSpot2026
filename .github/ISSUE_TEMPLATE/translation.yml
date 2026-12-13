@@ -1,0 +1,44 @@
+name: Translation of an FCC alert
+description: Add a community translation of one of the 18 FCC emergency alert templates. Two other people must approve it.
+title: "[Translation] "
+labels: ["translation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Translate one official FCC alert template. Keep the parts in [BRACKETS] exactly as written, in English:
+        officials' systems fill them in. After you submit, two other GitHub users who speak the language
+        review it by commenting `/approve` or `/flag <what is wrong>`. To fix your wording, comment `/revise`
+        with the new text on the lines below it. That starts a new version and clears the reviews.
+        Community translations are not official FCC wording.
+  - type: input
+    id: alert
+    attributes:
+      label: Alert type
+      description: "Exactly one of: Tornado Emergency, Tornado Warning, Flash Flood Emergency, Flash Flood Warning, Severe Thunderstorm Warning, Snow Squall Warning, Dust Storm Warning, Hurricane Warning, Storm Surge Warning, Extreme Wind Warning, Test Alert, Tsunami Warning, Earthquake Warning, Boil Water Advisory, 911 Outage Alert, Avalanche Warning, Fire Warning, Hazardous Materials Warning"
+      placeholder: Fire Warning
+    validations:
+      required: true
+  - type: input
+    id: language
+    attributes:
+      label: Language
+      placeholder: Ilocano
+    validations:
+      required: true
+  - type: input
+    id: dialect
+    attributes:
+      label: Dialect or variety (optional)
+  - type: textarea
+    id: translation
+    attributes:
+      label: Translation
+      description: The whole alert in your language, with the [BRACKETED] parts kept in English.
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Adapted from (link, optional)
+      description: If you started from an existing reviewed message, link it.

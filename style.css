@@ -1,3 +1,8 @@
+/* AlertGap styles, shared by every page.
+   Order: page basics, map page, forms and buttons, tables, translation library,
+   county card extras, gap brief, practice alert. Print styles are inside the gap brief part. */
+
+/* ---- page basics: body, header, navigation, page width ---- */
 body {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -28,6 +33,7 @@ nav a.active { color: #1d2733; font-weight: 600; border-bottom: 2px solid #9a341
 main { max-width: 1200px; margin: 0 auto; padding: 20px 24px 48px; }
 main.narrow { max-width: 720px; }
 
+/* ---- map page: intro text, map and county card side by side, county shapes, legend ---- */
 .intro { font-size: 17px; max-width: 780px; }
 
 .layout { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
@@ -46,6 +52,7 @@ main.narrow { max-width: 720px; }
 
 .big { font-size: 32px; font-weight: 700; margin: 4px 0; color: #9a3412; }
 
+/* ---- forms and buttons ---- */
 label { display: block; font-size: 14px; font-weight: 600; margin: 12px 0 4px; }
 input, select, textarea {
   width: 100%;
@@ -68,6 +75,7 @@ button {
 }
 button.secondary { background: #ffffff; color: #1f3a5f; border: 1px solid #1f3a5f; }
 
+/* ---- tables (top-25, live alerts) and small gray notes ---- */
 .table-box { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e6e9ed; }
@@ -75,6 +83,7 @@ th { color: #4a5563; }
 
 .note { font-size: 13px; color: #4a5563; }
 
+/* ---- translation library: each record, its status badge, flags and review box ---- */
 .entry { border-top: 1px solid #e6e9ed; padding: 12px 0; }
 .entry-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .english { color: #4a5563; margin: 6px 0; }
@@ -88,6 +97,96 @@ th { color: #4a5563; }
 
 .review { margin-top: 8px; max-width: 420px; }
 .review label { font-weight: 500; }
+/* ---- margins of error, reliability flags, local evidence, sources, export/import ---- */
 .moe { color: #4a5563; font-size: 0.85em; }
 .flag { font-size: 12px; background: #fef3c7; color: #78350f; padding: 1px 6px; border-radius: 8px; }
 #details li { margin-bottom: 6px; }
+.evidence { background: #f1f5fa; border-radius: 6px; padding: 8px 12px; margin: 12px 0; }
+.evidence h4 { margin: 4px 0; }
+.sources li { margin-bottom: 8px; }
+.io { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.io button { margin-top: 0; }
+.file-btn { display: inline-block; margin: 0; padding: 8px 14px; border: 1px solid #1f3a5f; border-radius: 6px; color: #1f3a5f; font-weight: 400; cursor: pointer; }
+details { margin-top: 8px; }
+summary { cursor: pointer; color: #1f3a5f; }
+.history { font-size: 13px; color: #4a5563; }
+/* ---- live alert box on a county card, language buttons, library banner and checklist ---- */
+.live-box { border: 1px solid #f0b4a8; background: #fff5f2; border-radius: 6px; padding: 8px 12px; margin: 8px 0; }
+.live-box h4 { margin: 4px 0; color: #9a3412; }
+button.link { margin: 0; padding: 0; background: none; color: #1f3a5f; text-decoration: underline; font: inherit; text-align: left; }
+.lang-chip { display: inline-block; margin: 0 6px 6px 0; padding: 4px 10px; border: 1px solid #1f3a5f; border-radius: 14px; text-decoration: none; color: #1f3a5f; font-size: 14px; }
+.lang-chip:hover { background: #f1f5fa; }
+.lang-chip.other { border-style: dashed; }
+.context-box { background: #f1f5fa; border-radius: 8px; padding: 10px 16px; margin-bottom: 16px; }
+.checklist { list-style: none; padding: 0; margin: 8px 0 16px; max-height: 420px; overflow-y: auto; }
+.checklist li { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid #eef1f5; }
+.checklist li button { margin: 0 0 0 auto; }
+.badge.none { background: #eef1f5; color: #4a5563; }
+button.small { padding: 4px 10px; font-size: 13px; }
+.placeholder-hint { margin: 6px 0 4px; font-size: 14px; }
+.placeholder-hint .ph-label { color: #4a5563; margin-right: 4px; }
+.ph { display: inline-block; padding: 2px 8px; border-radius: 10px; margin: 0 4px 4px 0; font-size: 13px; }
+.ph.ok { background: #e6f4ea; color: #1e5631; }
+.ph.missing { background: #fdecea; color: #8a1c1c; }
+.ph-problems { margin: 4px 0 0; padding-left: 18px; color: #8a1c1c; }
+
+/* gap brief */
+.brief .toolbar { display: flex; gap: 16px; align-items: center; }
+.brief .kicker { text-transform: uppercase; letter-spacing: .04em; font-size: 12px; color: #4a5563; margin-bottom: 0; }
+.brief h2 { margin-top: 4px; }
+.brief .for { color: #4a5563; margin-top: -6px; }
+.brief .headline { border-left: 4px solid #1f3a5f; padding: 4px 16px; margin: 16px 0; background: #f7f9fc; }
+.brief-table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 14px; }
+.brief-table th, .brief-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e3e7ee; vertical-align: top; }
+.brief-table .num { text-align: right; white-space: nowrap; }
+.brief .sources { font-size: 13px; color: #4a5563; }
+.comment { width: 100%; font-family: inherit; font-size: 14px; line-height: 1.45; box-sizing: border-box; }
+.brief-link { font-weight: 600; }
+@media print {
+  .no-print, header, nav { display: none !important; }
+  body { background: #fff; }
+  .brief { max-width: none; margin: 0; padding: 0; font-size: 12px; }
+  .brief .headline { background: none; }
+  .brief a { color: inherit; text-decoration: none; }
+  .comment { border: none; height: auto; resize: none; }
+}
+@page { margin: 14mm; }
+
+/* practice alert */
+.practice { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(300px, 380px); gap: 32px; align-items: start; }
+.practice-controls label { display: block; margin-top: 12px; font-weight: 600; }
+.practice-controls input, .practice-controls select { width: 100%; box-sizing: border-box; }
+.phone { background: #111827; border-radius: 28px; padding: 18px 14px 28px; }
+.phone-alert { background: #f3f4f6; border-radius: 14px; padding: 12px 14px; }
+.phone-title { margin: 0; font-weight: 700; }
+.phone-practice { margin: 2px 0 8px; font-size: 11px; letter-spacing: .05em; color: #9a3412; font-weight: 700; }
+.phone-text { margin: 0; font-size: 15px; line-height: 1.4; }
+.phone-text mark { background: #fde68a; padding: 0 2px; border-radius: 3px; }
+.phone-english { font-size: 14px; color: #4a5563; }
+.alert-status { margin-top: 12px; }
+@media (max-width: 760px) { .practice { grid-template-columns: 1fr; } }
+
+/* ---- "My place" bar under the header, and the save form on a county card ---- */
+.my-place { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 8px 24px; background: #f1f5fa; font-size: 14px; border-bottom: 1px solid #e3e7ee; }
+.my-place[hidden] { display: none; }
+.my-place button.link { color: #4a5563; }
+.save-place { border-top: 1px solid #e6e9ed; margin-top: 16px; padding-top: 8px; }
+@media print { .my-place { display: none !important; } }
+
+/* ---- understanding check on the practice alert ---- */
+.check { border: 1px solid #e3e7ee; border-radius: 8px; padding: 8px 12px; margin-top: 8px; }
+.check-q { border: none; padding: 0; margin: 8px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.check-q legend { font-weight: 600; margin-bottom: 4px; }
+.pic { display: flex; align-items: center; gap: 8px; border: 1px solid #d5dae1; border-radius: 8px; padding: 6px 8px; margin: 0; font-weight: 400; cursor: pointer; }
+.pic input { margin: 0; width: auto; }
+.pic-icon { font-size: 26px; line-height: 1; }
+.pic-label { font-size: 12px; color: #4a5563; }
+.pic:has(input:checked) { border-color: #1f3a5f; background: #f1f5fa; }
+
+/* ---- Puerto Rico inset on the map ---- */
+.inset-frame { fill: none; stroke: #b8bfc9; stroke-width: 0.6; }
+.inset-label { font-size: 8px; fill: #4a5563; }
+
+/* ---- shared (GitHub) vs this-browser records ---- */
+.badge.shared { background: #e0ecff; color: #1f3a5f; }
+.badge.local { background: #eef1f5; color: #4a5563; }

@@ -7,14 +7,20 @@ more languages. The deadline is now **June 12, 2028**, and until then alerts go 
 English and Spanish only. Even in 2028, the 13 languages are the most common
 *nationwide*, so languages concentrated in specific disaster-prone places are left out.
 
-AlertGap has two parts:
+AlertGap has four parts:
 
-1. **Gap map:** ranks every US county by how many residents speak a language the
-   FCC's alerts won't cover, speak English less than "very well," and face high
-   disaster risk.
-2. **Community translation library:** native speakers translate official English
-   alert wording into those languages. A translation is approved only after two
-   other people check it.
+1. **Gap map** (`index.html`): ranks every US county by how many residents speak a
+   language the FCC's alerts won't cover, speak English less than "very well," and face
+   high disaster risk. Also lists live NWS alerts in counties with a gap.
+2. **Practice alert** (`practice.html`): shows an official FCC alert template for a county,
+   with a "Change language" switch. It shows the FCC's 2028 coverage, an approved community
+   translation, or a plain "no reviewed version yet".
+3. **Community translation library** (`translate.html`): native speakers translate the 18
+   official alert templates. A translation is approved only after two other people check
+   it, and it can't be submitted or approved if it breaks the fill-in parts
+   ([LOCATION], [TIME], [SENDING AGENCY], [URL]).
+4. **Gap brief** (`brief.html`): a printable brief for a county's emergency manager, and a
+   national summary with a draft comment for FCC dockets 15-91 and 15-94.
 
 ## Key phrase: "After the headlines"
 
@@ -31,6 +37,7 @@ language and built a peer-reviewed way for those communities to translate alerts
 | Disaster risk by county (overall + 5 hazards) | FEMA National Risk Index v1.20 (December 2025) |
 | Languages covered by 2028 alerts | FCC multilingual WEA rule |
 | Official English wording of the 18 alerts | FCC Required Multilingual WEA Templates (Jan 8, 2025) → `data/fcc_templates.json` |
+| County shapes (incl. Connecticut planning regions; Puerto Rico as an inset) | US Census Bureau 2023 cartographic boundaries, via us-atlas-2023 → `data/counties-albers-10m.json`, `data/pr-albers.json` |
 
 **Method:** each of the 12 census language groups is labeled covered, uncovered or mixed.
 The **documented gap** is the uncovered groups; the **possible gap** is the mixed groups, kept
@@ -39,8 +46,24 @@ detail to counties.
 
 **Outreach priority** = documented gap × FEMA risk score ÷ 100. It ranks where to start; it does
 not count people who will miss a future alert.
+Where FEMA has no rating ("Insufficient Data", which covers all 78 Puerto Rico municipios in
+v1.20), risk and priority are left empty and shown as "No FEMA data". Those places are listed
+after the ranked counties, never ranked as low risk.
+
+## Shared translation library (how reviews work)
+
+Each shared translation is a GitHub issue made with the "Translation of an FCC alert" form. The
+library's "Submit to the shared library" button fills that form in. Reviewers comment `/approve`
+or `/flag <what is wrong>`; anyone can comment `/revise` with new wording below it, which starts a
+new version and clears the reviews. A translation is approved after two approvals of the current
+version from two GitHub accounts other than the people who wrote it, and only if its fill-in parts
+are intact. The workflow `.github/workflows/translations.yml` runs `scripts/build_translations.py`
+after every issue or comment and commits `data/translations.json`, which the site reads.
 
 ## Run it
+
+For how the code is organized, see docs/HOW_THE_CODE_WORKS.md. The planned one-county pilot
+(Maui County, Ilocano) is in docs/PILOT_MAUI.md.
 
 ```bash
 python -m http.server 8000        # then open http://localhost:8000
@@ -62,16 +85,30 @@ python scripts/build_data.py
   Austronesian languages), so the map shows language **groups**, not single languages.
 - Census figures are survey estimates with margins of error.
 - Community translations are **not** official FCC wording, and are labeled that way.
-- The translation library saves to one browser in this demo. Next step: a shared database.
+- The shared translation library runs on GitHub issues: reviewers are GitHub accounts, which
+  proves who they are but not that they speak the language, and needing an account is a barrier.
+  Drafts saved "in this browser" stay there.
+
+The full list is on the About page, under Limitations.
 
 ## Who else works on this (what we searched)
 
-- Washington State Emergency Management has a language map for its own counties, without disaster risk.
-- FEMA analyzes the languages of affected areas after each disaster, internally.
-- Translators Without Borders does volunteer humanitarian translation.
+- **GAO (January 2026):** found that from December 2019 to December 2024 state and local alerting
+  authorities mostly sent English-only phone alerts, while NWS sends them in English and Spanish.
+  ([GAO-26-107680](https://www.gao.gov/products/gao-26-107680))
+- **National Weather Service:** pilots AI translation of some forecasts and warnings into Spanish,
+  Simplified Chinese, Vietnamese, French and Samoan, in about a quarter of forecast offices as of
+  December 2025 (same GAO report).
+- **FCC:** template alerts in English + 13 languages + ASL, required by June 12, 2028.
+- **Reviewed message libraries:** Portland PublicAlerts (1,200+ messages, 26–32 languages) and
+  California OES (sample messages in 20 languages) already publish reviewed wording. AlertGap links
+  to them instead of duplicating them.
+- **Washington State Emergency Management** maps languages for its own counties, without disaster risk.
+- **FEMA** analyzes the languages of affected areas after each disaster, internally.
 
-We did not find a public, nationwide map crossing disaster risk with languages
-the 2028 alerts won't cover.
+**What we didn't find:** a public, nationwide county map that separates languages the 2028 FCC
+templates cover from those they don't, set beside FEMA risk, plus an open two-reviewer record for
+translating those exact 18 templates.
 
 ## AI tools used
 

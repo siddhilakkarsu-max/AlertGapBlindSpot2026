@@ -13,11 +13,16 @@
     <h1>AlertGap</h1>
     <nav>
       <a href="index.html" class="active">Gap map</a>
+      <a href="practice.html">Practice alert</a>
       <a href="translate.html">Translation library</a>
+      <a href="brief.html">Gap brief</a>
       <a href="about.html">About</a>
     </nav>
   </header>
+  <div id="my-place" class="my-place" hidden></div>
 
+  <!-- Gap map page. app.js draws the map into #map, the county card into #details,
+       the live alerts into #live-table and the top 25 into #top-table. -->
   <main>
     <section class="intro">
       <p>
@@ -45,6 +50,24 @@
       </aside>
     </div>
 
+    <!-- Live NWS alerts in counties with a gap; filled by loadLive() in app.js. -->
+    <section id="live">
+      <h2>Live now: active weather alerts in gap counties</h2>
+      <p id="live-status" class="note">Checking the National Weather Service...</p>
+      <div class="table-box">
+        <table id="live-table">
+          <thead>
+            <tr><th>County</th><th>Documented gap</th><th>Active NWS alerts</th><th>Alert language</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="note">
+        Source: National Weather Service active alerts (api.weather.gov), loaded when you open the page.
+        These are NWS weather products only; local evacuation orders and other agencies' alerts may not appear.
+      </p>
+    </section>
+
     <section>
       <h2>Top 25 counties</h2>
       <div class="table-box">
@@ -68,6 +91,8 @@
     </section>
   </main>
 
+  <!-- d3 and topojson-client draw the map; they are copied into vendor/ so nothing loads from other sites. -->
+  <script src="prefs.js"></script>
   <script src="vendor/d3.min.js"></script>
   <script src="vendor/topojson-client.min.js"></script>
   <script src="app.js"></script>

@@ -1,0 +1,165 @@
+[
+ {
+  "number": 1,
+  "title": "[Translation] Fire Warning in Ilocano",
+  "html_url": "https://github.com/x/y/issues/1",
+  "created_at": "2026-12-12T10:00:00Z",
+  "user": {
+   "login": "ana"
+  },
+  "body": "### Alert type\n\nFire Warning\n\n### Language\n\nIlocano\n\n### Dialect or variety (optional)\n\n_No response_\n\n### Translation\n\n[SENDING AGENCY]: (sample) FIRE WARNING [LOCATION] [TIME] [LOCATION] [URL]\n\n### Adapted from (link, optional)\n\n_No response_",
+  "comments_list": [
+   {
+    "user": {
+     "login": "ben",
+     "type": "User"
+    },
+    "body": "/approve",
+    "created_at": "2026-12-12T10:05:00Z"
+   },
+   {
+    "user": {
+     "login": "cy",
+     "type": "User"
+    },
+    "body": "/revise\n[SENDING AGENCY]: (sample v2) FIRE WARNING [LOCATION] [TIME] [LOCATION] [URL]",
+    "created_at": "2026-12-12T10:10:00Z"
+   },
+   {
+    "user": {
+     "login": "ben",
+     "type": "User"
+    },
+    "body": "/approve",
+    "created_at": "2026-12-12T10:11:00Z"
+   },
+   {
+    "user": {
+     "login": "ben",
+     "type": "User"
+    },
+    "body": "/approve",
+    "created_at": "2026-12-12T10:12:00Z"
+   },
+   {
+    "user": {
+     "login": "cy",
+     "type": "User"
+    },
+    "body": "/approve",
+    "created_at": "2026-12-12T10:13:00Z"
+   },
+   {
+    "user": {
+     "login": "ana",
+     "type": "User"
+    },
+    "body": "/approve",
+    "created_at": "2026-12-12T10:14:00Z"
+   },
+   {
+    "user": {
+     "login": "dee",
+     "type": "User"
+    },
+    "body": "/approve",
+    "created_at": "2026-12-12T10:15:00Z"
+   },
+   {
+    "user": {
+     "login": "github-actions",
+     "type": "Bot"
+    },
+    "body": "/approve",
+    "created_at": "2026-12-12T10:16:00Z"
+   }
+  ]
+ },
+ {
+  "number": 2,
+  "title": "[Translation] Tsunami",
+  "html_url": "https://github.com/x/y/issues/2",
+  "created_at": "2026-12-12T11:00:00Z",
+  "user": {
+   "login": "eli"
+  },
+  "body": "### Alert type\n\nTsunami Warning\n\n### Language\n\nSamoan\n\n### Dialect or variety (optional)\n\n_No response_\n\n### Translation\n\nGalu lolo [LUGAR]\n\n### Adapted from (link, optional)\n\n_No response_",
+  "comments_list": [
+   {
+    "user": {
+     "login": "fa",
+     "type": "User"
+    },
+    "body": "/approve",
+    "created_at": "2026-12-12T11:01:00Z"
+   },
+   {
+    "user": {
+     "login": "gi",
+     "type": "User"
+    },
+    "body": "/approve",
+    "created_at": "2026-12-12T11:02:00Z"
+   }
+  ]
+ },
+ {
+  "number": 3,
+  "title": "[Translation] Fire in Hmong",
+  "html_url": "https://github.com/x/y/issues/3",
+  "created_at": "2026-12-12T12:00:00Z",
+  "user": {
+   "login": "hu"
+  },
+  "body": "### Alert type\n\nFire Warning\n\n### Language\n\nHmong\n\n### Dialect or variety (optional)\n\nHmong Daw\n\n### Translation\n\n[SENDING AGENCY]: (sample) FIRE WARNING [LOCATION] [TIME] [LOCATION] [URL]\n\n### Adapted from (link, optional)\n\n_No response_",
+  "comments_list": [
+   {
+    "user": {
+     "login": "ia",
+     "type": "User"
+    },
+    "body": "/flag wrong word for evacuate",
+    "created_at": "2026-12-12T12:01:00Z"
+   },
+   {
+    "user": {
+     "login": "jo",
+     "type": "User"
+    },
+    "body": "/approve",
+    "created_at": "2026-12-12T12:02:00Z"
+   }
+  ]
+ },
+ {
+  "number": 4,
+  "title": "[Translation] bad",
+  "html_url": "https://github.com/x/y/issues/4",
+  "created_at": "2026-12-12T13:00:00Z",
+  "user": {
+   "login": "ka"
+  },
+  "body": "### Alert type\n\nVolcano\n\n### Language\n\nLao\n\n### Dialect or variety (optional)\n\n_No response_\n\n### Translation\n\nx\n\n### Adapted from (link, optional)\n\n_No response_",
+  "comments_list": []
+ },
+ {
+  "number": 5,
+  "title": "[Translation] Fire Ilocano alt",
+  "html_url": "https://github.com/x/y/issues/5",
+  "created_at": "2026-12-12T14:00:00Z",
+  "user": {
+   "login": "lu"
+  },
+  "body": "### Alert type\n\nFire Warning\n\n### Language\n\nIlocano\n\n### Dialect or variety (optional)\n\n_No response_\n\n### Translation\n\n[SENDING AGENCY]: (sample) FIRE WARNING [LOCATION] [TIME] [LOCATION] [URL]\n\n### Adapted from (link, optional)\n\n_No response_",
+  "comments_list": [
+   {
+    "user": {
+     "login": "mo",
+     "type": "User"
+    },
+    "body": "/approve",
+    "created_at": "2026-12-12T14:01:00Z"
+   }
+  ]
+ }
+]

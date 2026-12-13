@@ -86,12 +86,15 @@ def num(x):
     return v if v >= 0 else None
 
 
+# Margin of error for a sum of estimates (Census approximation): square root of the sum of squares.
 def moe_sum(moes):
     return round(math.sqrt(sum((m or 0) ** 2 for m in moes)))
 
 
 # ---------------------------------------------------------------- download
 
+# Downloads Census table C16001 (one row per geography; we keep counties, whose GEO_ID starts with
+# 0500000US) and FEMA's county table. Returns two dictionaries keyed by 5-digit county code.
 def download():
     import requests
     print("Census: C16001 (2020-2024) for all geographies...")
@@ -122,34 +125,46 @@ def county_record(fips, get_c, get_r, names):
                        "e": round(e) if e is not None else None,
                        "m": round(m) if m is not None else None})
 
+    # Adds up the groups of one class, with a combined margin of error.
     def total(cls):
         g = [x for x in groups if x["class"] == cls and x["e"] is not None]
         return {"e": sum(x["e"] for x in g), "m": moe_sum(x["m"] for x in g),
                 # [group code, estimate, margin of error]; names live in "groups" at the top
                 "groups": [[x["code"], x["e"], x["m"]] for x in groups if x["class"] == cls]}
 
+    # Documented gap = uncovered groups; possible gap = mixed groups; covered kept for context.
     documented, possible, covered = total("uncovered"), total("mixed"), total("covered")
-    score = num(get_r("RISK_SCORE")) or 0.0
-    hazards = {label: round(num(get_r(code + "_RISKS")) or 0, 1) for code, label in SHOWN.items()}
-    top = sorted(((label, round(num(get_r(code + "_RISKS")) or 0, 1))
-                  for code, label in ALL_HAZARDS.items()), key=lambda kv: -kv[1])[:3]
+    rating = (get_r("RISK_RATNG") or "").strip()
+    score = num(get_r("RISK_SCORE"))
+    # FEMA rates some areas (all of Puerto Rico in v1.20) "Insufficient Data".
+    # Missing is not zero: keep it as null so it is never shown or ranked as low risk.
+    has_risk = score is not None and rating not in ("", "Insufficient Data")
+    if has_risk:
+        hazards = {label: round(num(get_r(code + "_RISKS")) or 0, 1) for code, label in SHOWN.items()}
+        top = sorted(((label, round(num(get_r(code + "_RISKS")) or 0, 1))
+                      for code, label in ALL_HAZARDS.items()), key=lambda kv: -kv[1])[:3]
+    else:
+        hazards, top = None, []
     pop = num(get_c("E001"))
     return {
         "fips": fips,
-        "name": names.get(fips, "Puerto Rico" if fips.startswith("72") else fips),
+        "name": names.get(fips, fips),
         "pop5": round(pop) if pop is not None else None,
         "documented": documented,
         "possible": possible,
         "covered_e": covered["e"],
-        "risk_score": round(score, 1),
-        "risk_rating": get_r("RISK_RATNG") or "",
+        "risk_score": round(score, 1) if has_risk else None,
+        "risk_rating": rating if has_risk else "Insufficient Data",
         "hazards": hazards,
         "top_hazards": [[h, s] for h, s in top if s > 0],
         # Outreach priority: documented gap weighted by relative FEMA risk.
-        "priority": round(documented["e"] * score / 100),
+        # Null when FEMA has no rating: such counties are listed separately, not ranked.
+        "priority": round(documented["e"] * score / 100) if has_risk else None,
     }
 
 
+# Readable county names ("Maui County, Hawaii") from the map file, with fixes for places the
+# map file names differently or leaves out.
 def county_names():
     topo = json.load(open(os.path.join(DATA, "counties-albers-10m.json")))
     states = {g["id"]: g["properties"]["name"] for g in topo["objects"]["states"]["geometries"]}
@@ -160,21 +175,24 @@ def county_names():
             kind = " Parish"
         elif st in ("Alaska", "District of Columbia"):
             kind = ""
-        elif st == "Virginia" and int(fips[2:]) >= 500:
-            kind = " city"
+        elif st == "Connecticut":
+            kind = " Planning Region"   # Connecticut's 2022 planning regions replaced its counties
+        elif (st == "Virginia" and int(fips[2:]) >= 500) or fips in ("24510", "29510"):
+            kind = " city"           # independent cities: VA, Baltimore, St. Louis
+        elif fips == "32510":
+            kind = ""                # Carson City, Nevada
         else:
             kind = " County"
         names[fips] = f'{g["properties"]["name"]}{kind}, {st}'
-    # Connecticut planning regions (2022) and two newer Alaska areas are not in the shapes file.
-    for fips in [f"09{n}" for n in range(110, 200, 10)]:
-        names.setdefault(fips, f"Connecticut planning region {fips}")
-    names.setdefault("02063", "Chugach Census Area, Alaska")
-    names.setdefault("02066", "Copper River Census Area, Alaska")
+    # Puerto Rico is not on the Albers USA map; its municipios come from the inset file.
+    pr = json.load(open(os.path.join(DATA, "pr-albers.json")))
+    for g in pr["objects"]["counties"]["geometries"]:
+        names[g["id"]] = f'{g["properties"]["name"]} Municipio, Puerto Rico'
     return names
 
 
 def write(counties):
-    counties.sort(key=lambda c: -c["priority"])
+    counties.sort(key=lambda c: (c["priority"] is None, -(c["priority"] or 0), -c["documented"]["e"]))
     out = {
         "source": {
             "census": "US Census Bureau, ACS 2020-2024 5-year, table C16001 (summary file)",
@@ -210,6 +228,7 @@ def from_combined_csv(path):
     write(counties)
 
 
+# Entry point: rebuild from a saved CSV if one is given, otherwise download fresh data.
 def main():
     if len(sys.argv) > 1:
         from_combined_csv(sys.argv[1])
