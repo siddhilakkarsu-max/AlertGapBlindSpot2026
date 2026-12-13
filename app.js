@@ -7,16 +7,23 @@ const statusEl = document.getElementById("status");
 const detailsEl = document.getElementById("details");
 const searchEl = document.getElementById("search");
 
-const fmt = d3.format(",");
+const t = AlertLocale.t;
+const fmt = value => value.toLocaleString(AlertLocale.code());
+const ui = (key, args) => escapeText(t(key, args));
+const statusText = (el, key, args) => {
+  el.removeAttribute("data-i18n");
+  el.textContent = t(key, args);
+};
 
 Promise.all([d3.json("data/counties.json"), d3.json(COUNTY_SHAPES)])
   .then(([data, us]) => {
+    statusEl.removeAttribute("data-i18n");
     statusEl.textContent = "";
     draw(data, us);
   })
   .catch(() => {
-    statusEl.textContent =
-      "No data yet. Run  python scripts/build_data.py  to create data/counties.json.";
+    statusEl.dataset.i18n = "County data could not load. Reload to try again.";
+    AlertLocale.apply(statusEl);
   });
 
 function draw(data, us) {
@@ -43,11 +50,14 @@ function draw(data, us) {
       return c && c.priority > 0 ? color(c.priority) : "#eeeeee";
     })
     .on("click", (event, d) => showCounty(byFips.get(d.id)))
-    .append("title")
-    .text(d => {
+    .append("title");
+  function renderTitles() {
+    svg.selectAll(".county title").text(d => {
       const c = byFips.get(d.id);
-      return c ? `${c.name}: ${fmt(c.documented.e)} documented gap` : "No data";
+      return c ? t("{county}: documented gap {count}", {county:c.name, count:fmt(c.documented.e)}) : t("No data");
     });
+  }
+  renderTitles();
 
   // State borders on top, for orientation.
   svg.append("path")
@@ -57,8 +67,15 @@ function draw(data, us) {
 
   drawLegend(color, maxPriority);
   loadLive(byFips);
-  fillSearch(data.counties, byFips);
+  fillSearch(data.counties);
   fillTable(data.counties.slice(0, 25));
+  window.addEventListener("alertgap:language", () => {
+    renderTitles();
+    drawLegend(color, maxPriority);
+    fillTable(data.counties.slice(0, 25));
+    if (shownFips) showCounty(byFips.get(shownFips), true);
+    else if (searchEl.value.trim()) showCounty(null);
+  });
 }
 
 function moe(x) {
@@ -67,7 +84,7 @@ function moe(x) {
 
 function reliability(x) {
   // Census guidance: a margin of error larger than half the estimate means low reliability.
-  return x.e > 0 && x.m > x.e / 2 ? ' <span class="flag">low reliability</span>' : "";
+  return x.e > 0 && x.m > x.e / 2 ? ` <span class="flag">${ui("low reliability")}</span>` : "";
 }
 
 // ---------------------------------------------------------------- live NWS alerts
@@ -87,6 +104,8 @@ const FCC_MATCH = {
 };
 
 function loadLive(byFips) {
+  let renderFeed = () => {};
+  window.addEventListener("alertgap:language", () => renderFeed());
   const statusEl2 = document.getElementById("live-status");
   fetch(NWS_URL, { headers: { Accept: "application/geo+json" } })
     .then(r => {
@@ -107,17 +126,24 @@ function loadLive(byFips) {
       }
       const rows = Object.keys(LIVE).map(f => byFips.get(f)).filter(c => c.documented.e > 0)
         .sort((a, b) => b.documented.e - a.documented.e);
-      const when = new Date().toLocaleString();
-      statusEl2.textContent = `${(j.features || []).length} active NWS alerts as of ${when}. ` +
-        `${rows.length} counties with a documented gap are under at least one. Biggest gaps first:`;
-      document.querySelector("#live-table tbody").innerHTML = rows.slice(0, 15).map(c => {
-        const events = [...new Set(LIVE[c.fips].map(a => a.event))].join(", ");
-        const langs = [...new Set(LIVE[c.fips].map(a => a.language || "not stated"))].join(", ");
-        return `<tr><td><button class="link" data-fips="${c.fips}">${c.name}</button></td>
-          <td>${fmt(c.documented.e)}</td><td>${escapeText(events)}</td><td>${escapeText(langs)}</td></tr>`;
-      }).join("");
+      const checkedAt = new Date();
+      renderFeed = () => {
+        statusText(statusEl2, "{count} NWS alerts at {time}. Affected counties with a documented gap: {areas}.",
+          {count:fmt(j.features.length), time:checkedAt.toLocaleString(AlertLocale.code()), areas:fmt(rows.length)});
+        document.querySelector("#live-table tbody").innerHTML = rows.slice(0, 15).map(c => {
+          const events = [...new Set(LIVE[c.fips].map(a => a.event))].join(", ");
+          const langs = [...new Set(LIVE[c.fips].map(a => a.language || t("not stated")))].join(", ");
+          return `<tr><td><button class="link" data-fips="${c.fips}">${c.name}</button></td>
+            <td>${fmt(c.documented.e)}</td><td>${escapeText(events)}</td><td>${escapeText(langs)}</td></tr>`;
+        }).join("");
+      };
+      renderFeed();
+      if (shownFips) showCounty(byFips.get(shownFips), true);
     })
-    .catch(() => { statusEl2.textContent = "Couldn't reach the National Weather Service right now."; });
+    .catch(() => {
+      renderFeed = () => statusText(statusEl2, "Couldn't reach the National Weather Service right now.");
+      renderFeed();
+    });
 
   document.getElementById("live-table").addEventListener("click", e => {
     const b = e.target.closest("button[data-fips]");
@@ -135,12 +161,12 @@ function liveAlerts(fips, name) {
   const items = list.map(a => {
     const tpl = FCC_MATCH[a.event];
     return `<li><strong>${escapeText(a.event)}</strong> · ${escapeText(a.senderName || "")}
-      ${a.expires ? `· until ${escapeText(new Date(a.expires).toLocaleString())}` : ""}
-      · language: ${escapeText(a.language || "not stated")}
-      ${tpl ? `<br><a href="translate.html?${new URLSearchParams({ county: fips, name: name || fips, template: tpl })}">FCC template "${escapeText(tpl)}" exists → see or add translations</a>`
-            : `<br><span class="note">No FCC multilingual template for this alert type.</span>`}</li>`;
+      ${a.expires ? `· ${ui("Until {time}", {time:new Date(a.expires).toLocaleString(AlertLocale.code())})}` : ""}
+      · ${ui("Alert language")} · ${escapeText(a.language || t("not stated"))}
+      ${tpl ? `<br><a href="translate.html?${new URLSearchParams({ county: fips, name: name || fips, template: tpl })}">${ui("View template translations")}</a>`
+            : `<br><span class="note">${ui("No FCC template for this warning.")}</span>`}</li>`;
   }).join("");
-  return `<div class="live-box"><h4>Active NWS alerts now</h4><ul>${items}</ul></div>`;
+  return `<div class="live-box"><h4>${ui("Active NWS alerts")}</h4><ul>${items}</ul></div>`;
 }
 
 let GROUP_INFO = {};   // group code -> {name, class, note}, from counties.json
@@ -164,63 +190,61 @@ function translateLinks(c) {
     .filter(([code, e]) => e > 0 && GROUP_EXAMPLES[code])
     .flatMap(([code]) => GROUP_EXAMPLES[code]);
   const langs = [...new Set(named.concat(fromGroups))];
-  if (!langs.length) return `<p><a href="translate.html">Help translate alerts →</a></p>`;
-  return `<h4>Help translate alerts for ${escapeText(c.name)}</h4>
-    <p class="note">${named.length ? "Named locally: " + named.map(escapeText).join(", ") + ". " : ""}
-      Other suggestions are examples of languages in this county's census groups, not county counts.
-      Pick the language your community actually speaks.</p>
+  if (!langs.length) return `<p><a href="translate.html">${ui("Add a translation")}</a></p>`;
+  return `<h4>${ui("Help translate alerts for {county}", {county:c.name})}</h4>
+    <p class="note">${named.length ? ui("Local sources mention {names}.", {names:named.join(", ")}) : ""}
+      ${ui("Other suggestions are examples from Census groups. Choose the language you speak.")}</p>
     <p>${langs.map(l => translateLink(c, l)).join(" ")}
-      <a class="lang-chip other" href="translate.html?${new URLSearchParams({ county: c.fips, name: c.name })}">Another language…</a></p>`;
+      <a class="lang-chip other" href="translate.html?${new URLSearchParams({ county: c.fips, name: c.name })}">${ui("Another language…")}</a></p>`;
 }
 
 function localEvidence(fips) {
   const items = LOCAL[fips];
   if (!items) return "";
-  return `<div class="evidence"><h4>Local evidence (named language)</h4>` + items.map(x => `
-      <p><strong>${x.language}:</strong> ${x.evidence}
-      <br><a href="${x.url}">${x.source}</a> (${x.dates})</p>`).join("") +
-    `<p class="note">From a local source, kept separate from the Census estimate above.</p></div>`;
+  return `<div class="evidence"><h4>${ui("Locally documented languages")}</h4>` + items.map(x => `
+      <p><strong>${x.language}:</strong> ${ui(x.evidence)}
+      <br><a href="${x.url}">${ui("Read the local source")}</a> (${ui(x.dates)})</p>`).join("") +
+    `<p class="note">${ui("This local evidence is separate from the Census estimate.")}</p></div>`;
 }
 
 function groupList(groups) {
   const rows = groups.map(([code, e, m]) => ({ ...GROUP_INFO[code], e, m })).filter(g => g.e > 0);
-  if (!rows.length) return "<li>None reported</li>";
-  return rows.map(g => `<li><strong>${g.name}</strong>: ${fmt(g.e)}${moe(g)}${reliability(g)}
-    ${g.note ? `<br><span class="note">${g.note}</span>` : ""}</li>`).join("");
+  if (!rows.length) return `<li>${ui("None reported")}</li>`;
+  return rows.map(g => `<li><strong>${ui(g.name)}</strong>: ${fmt(g.e)}${moe(g)}${reliability(g)}
+    ${g.note ? `<br><span class="note">${ui(g.note)}</span>` : ""}</li>`).join("");
 }
 
 let shownFips = null;
-function showCounty(c) {
+function showCounty(c, force = false) {
   // Redrawing the same county would swallow a click on its links (search box blur fires "change").
-  if (c && c.fips === shownFips) return;
+  if (!force && c && c.fips === shownFips) return;
   shownFips = c ? c.fips : null;
   if (!c) {
-    detailsEl.innerHTML = "<p>No data for this county.</p>";
+    detailsEl.textContent = t("No data for this county.");
     return;
   }
   const hz = Object.entries(c.hazards)
-    .map(([h, s]) => `<li>${h}: <strong>${s}</strong></li>`).join("");
+    .map(([h, s]) => `<li>${ui(h)}: <strong>${s}</strong></li>`).join("");
   const top = c.top_hazards.length
-    ? c.top_hazards.map(([h, s]) => `${h} (${s})`).join(", ") : "none listed";
+    ? c.top_hazards.map(([h, s]) => `${ui(h)} (${s})`).join(", ") : ui("None reported");
 
   detailsEl.innerHTML = `
     <h3>${c.name}</h3>
-    <p><a class="check-link" href="check.html?county=${encodeURIComponent(c.fips)}">Check an alert translation</a></p>
+    <p><a class="check-link" href="check.html?county=${encodeURIComponent(c.fips)}">${ui("Check an alert translation")}</a></p>
     ${liveAlerts(c.fips, c.name)}
     <p class="big">${fmt(c.documented.e)}${moe(c.documented)}</p>
-    <p>residents (age 5+) speak English less than "very well" and speak a language
-      <strong>no</strong> 2028 FCC alert template covers.${reliability(c.documented)}</p>
+    <p>${ui("Residents aged five or older with limited English whose language group is outside FCC coverage.")}${reliability(c.documented)}</p>
     <ul>${groupList(c.documented.groups)}</ul>
     ${localEvidence(c.fips)}
 
-    <h4>Possible gap: ${fmt(c.possible.e)}${moe(c.possible)}</h4>
-    <p class="note">These groups mix covered and uncovered languages. The census doesn't say how they split.</p>
+    <h4>${ui("Possible gap")}: ${fmt(c.possible.e)}${moe(c.possible)}</h4>
+    <p class="note">${ui("These groups include languages with and without FCC templates.")}</p>
     <ul>${groupList(c.possible.groups)}</ul>
 
-    <h4>Disaster risk (FEMA, 0–100, relative to other counties)</h4>
-    <p>Overall: <strong>${c.risk_score}</strong>${c.risk_rating ? ` (${c.risk_rating})` : ""}</p>
+    <h4>${ui("Disaster risk compared with other counties (0–100)")}</h4>
+    <p>${ui("Overall score")}: <strong>${c.risk_score}</strong>${c.risk_rating ? ` (${ui(c.risk_rating)})` : ""}</p>
     <ul>${hz}</ul>
-    <p class="note">Highest of all 18 FEMA hazards: ${top}</p>
+    <p class="note">${ui("Highest local risk")}: ${top}</p>
     ${translateLinks(c)}
   `;
 }
@@ -248,7 +272,7 @@ function fillTable(rows) {
 function drawLegend(color, max) {
   const stops = [1, 10, 100, 1000, 10000, 100000].filter(v => v <= max);
   document.getElementById("legend").innerHTML =
-    "<span>Outreach priority (documented gap × FEMA risk):</span>" +
+    `<span>${ui("Outreach priority (documented gap × FEMA risk)")}</span>` +
     stops.map(v => `<span class="key"><i style="background:${color(v)}"></i>${fmt(v)}+</span>`).join("") +
-    `<span class="key"><i style="background:#eeeeee"></i>none</span>`;
+    `<span class="key"><i style="background:#eeeeee"></i>${ui("No score")}</span>`;
 }

@@ -43,6 +43,11 @@ not count people who will miss a future alert.
 ## Run it
 
 The **Check an alert translation** button opens `check.html`. Select a US county and a language.
+The checker remembers that choice and shows the selected warning first on return.
+Select **Pick a warning** to browse locally ranked warnings or expand the list to all 18.
+The interface includes English, Ilocano, Spanish and Arabic. Other language choices use an
+explicit English interface fallback. Warning translation availability is tracked separately.
+The new interface translations are AI-assisted and still need review by fluent speakers.
 Locally relevant templates are ranked using FEMA National Risk Index scores from the AlertGap source catalog.
 The checker creates fictional examples on the device. Live NWS alerts use a separate feed.
 

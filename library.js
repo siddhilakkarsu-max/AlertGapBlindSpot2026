@@ -13,6 +13,7 @@
 // Saved in this browser (localStorage). Export / Import moves records between browsers.
 
 const store = window.AlertGapReviews;
+const tr = window.AlertLocale.t;
 const status = store.status;
 const APPROVALS_NEEDED = 2;
 
@@ -34,7 +35,7 @@ let startLang = (params.get("lang") || "").trim();
 let items = [];
 function reload() {
   try { items = store.list(); }
-  catch { document.getElementById("io-msg").textContent = "This browser could not load your saved translations."; }
+  catch { message(document.getElementById("io-msg"), "This browser could not load your saved translations."); }
 }
 reload();
 
@@ -45,6 +46,29 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, ch => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   }[ch]));
+}
+
+// Mark rendered labels, so switching languages updates the existing nodes.
+// Form controls, selections, open editors, and the user's wording stay intact.
+function message(el, key, vars = {}) {
+  el.dataset.i18n = key;
+  el.dataset.i18nVars = JSON.stringify(vars);
+  el.textContent = tr(key, vars);
+}
+
+function labelHtml(key, vars = {}) {
+  return `<span data-i18n="${escapeHtml(key)}" data-i18n-vars="${escapeHtml(JSON.stringify(vars))}">${escapeHtml(tr(key, vars))}</span>`;
+}
+
+function typeKey(type) { return type.charAt(0) + type.slice(1).toLowerCase(); }
+
+function historyText(action) {
+  if (action === "submitted") return labelHtml("Submitted");
+  const matched = /^(approved|revised|checked a phrase in|reported a problem with) version (\d+)$/.exec(action);
+  if (!matched) return `<span dir="auto">${escapeHtml(action)}</span>`;
+  const key = {approved:"Approved version {v}", revised:"Revised version {v}",
+    "checked a phrase in":"Checked a phrase in version {v}", "reported a problem with":"Reported a problem in version {v}"}[matched[1]];
+  return labelHtml(key, {v:matched[2]});
 }
 
 // ---------------------------------------------------------------- add form
@@ -61,34 +85,38 @@ function showTemplate() {
 typeSelect.addEventListener("change", showTemplate);
 
 fetch("data/fcc_templates.json")
-  .then(r => r.json())
+  .then(r => { if (!r.ok) throw Error("Unavailable"); return r.json(); })
   .then(d => {
     templates = d.templates;
-    templates.forEach(t => typeSelect.add(new Option(t.type, t.type)));
+    templates.forEach(t => {
+      const opt = new Option("", t.type);
+      message(opt, typeKey(t.type));
+      typeSelect.add(opt);
+    });
     // Arriving from a live alert: pre-select its FCC template.
     if (templates.some(t => t.type === params.get("template"))) typeSelect.value = params.get("template");
     showTemplate();
     render();
   })
-  .catch(() => { englishBox.value = "Could not load the FCC templates."; });
+  .catch(() => { message($("add-msg"), "Could not load the FCC templates."); });
 
 $("add-form").addEventListener("submit", e => {
   e.preventDefault();
   const submitter = $("submitter").value.trim();
-  const message = $("add-msg");
+  const result = $("add-msg");
   try {
     const item = store.submit({type: typeSelect.value, english: englishBox.value,
       language: $("language").value, dialect: $("dialect").value, translation: $("translation").value,
       sourceUrl: $("source-url").value, submitter});
     reload();
     $("translation").value = "";
-    message.textContent = "Saved in this browser for review.";
+    message(result, "Saved in this browser for review.");
     const query = new URLSearchParams({lang: item.language, template: item.type, record: String(item.id)});
     if (fromCounty) query.set("county", fromCounty.fips);
     $("back-check").href = "check.html?" + query;
     $("back-check").hidden = false;
     render();
-  } catch (error) { message.textContent = error.message; }
+  } catch (error) { message(result, error.message); }
 });
 
 // ---------------------------------------------------------------- reviews
@@ -96,7 +124,7 @@ $("add-form").addEventListener("submit", e => {
 function reviewerName(item) {
   const name = $("rv-name-" + item.id).value.trim();
   const msg = $("rv-msg-" + item.id);
-  if (!name) { msg.textContent = "Type your name first."; return null; }
+  if (!name) { message(msg, "Type your name first."); return null; }
   return name;
 }
 
@@ -110,8 +138,8 @@ function review(item, kind) {
     else store.review({...options, reason: $("rv-reason-" + item.id).value});
     reload();
     render();
-    $("io-msg").textContent = kind === "revise" ? "Revised wording saved. It needs two new reviews." : "Review saved in this browser.";
-  } catch (error) { msg.textContent = error.message; }
+    message($("io-msg"), kind === "revise" ? "Revised wording saved. It needs two new reviews." : "Review saved in this browser.");
+  } catch (error) { message(msg, error.message); }
 }
 
 $("library").addEventListener("click", e => {
@@ -139,10 +167,10 @@ $("import").addEventListener("change", async e => {
     const {added, updated, conflicts} = store.importRecords(JSON.parse(await file.text()).records);
     reload();
     render();
-    $("io-msg").textContent = `Imported: ${added} new, ${updated} updated.` +
-      (conflicts ? ` Kept the local copy of ${conflicts} conflicting record(s). Compare the versions before importing again.` : "");
+    message($("io-msg"), conflicts ? "Imported: {added} new, {updated} updated. Kept {conflicts} conflicting local records." :
+      "Imported: {added} new, {updated} updated.", {added,updated,conflicts});
   } catch (err) {
-    $("io-msg").textContent = "That file isn't an AlertGap export.";
+    message($("io-msg"), "That file isn't an AlertGap export.");
   }
   e.target.value = "";
 });
@@ -164,12 +192,12 @@ function checklist(lang) {
     return { type: t.type, st, label };
   });
   const done = rows.filter(r => r.st === "approved").length;
-  return `<p><strong>${escapeHtml(lang)}: ${done} of ${templates.length} alerts approved</strong></p>
+  return `<p><strong>${labelHtml("{lang}: {done} of {total} alerts approved", {lang,done,total:templates.length})}</strong></p>
     <ul class="checklist">${rows.map(r => `<li>
-      <span class="badge ${r.st}">${r.label}</span> ${escapeHtml(r.type)}
-      ${r.st !== "approved" ? `<button type="button" class="small secondary" data-type="${escapeHtml(r.type)}">${r.st === "none" ? "Translate" : "Work on it"}</button>` : ""}
+      <span class="badge ${r.st}">${labelHtml(r.label)}</span> ${labelHtml(typeKey(r.type))}
+      ${r.st !== "approved" ? `<button type="button" class="small secondary" data-type="${escapeHtml(r.type)}">${labelHtml(r.st === "none" ? "Translate" : "Work on it")}</button>` : ""}
     </li>`).join("")}</ul>
-    ${done === templates.length ? "<p>All 18 alerts are approved for this language.</p>" : ""}`;
+    ${done === templates.length ? "<p>" + labelHtml("All 18 alerts are approved for this language.") + "</p>" : ""}`;
 }
 
 function render() {
@@ -178,14 +206,14 @@ function render() {
   // A language picked on the map (or typed in the form) leads, until the filter is changed.
   if (startLang && !filter.dataset.touched) chosen = startLang;
   const langs = [...new Set(items.map(i => i.language).concat(chosen ? [chosen] : []))].sort();
-  filter.innerHTML = '<option value="">All languages</option>' +
+  filter.innerHTML = '<option value="" data-i18n="All languages">' + escapeHtml(tr("All languages")) + '</option>' +
     langs.map(l => `<option ${l === chosen ? "selected" : ""}>${escapeHtml(l)}</option>`).join("");
 
   $("progress").innerHTML = chosen ? checklist(chosen) : "";
 
   const shown = items.filter(i => !chosen || i.language === chosen);
   if (!shown.length) {
-    $("library").innerHTML = "<p>No translations yet. Be the first to add one.</p>";
+    $("library").innerHTML = "<p>" + labelHtml("No translations yet. Be the first to add one.") + "</p>";
     return;
   }
 
@@ -193,47 +221,47 @@ function render() {
     const st = status(i);
     const label = {
       approved: "Approved by community",
-      pending: `Needs review (${i.approvals.length}/${APPROVALS_NEEDED})`,
+      pending: "Needs review ({n}/{total})",
       flagged: "Flagged: needs fixing",
     }[st];
     const lang = escapeHtml(i.language) + (i.dialect ? ` (${escapeHtml(i.dialect)})` : "");
     const flags = i.flags.map(f => {
       const phrase = f.phrase ? ` · “${escapeHtml(f.phrase)}”` : "";
-      const correction = f.correction ? ` · Suggested wording: ${escapeHtml(f.correction)}` : "";
+      const correction = f.correction ? " · " + labelHtml("Suggested wording: {text}", {text:f.correction}) : "";
       return `<li>${escapeHtml(f.name)}${phrase}: ${escapeHtml(f.reason)}${correction}</li>`;
     }).join("");
     const history = i.history.map(h =>
-      `<li>${escapeHtml(h.at.slice(0, 16).replace("T", " "))} UTC · ${escapeHtml(h.by)} ${escapeHtml(h.action)}</li>`).join("");
+      `<li>${escapeHtml(h.at.slice(0, 16).replace("T", " "))} UTC · ${escapeHtml(h.by)} · ${historyText(h.action)}</li>`).join("");
     return `
       <article class="entry ${st}" id="translation-${i.id}">
         <div class="entry-head">
-          <strong>${escapeHtml(i.type)}</strong> · ${lang} · version ${i.version}
-          <span class="badge ${st}">${label}</span>
+          <strong>${labelHtml(typeKey(i.type))}</strong> · ${lang} · ${labelHtml("version {v}", {v:i.version})}
+          <span class="badge ${st}">${labelHtml(label, {n:i.approvals.length,total:APPROVALS_NEEDED})}</span>
         </div>
-        <p class="english">${escapeHtml(i.english)}</p>
-        <p class="translation">${escapeHtml(i.translation)}</p>
-        <p class="meta">Translated by ${escapeHtml(i.submitter)}${i.approvals.length ? " · Approved by " + i.approvals.map(a => escapeHtml(a.name)).join(", ") : ""}
-          ${i.sourceUrl ? ` · Adapted from <a href="${escapeHtml(i.sourceUrl)}">this source</a>` : ""}</p>
+        <p class="english" lang="en" dir="ltr" translate="no">${escapeHtml(i.english)}</p>
+        <p class="translation" dir="auto" translate="no">${escapeHtml(i.translation)}</p>
+        <p class="meta">${labelHtml("Translated by {name}",{name:i.submitter})}${i.approvals.length ? " · " + labelHtml("Approved by {name}",{name:i.approvals.map(a => a.name).join(", ")}) : ""}
+          ${i.sourceUrl ? ` · <a href="${escapeHtml(i.sourceUrl)}">${labelHtml("Translation source")}</a>` : ""}</p>
         ${flags ? `<ul class="flags">${flags}</ul>` : ""}
         <details>
-          <summary>Review or revise</summary>
+          <summary>${labelHtml("Review or revise")}</summary>
           <div class="review">
-            <label for="rv-name-${i.id}">Your name</label>
+            <label for="rv-name-${i.id}">${labelHtml("Your name")}</label>
             <input id="rv-name-${i.id}">
-            <label for="rv-reason-${i.id}">Problem (only if flagging)</label>
-            <input id="rv-reason-${i.id}" placeholder="e.g. wrong word for 'flood'">
-            <button data-id="${i.id}" data-kind="approve">Approve</button>
-            <button class="secondary" data-id="${i.id}" data-kind="flag">Flag a problem</button>
-            <label for="rv-text-${i.id}">Revised wording (resets reviews)</label>
+            <label for="rv-reason-${i.id}">${labelHtml("Problem (only if flagging)")}</label>
+            <input id="rv-reason-${i.id}" dir="auto">
+            <button data-id="${i.id}" data-kind="approve">${labelHtml("Approve")}</button>
+            <button class="secondary" data-id="${i.id}" data-kind="flag">${labelHtml("Flag a problem")}</button>
+            <label for="rv-text-${i.id}">${labelHtml("Revised wording (resets reviews)")}</label>
             <textarea id="rv-text-${i.id}" rows="3">${escapeHtml(i.translation)}</textarea>
-            <button class="secondary" data-id="${i.id}" data-kind="revise">Save new version</button>
+            <button class="secondary" data-id="${i.id}" data-kind="revise">${labelHtml("Save new version")}</button>
             <p class="note" id="rv-msg-${i.id}" role="status"></p>
           </div>
         </details>
         <details>
-          <summary>Evidence record</summary>
+          <summary>${labelHtml("Evidence record")}</summary>
           <ul class="history">${history}</ul>
-          <p class="note">Template: ${escapeHtml(i.templateVersion)}</p>
+          <p class="note">${labelHtml("Template: {template}", {template:i.templateVersion})}</p>
         </details>
       </article>`;
   }).join("");
@@ -242,8 +270,8 @@ function render() {
 function showContext() {
   if (!fromCounty) return;
   $("context").innerHTML = `<div class="context-box">
-      <p>Translating for <strong>${escapeHtml(fromCounty.name)}</strong>${startLang ? ` into <strong>${escapeHtml(startLang)}</strong>` : ""}.
-      <a href="index.html">Back to the map</a></p>
+      <p>${labelHtml(startLang ? "Translating for {county} into {language}." : "Translating for {county}.", {county:fromCounty.name,language:startLang})}
+      <a href="index.html">${labelHtml("Back to the map")}</a></p>
     </div>`;
   if (startLang) $("language").value = startLang;
   else $("language").focus();

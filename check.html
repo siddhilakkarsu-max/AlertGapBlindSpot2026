@@ -3,107 +3,120 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Check an alert translation · AlertGap</title>
+  <title data-i18n>Check a translation · AlertGap</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="check.css">
+  <link rel="stylesheet" href="locale.css">
 </head>
 <body class="checker">
-  <a class="skip" href="#main">Skip to translation checker</a>
+  <a class="skip" href="#main" data-i18n>Skip to translation checker</a>
   <header>
     <a class="brand" href="index.html">AlertGap</a>
-    <nav aria-label="Main">
-      <a href="index.html">Gap map</a>
-      <a href="check.html" class="active" aria-current="page">Check a translation</a>
-      <a href="translate.html">Translation library</a>
-      <a href="about.html">About</a>
+    <div data-language-picker></div>
+    <nav aria-label="Main" data-i18n-label="Main">
+      <a href="index.html" data-i18n>Gap map</a>
+      <a href="check.html" class="active" aria-current="page" data-i18n>Check a translation</a>
+      <a href="translate.html" data-i18n>Translation library</a>
+      <a href="about.html" data-i18n>About</a>
     </nav>
   </header>
   <main id="main">
-    <div class="heading">
-      <h1>Check an alert translation</h1>
-      <p>Choose your area and language to compare a made-up warning with its original wording.</p>
+    <h1 data-i18n>Check a translation</h1>
+    <div id="saved-settings" class="summary-row" hidden>
+      <strong id="area-summary" dir="auto" translate="no"></strong>
+      <button id="change-settings" class="text-button" type="button" aria-controls="lookup" aria-expanded="false" data-i18n>Change</button>
     </div>
-    <div class="check-layout">
-      <aside class="settings">
-        <form id="lookup">
-          <h2>Your area and language</h2>
-          <label for="country">Country</label>
-          <select id="country"><option value="US">United States</option><option value="other">Another country</option></select>
-          <p id="coverage" class="helper" hidden>County risk data and official templates are currently available for the United States.</p>
-          <fieldset id="us-fields">
-            <label for="county">County or county equivalent</label>
-            <input id="county" list="county-list" placeholder="Search by name, e.g. Maui" required autocomplete="off">
-            <datalist id="county-list"></datalist>
-            <label for="language">Language to check</label>
-            <input id="language" list="languages" placeholder="Type or choose a language" required maxlength="100" dir="auto">
-            <datalist id="languages"></datalist>
-            <p id="suggestions" class="helper"></p>
-            <button type="submit" id="show-templates" disabled>Show alert templates</button>
-          </fieldset>
-          <p class="helper" id="setup-status" role="status">Loading county data…</p>
-          <a id="retry" href="check.html" hidden>Try loading again</a>
-        </form>
-      </aside>
-      <div class="review-column">
-        <section id="empty-state" class="empty-state">
-          <h2>Compare a local example</h2>
-          <p>Pick a county to find relevant alert templates. You can check a single phrase or the whole translation.</p>
-        </section>
-        <section id="template-panel" hidden>
-          <h2>Choose an alert template</h2>
-          <p class="helper" id="rank-note"></p>
-          <label for="alert-type">Alert type</label><select id="alert-type"></select>
-          <p class="helper"><a id="template-source">Original government template</a> · <a href="https://www.fema.gov/flood-maps/products-tools/national-risk-index">FEMA county risk data</a></p>
-        </section>
-        <section id="comparison" hidden aria-labelledby="example-title">
+    <form id="lookup">
+      <h2 data-i18n>Your area and language</h2>
+      <label for="country" data-i18n>Country</label>
+      <select id="country"><option value="US" data-i18n>United States</option><option value="other" data-i18n>Another country</option></select>
+      <p id="coverage" hidden data-i18n>Only US counties are available right now.</p>
+      <fieldset id="us-fields">
+        <label for="county" data-i18n>County</label>
+        <input id="county" list="county-list" placeholder="Search by county name" data-i18n-placeholder="Search by county name" required autocomplete="off">
+        <datalist id="county-list"></datalist>
+        <label for="language" data-i18n>Language</label>
+        <input id="language" list="languages" placeholder="Type or choose a language" data-i18n-placeholder="Type or choose a language" required maxlength="100" dir="auto">
+        <datalist id="languages"></datalist>
+        <p id="suggestions" class="helper"></p>
+        <button type="submit" id="show-templates" disabled data-i18n>Show warnings</button>
+      </fieldset>
+      <button id="cancel-settings" hidden type="button" class="text-button" data-i18n>Cancel</button>
+      <a id="retry" href="check.html" hidden data-i18n>Try again</a>
+    </form>
+    <p id="setup-status" role="status">Loading counties…</p>
+    <div id="workspace" class="check-layout" hidden>
+      <div class="reader">
+        <section id="comparison" aria-labelledby="example-title">
           <div class="example-head">
-            <strong class="demo-label">Demo only</strong>
-            <h2 id="example-title"></h2>
-            <p id="example-place"></p>
+            <strong class="demo-label" data-i18n>Demo only</strong>
+            <a class="mobile-pick" href="#pick-title" data-i18n>Pick a warning</a>
           </div>
-          <div class="wording">
-            <h3>English original <small>· Demo only</small></h3>
-            <p id="original-text"></p>
-            <h3><span id="language-title"></span> <small>· Demo only</small></h3>
-            <p id="translation-status" class="status-label"></p>
-            <p id="translated-text" dir="auto"></p>
-            <a id="translation-source" hidden>Translation source</a>
-            <p id="library-row"><a id="library-link">Submit a translation</a></p>
+          <h2 id="example-title" tabindex="-1"></h2>
+          <div class="wording-meta">
+            <span id="language-title" dir="auto" translate="no"></span>
+            <span id="translation-status" class="status-label"></span>
           </div>
+          <p id="translated-text" dir="auto" translate="no"></p>
+          <details id="english-disclosure">
+            <summary data-i18n>English original</summary>
+            <p id="original-text" lang="en" dir="ltr" translate="no"></p>
+          </details>
+          <p id="library-row"><a id="library-link">Submit a translation</a></p>
         </section>
         <section id="review-panel" hidden>
-          <h2>Does the translation mean the same thing?</h2>
-          <p class="helper">Reviews are saved in this browser. Two other speakers must check the whole message to approve community wording.</p>
-          <form id="review-form">
-            <label for="reviewer">Your reviewer name</label>
+          <div class="actions">
+            <button id="report" type="button" aria-expanded="false" aria-controls="review-form" data-i18n>Report a problem</button>
+            <button id="match" type="button" class="secondary" aria-expanded="false" aria-controls="review-form" data-i18n>The meaning matches</button>
+          </div>
+          <form id="review-form" hidden>
+            <label for="reviewer" data-i18n>Your reviewer name</label>
             <input id="reviewer" required maxlength="100" autocomplete="off">
-            <label for="scope">Part you checked</label>
-            <select id="scope"><option value="whole">Whole message</option><option value="phrase">A word or phrase</option></select>
+            <label for="scope" data-i18n>Part you checked</label>
+            <select id="scope"><option value="whole" data-i18n>Whole message</option><option value="phrase" data-i18n>A word or phrase</option></select>
             <div id="phrase-fields" hidden>
-              <label for="phrase">Exact words from the translation</label>
-              <textarea id="phrase" rows="2" dir="auto" aria-describedby="phrase-help"></textarea>
-              <p id="phrase-help" class="helper">Copy the words here, or highlight them in the translation above.</p>
-            </div>
-            <div class="actions">
-              <button id="match" type="button">The meaning matches</button>
-              <button id="report" type="button" class="secondary" aria-expanded="false" aria-controls="issue">Report a problem</button>
+              <label for="phrase" data-i18n>Words you selected</label>
+              <textarea id="phrase" rows="2" dir="auto"></textarea>
             </div>
             <div id="issue" hidden>
-              <label for="reason">What changes the meaning?</label>
+              <label for="reason" data-i18n>What changes the meaning?</label>
               <textarea id="reason" maxlength="2000" rows="2" dir="auto"></textarea>
-              <label for="correction">Suggested correction (optional)</label>
+              <label for="correction" data-i18n>Suggested correction (optional)</label>
               <textarea id="correction" maxlength="4000" rows="2" dir="auto"></textarea>
-              <button id="save-report" type="submit">Save problem report</button>
+            </div>
+            <div class="actions">
+              <button id="save-report" type="submit">Save report</button>
+              <button id="cancel-review" class="text-button" type="button" data-i18n>Cancel</button>
             </div>
           </form>
           <p id="review-status" role="status"></p>
-          <h3>Feedback for this version</h3>
-          <ul id="feedback"></ul>
+          <details id="feedback-details" hidden>
+            <summary data-i18n>Feedback on this device</summary>
+            <ul id="feedback"></ul>
+          </details>
         </section>
       </div>
+      <section id="template-panel" aria-labelledby="pick-title">
+        <h2 id="pick-title" tabindex="-1" data-i18n>Pick a warning</h2>
+        <p id="rank-note" class="helper"></p>
+        <div id="warning-list"></div>
+        <button type="button" id="more-warnings" class="text-button" aria-controls="warning-list" aria-expanded="false">See all 18 warnings</button>
+      </section>
     </div>
+    <footer id="sources">
+      <h2 data-i18n>Sources</h2>
+      <ul>
+        <li><a id="template-source" href="https://docs.fcc.gov/public/attachments/DA-25-12A1.pdf#page=29" data-i18n>FCC warning templates</a></li>
+        <li><a href="https://www.fema.gov/flood-maps/products-tools/national-risk-index" data-i18n>FEMA county risk data</a></li>
+        <li><a href="https://api.census.gov/data/2024/acs/acs5/groups/C16001.html" data-i18n>US Census language data</a></li>
+        <li id="translation-source-row" hidden><a id="translation-source" data-i18n>Translation source</a></li>
+      </ul>
+    </footer>
   </main>
+  <script src="site-copy.js"></script>
+  <script src="check-copy.js"></script>
+  <script src="locale.js"></script>
   <script src="county-search.js"></script>
   <script src="review-store.js"></script>
   <script src="template-data.js"></script>

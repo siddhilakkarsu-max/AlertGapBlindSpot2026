@@ -1,0 +1,12 @@
+.site-locale { display: inline-flex; flex-wrap: wrap; gap: .4rem; align-items: center; max-inline-size: 100%; }
+.site-locale label { font-size: 1rem; margin: 0; }
+.site-locale select { width: auto; max-inline-size: 100%; font-size: 1rem; min-block-size: 2.75rem; padding-inline: .5rem; }
+.locale-notice { margin: 0; padding: .6rem 1rem; color: #283d40; background: #faf0d8; font-size: 1.125rem; }
+html[dir="rtl"] th, html[dir="rtl"] td { text-align: start; }
+html[dir="rtl"] nav a { margin-left: 0; }
+body:not(.checker) header nav { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+body:not(.checker) header nav a { margin: 0; padding-block: .4rem; }
+body:not(.checker) main :is(.intro, .note, label), body:not(.checker) main.narrow { font-size: 1.125rem; }
+body:not(.checker) main { overflow-wrap: anywhere; }
+body:not(.checker) .layout > * { max-width: 100%; box-sizing: border-box; }
+body:not(.checker) textarea, body:not(.checker) input { text-align: start; }
