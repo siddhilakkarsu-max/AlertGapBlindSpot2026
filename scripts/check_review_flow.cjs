@@ -170,6 +170,7 @@ async function checkCanada(page) {
   await page.locator('#report').click();
   await page.locator('#correction').fill('Check the Brazil demo wording');
   await page.locator('#save-report').click();
+  await page.locator('#feedback').getByText(/Check the Brazil demo wording/).first().waitFor();
   await page.reload();
   await openDetails(page, '#feedback-details');
   assert.match(await page.locator('#feedback').innerText(), /Brazil demo wording/);
