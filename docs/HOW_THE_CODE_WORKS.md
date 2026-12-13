@@ -295,3 +295,8 @@ are bundled locally under `vendor/LICENSE-lucide.txt`.
 The saved-county banner and map links open `alerts.html?county=…` directly.
 On `map.html`, selecting a county shows its estimates and links to the warnings
 and translation checker. The header also links directly to the checker on every page.
+
+## The simulated alert
+
+`alert-sim.js` adds the "Practice: simulate an incoming alert" box to `alerts.html`. When you press the button it loads the 18 FCC messages from `data/fcc_templates.json`, picks the one for the chosen disaster, and fills in the bracketed parts with the saved county and demo values. After a short wait it shows a phone-style alert marked "Simulation, not a real alert". If you ticked the box and allowed notifications, it also shows a device notification through the offline worker in `home-worker.js`. Tapping it runs the worker's `notificationclick` handler, which opens the checker for that alert. Both versions link to `check.html` and `translate.html` with the county, language and alert type in the address. Nothing is sent to a server.
+

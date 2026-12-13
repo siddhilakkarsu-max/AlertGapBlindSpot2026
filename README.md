@@ -63,6 +63,7 @@ The other browser tests (`check_live_alerts.cjs`, `check_practice_brief.cjs`, `c
 | Gap map | `map.html` | See every county shaded by outreach priority, open a county card, and see the top 25 counties. |
 | Check a translation | `check.html` | Read a warning in another language next to the English, mark wording that's unclear, and save a check or a problem report. |
 | Translation library | `translate.html` | Add a translation of one of the 18 FCC alerts, see which ones still need review, and review other people's work. |
+| Simulated alert | on `alerts.html` | Pick a disaster and get a practice phone-style emergency alert in English, labeled as a simulation. It can also appear as a real notification on your device. Tapping it opens AlertGap's checker or translation library for that exact message in your language. Nothing is sent to anyone else. |
 | Practice alert | `practice.html` | See an example alert for your county in your language, listen to it, and take a quick picture quiz to check you understood it. |
 | Gap brief | `brief.html` | Print a one-page brief for a county, or a national summary with a draft comment for the FCC. |
 | About | `about.html` | Read how the numbers are made and what AlertGap can't do. |
