@@ -100,3 +100,6 @@ th { color: #4a5563; }
 details { margin-top: 8px; }
 summary { cursor: pointer; color: #1f3a5f; }
 .history { font-size: 13px; color: #4a5563; }
+.live-box { border: 1px solid #f0b4a8; background: #fff5f2; border-radius: 6px; padding: 8px 12px; margin: 8px 0; }
+.live-box h4 { margin: 4px 0; color: #9a3412; }
+button.link { margin: 0; padding: 0; background: none; color: #1f3a5f; text-decoration: underline; font: inherit; text-align: left; }
