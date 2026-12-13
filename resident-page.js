@@ -1,22 +1,26 @@
+// Main page logic that lets a resident pick a county and keeps its live warnings up to date
 (() => {
   "use strict";
+  // Shortcut to find a page element
   const el = id => document.getElementById(id);
   const t = AlertLocale.t;
   const counties = new Map();
   const url = new URL(location.href);
   let linkedCounty = url.searchParams.get("county");
   let place = ResidentAlerts.selection();
-  // Older saved places kept the alert language beside the county.
+  // Older saved places kept the alert language next to the county
   if (place.language !== AlertLocale.language()) AlertLocale.setLanguage(place.language, false);
-  // A link to a different county must never display warnings for a previous place.
+  // A link to a different county must never show warnings for an older place
   if (linkedCounty && place.county !== linkedCounty) place = {country:"US", language:place.language};
   let search, lookup, saving = false, editing = false, message = "";
   let feed = {}, expiryTimer;
 
+  // Shows a status message
   function showMessage(key) {
     message = key;
     el("find-msg").textContent = t(key);
   }
+  // Keeps the county in the page link in step with the choice
   function editURL(county) {
     const current = new URL(location.href);
     if (!current.searchParams.has("county")) return;
@@ -24,6 +28,7 @@
     else current.searchParams.delete("county");
     history.replaceState(null,"",current);
   }
+  // Shows either the county picker or the chosen county and its warnings
   function render() {
     const picked = Boolean(place.county);
     el("area-picker").hidden = picked && !editing;
@@ -44,6 +49,7 @@
     const next = ResidentAlerts.render(place, feed.snapshot, feed.checked, feed.failed);
     if (Number.isFinite(next)) expiryTimer = setTimeout(render, Math.max(1,Math.min(2147483647,next - Date.now())));
   }
+  // Downloads fresh warnings for the chosen county
   async function refresh() {
     if (!place.county || feed.busy) return;
     const current = feed;
@@ -61,12 +67,14 @@
       if (current === feed) render();
     }
   }
+  // Starts loading warnings for the chosen county state
   function activate(force = false) {
     const state = place.county && AlertGapCounties.stateCode(place.county);
     if (feed.state !== state) feed = {state};
     render();
     if (place.county && (force || !feed.checked || feed.failed || Date.now() - feed.checked >= 60000)) refresh();
   }
+  // Saves the chosen county
   function saveSelection(row) {
     linkedCounty = null;
     place = {country:"US",county:row.fips,name:row.name,language:place.language || "English"};
@@ -79,10 +87,12 @@
     el("lookup-place").open = false;
     activate();
   }
+  // Saves the county and moves focus to it
   function selectCounty(row) {
     saveSelection(row);
     el("current-area").focus();
   }
+  // Brings back the saved county when returning to the page
   function restore() {
     if (saving || linkedCounty) return;
     place = ResidentAlerts.selection();
@@ -90,6 +100,7 @@
     editURL(place.county);
     activate();
   }
+  // Loads the county list for the search box with a retry button if it fails
   async function loadCounties() {
     el("retry-counties").hidden = true;
     showMessage("Loading counties…");

@@ -1,4 +1,40 @@
-# AlertGap
+# AlertGap: emergency alerts in your language
+
+**Live site:** https://siddhilakkarsu-max.github.io/AlertGapBlindSpot2026/
+
+## Summary
+
+AlertGap maps where emergency phone alerts will still miss people because of language, and gives communities a reviewed way to translate those alerts before the next disaster.
+
+## Problem
+
+From June 2028, US phone alerts must be available in English and 13 more languages. That still leaves out languages like Ilocano, Hmong, Samoan, Marshallese, Navajo and Somali. Combining Census language data for all 3,222 counties with FEMA's National Risk Index, we found 1.8 million people with limited English who speak a language the 2028 alerts won't cover, 1.2 million of them in high-risk counties. Machine translation is weakest in exactly these less common languages. We found no public, nationwide map of this gap next to disaster risk, and no open, reviewed translations of the FCC's 18 official alert messages.
+
+## What it does
+
+Search any county, town or ZIP code to see its gap, with margins of error, and its biggest hazards. See the official alerts in your language, check a translation side by side, and contribute one. A translation counts only after two different fluent speakers approve it, and nobody can approve their own wording. AlertGap also shows live National Weather Service warnings, a ranked national map, and a one-page county brief with a draft FCC comment.
+
+## Who it helps
+
+Residents with limited English, community translators who want to protect their neighbors, and emergency managers deciding where to start.
+
+## What it can't do yet
+
+Census data groups languages, so we map groups, not single languages, and the numbers are survey estimates. Community translations are not official. Our Ilocano examples are AI drafts that no speaker has reviewed yet, and a planned Maui pilot has no partner yet. AI tools wrote most of our code; we directed, tested and can explain it. The full list is under "What it can't do yet" below.
+
+## How to run it
+
+The easiest way: open the live site link above. Nothing to install.
+
+To run it on your own computer, you need Python 3. From the repository folder:
+
+```bash
+python -m http.server 8000
+```
+
+Then open http://localhost:8000 in a browser. All data files are included, so no downloads or keys are needed. "Run it" further down explains how to rebuild the data and run the tests.
+
+## Details
 
 **Who will US emergency alerts still miss?**
 

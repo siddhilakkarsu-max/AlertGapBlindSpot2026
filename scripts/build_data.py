@@ -1,28 +1,13 @@
-"""
-Build data/counties.json for the AlertGap map.
-
-Data (all free, no API key needed):
-  1. US Census ACS 2020-2024 5-year table-based summary file, table C16001
-     (language spoken at home x ability to speak English, ages 5+), every county,
-     with estimates (E) and margins of error (M).
-  2. FEMA National Risk Index v1.20 (December 2025), county table (OpenFEMA).
-  3. County names: us-atlas county shapes (data/counties-albers-10m.json).
-
-Method (see About page)
-  The FCC's 2028 template alerts cover English + 13 languages. C16001 has 12
-  language groups. We count people who speak English less than "very well" and
-  label each group:
-    covered    - every language in the group gets an FCC template
-    uncovered  - no language in the group gets an FCC template
-    mixed      - the group contains both covered and uncovered languages
-  "Documented gap" = the uncovered groups. "Possible gap" = the mixed groups,
-  kept separate because the census does not say how they split. Margins of error
-  for sums use the Census approximation sqrt(sum of squared MOEs).
-  We do NOT assign state or regional language detail to counties.
-
-Run:  pip install requests
-      python scripts/build_data.py
-"""
+# Builds the county data file for the map from the Census language table and the FEMA risk index
+# and needs no API key
+#
+# How the numbers are made
+# The Census splits languages into twelve groups
+# Each group is marked covered when every language in it gets an FCC alert
+# and uncovered when none do and mixed when some do
+# The documented gap counts people with limited English in the uncovered groups
+# The possible gap counts the mixed groups and is kept separate
+# Run it with python after installing the requests package
 
 import csv
 import io
@@ -40,7 +25,7 @@ NRI_ZIP = ("https://www.fema.gov/about/reports-and-data/openfema/nri/v120/"
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "..", "data")
 
-# C16001 "speak English less than very well" columns, by group.
+# Census columns for people who speak English less than very well by language group
 GROUPS = {
     "005": ("Spanish", "covered", ""),
     "008": ("French, Haitian, or Cajun", "covered", ""),
@@ -64,7 +49,7 @@ GROUPS = {
             "West African languages, Swahili and others"),
 }
 
-# FEMA hazard columns: the five shown on each county card, then all 18 for "top risks".
+# FEMA hazard columns with the five shown on each card and all eighteen for top risks
 SHOWN = {"WFIR": "Wildfire", "HRCN": "Hurricane", "TRND": "Tornado",
          "CFLD": "Coastal flooding", "IFLD": "Inland (river) flooding"}
 ALL_HAZARDS = {
@@ -77,8 +62,8 @@ ALL_HAZARDS = {
 }
 
 
+# Turns a Census or FEMA value into a number or nothing if it is missing
 def num(x):
-    """Census/FEMA value -> float, or None if missing/suppressed (negative codes)."""
     try:
         v = float(x)
     except (TypeError, ValueError):
@@ -86,15 +71,14 @@ def num(x):
     return v if v >= 0 else None
 
 
-# Margin of error for a sum of estimates (Census approximation): square root of the sum of squares.
+# Margin of error for a sum using the Census method which is the square root of the sum of squares
 def moe_sum(moes):
     return round(math.sqrt(sum((m or 0) ** 2 for m in moes)))
 
 
 # Downloading the source data
 
-# Downloads Census table C16001 (one row per geography; we keep counties, whose GEO_ID starts with
-# 0500000US) and FEMA's county table. Returns two dictionaries keyed by 5-digit county code.
+# Downloads the Census language table and the FEMA county table and keeps only counties
 def download():
     import requests
     print("Census: C16001 (2020-2024) for all geographies...")
@@ -120,8 +104,8 @@ def download():
 
 # Turning the source data into county records
 
+# Helpers that read one Census value or one FEMA value
 def county_record(fips, get_c, get_r, names):
-    """get_c(col) -> C16001 value (e.g. 'E032'); get_r(col) -> NRI value."""
     groups = []
     for code, (label, cls, note) in GROUPS.items():
         e, m = num(get_c("E" + code)), num(get_c("M" + code))
@@ -129,19 +113,19 @@ def county_record(fips, get_c, get_r, names):
                        "e": round(e) if e is not None else None,
                        "m": round(m) if m is not None else None})
 
-    # Adds up the groups of one class, with a combined margin of error.
+    # Adds up the groups of one kind with a combined margin of error
     def total(cls):
         g = [x for x in groups if x["class"] == cls and x["e"] is not None]
         return {"e": sum(x["e"] for x in g), "m": moe_sum(x["m"] for x in g),
-                # [group code, estimate, margin of error]; names live in "groups" at the top
+                # Group code with its estimate and margin of error
                 "groups": [[x["code"], x["e"], x["m"]] for x in groups if x["class"] == cls]}
 
-    # Documented gap = uncovered groups; possible gap = mixed groups; covered kept for context.
+    # Documented gap is the uncovered groups and possible gap is the mixed groups
     documented, possible, covered = total("uncovered"), total("mixed"), total("covered")
     rating = (get_r("RISK_RATNG") or "").strip()
     score = num(get_r("RISK_SCORE"))
-    # FEMA rates some areas (all of Puerto Rico in v1.20) "Insufficient Data".
-    # Missing is not zero: keep it as null so it is never shown or ranked as low risk.
+    # FEMA has no rating for some places like Puerto Rico so we keep it empty and never show it as
+    # low risk
     has_risk = score is not None and rating not in ("", "Insufficient Data")
     if has_risk:
         scores = {label: num(get_r(code + "_RISKS")) for code, label in ALL_HAZARDS.items()}
@@ -163,14 +147,13 @@ def county_record(fips, get_c, get_r, names):
         "risk_rating": rating if has_risk else "Insufficient Data",
         "hazards": hazards,
         "top_hazards": [[h, s] for h, s in top if s > 0],
-        # Outreach priority: documented gap weighted by relative FEMA risk.
-        # Null when FEMA has no rating: such counties are listed separately, not ranked.
+        # Outreach priority is the documented gap weighted by FEMA risk and it stays empty when
+        # FEMA has no rating
         "priority": round(documented["e"] * score / 100) if has_risk else None,
     }
 
 
-# Readable county names ("Maui County, Hawaii") from the map file, with fixes for places the
-# map file names differently or leaves out.
+# Readable county names from the map file with fixes for places it names differently
 def county_names():
     topo = json.load(open(os.path.join(DATA, "counties-albers-10m.json"), encoding="utf-8"))
     states = {g["id"]: g["properties"]["name"] for g in topo["objects"]["states"]["geometries"]}
@@ -182,22 +165,22 @@ def county_names():
         elif st in ("Alaska", "District of Columbia"):
             kind = ""
         elif st == "Connecticut":
-            kind = " Planning Region"   # Connecticut's 2022 planning regions replaced its counties
+            kind = " Planning Region"  # Connecticut planning regions replaced its counties
         elif (st == "Virginia" and int(fips[2:]) >= 500) or fips in ("24510", "29510"):
-            kind = " city"           # independent cities: VA, Baltimore, St. Louis
+            kind = " city"  # Independent cities in Virginia and Baltimore and Saint Louis
         elif fips == "32510":
-            kind = ""                # Carson City, Nevada
+            kind = ""  # Carson City in Nevada
         else:
             kind = " County"
         names[fips] = f'{g["properties"]["name"]}{kind}, {st}'
-    # Puerto Rico is not on the Albers USA map; its municipios come from the inset file.
+    # Puerto Rico comes from the inset file because the main map leaves it out
     pr = json.load(open(os.path.join(DATA, "pr-albers.json"), encoding="utf-8"))
     for g in pr["objects"]["counties"]["geometries"]:
         names[g["id"]] = f'{g["properties"]["name"]} Municipio, Puerto Rico'
     return names
 
 
-# Sorts counties by outreach priority (counties without FEMA data last) and saves data/counties.json.
+# Sorts counties by priority and saves the county data file
 def write(counties):
     counties.sort(key=lambda c: (c["priority"] is None, -(c["priority"] or 0), -c["documented"]["e"]))
     out = {
@@ -213,7 +196,7 @@ def write(counties):
         json.dump(out, f, separators=(",", ":"))
     with open(os.path.join(DATA, "county-names.json"), "w", encoding="utf-8") as f:
         json.dump({c["fips"]: c["name"] for c in counties}, f, sort_keys=True, separators=(",", ":"))
-    # The tools directory can show the national estimates without downloading the whole map.
+    # Saves the national totals in a small file so they load without the whole map
     counts = {
         "documented": sum(c["documented"]["e"] for c in counties),
         "highRisk": sum(c["documented"]["e"] for c in counties if c["risk_rating"] in ("Relatively High", "Very High")),
@@ -226,8 +209,8 @@ def write(counties):
         print(f"  {c['name']}: {d['e']:,} ±{d['m']:,} documented, risk {c['risk_score']}")
 
 
+# Builds from a saved combined spreadsheet file instead of downloading
 def from_combined_csv(path):
-    """Build from a combined CSV (fips, C16001 E/M columns, FEMA fields)."""
     names = county_names()
     keys = ["CFLD", "HRCN", "IFLD", "TRND", "WFIR"]
     counties = []
@@ -244,7 +227,7 @@ def from_combined_csv(path):
     write(counties)
 
 
-# Entry point: rebuild from a saved CSV if one is given, otherwise download fresh data.
+# Starts here and rebuilds from a saved file if one is given or downloads fresh data
 def main():
     if len(sys.argv) > 1:
         from_combined_csv(sys.argv[1])

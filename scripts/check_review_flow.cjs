@@ -1,6 +1,4 @@
-// Start the app with the README's static server, then run with Playwright installed:
-// ALERTGAP_URL=http://127.0.0.1:8000 node scripts/check_review_flow.cjs
-// Optionally set BROWSER_CHANNEL=chrome for an installed Chrome browser.
+// Main browser test run against a local copy of the site with Playwright
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 
@@ -9,7 +7,7 @@ const county = 'Maui County, Hawaii';
 const city = 'Wailuku';
 const type = 'Fire Warning';
 
-// Opens "Pick a warning", chooses one, and checks the panel closes.
+// Opens pick a warning and chooses one and checks the panel closes
 async function pickWarning(page, warning) {
   const toggle = page.locator('#warning-toggle');
   await toggle.click();
@@ -19,7 +17,7 @@ async function pickWarning(page, warning) {
   assert.equal(await page.locator('#example-title').evaluate(el => el === document.activeElement), true);
 }
 
-// Fills in the county, city and language on the check page, shows the warnings and picks one.
+// Fills in the county and city and language on the check page and picks a warning
 async function choose(page, language) {
   assert.equal(await page.locator('#county').isVisible(), true);
   await page.locator('#county').fill(county);
@@ -30,7 +28,7 @@ async function choose(page, language) {
   await pickWarning(page, type);
 }
 
-// Checks the page doesn't scroll sideways on a phone.
+// Checks the page does not scroll sideways on a phone
 async function verifyPhoneLayout(page) {
   const overflow = await page.evaluate(() =>
     document.documentElement.scrollWidth - document.documentElement.clientWidth
@@ -38,13 +36,13 @@ async function verifyPhoneLayout(page) {
   assert.ok(overflow <= 1, 'The review page overflows the phone horizontally');
 }
 
-// Opens a folded section if it's closed.
+// Opens a folded section if it is closed
 async function openDetails(page, id) {
   const disclosure = page.locator(id);
   if (!await disclosure.evaluate(element => element.open)) await disclosure.locator('summary').click();
 }
 
-// Checks the main menu links are visible and fit on the screen.
+// Checks the main menu links are visible and fit on the screen
 async function assertNavigation(page) {
   for (const path of ['index.html', 'map.html', 'welcome.html', 'about.html']) {
     const link = page.locator('header nav a[href="' + path + '"]');
@@ -56,7 +54,7 @@ async function assertNavigation(page) {
   assert.equal(await page.locator('header nav a[href^="check.html"]').count(), 0);
 }
 
-// Checks each page's menu and heading switch to Ilocano and back when the site language changes.
+// Checks each page menu and heading switch to Ilocano and back
 async function checkLocalizedPages(page) {
   for (const path of ['index.html', 'map.html', 'welcome.html', 'translate.html', 'about.html', 'check.html']) {
     if (path === 'translate.html') await page.locator('main a[href="translate.html"]').click();
@@ -75,7 +73,7 @@ async function checkLocalizedPages(page) {
     assert.equal(await heading.innerText(), localizedHeading);
     if (path === 'map.html') {
       await page.locator('#map-picture').waitFor();
-      // The top-25 table is folded under its heading on the simpler home page; its rows still load.
+      // The top twenty five table is folded but its rows still load
       await openDetails(page, '#rankings');
       await page.locator('#top-table tbody tr').first().waitFor();
       await page.locator('#search').fill(county);
@@ -87,7 +85,7 @@ async function checkLocalizedPages(page) {
   }
 }
 
-// Checks the FCC, FEMA and Census source links are in the page's Sources footer.
+// Checks the FCC and FEMA and Census source links are on the page
 async function verifySources(page) {
   const sources = page.locator('footer#sources');
   await sources.waitFor();
@@ -99,7 +97,7 @@ async function verifySources(page) {
   }
 }
 
-// Selects a word in the translation, as a reviewer would to point at a phrase.
+// Selects a word in the translation like a reviewer pointing at a phrase
 async function selectPhrase(page) {
   return page.locator('#translated-text').evaluate(element => {
     const text = element.firstChild;
@@ -115,7 +113,7 @@ async function selectPhrase(page) {
   });
 }
 
-// Checks the Canada pilot: country search, provinces, cities and the English/French examples.
+// Checks the Canada pilot with country search and provinces and cities and both languages
 async function checkCanada(page) {
   await page.goto(new URL('check.html', site).href);
   await page.locator('#site-language').selectOption('English');
@@ -206,7 +204,7 @@ async function checkCanada(page) {
   }
 }
 
-// Checks a county with no city chosen still shows its warnings.
+// Checks a county with no city chosen still shows its warnings
 async function checkCountyWithoutCity(page) {
   await page.goto(new URL('check.html?country=US&region=06&county=06085&lang=English&template=Fire%20Warning', site).href);
   await page.locator('#workspace').waitFor();
@@ -230,7 +228,7 @@ async function checkCountyWithoutCity(page) {
   assert.doesNotMatch(await page.locator('#translated-text').innerText(), /Sunnyvale/);
 }
 
-// Checks the check page stays usable while the county data loads slowly.
+// Checks the check page still works while county data loads slowly
 async function checkSlowCountyLoad(browser) {
   const page = await browser.newPage({viewport: {width: 390, height: 844}});
   let resume;
@@ -251,9 +249,9 @@ async function checkSlowCountyLoad(browser) {
   }
 }
 
-// The main walkthrough: the main page, checker, reviews, languages and the library.
+// The main walkthrough through the main page and checker and reviews and languages and library
 async function exercise(page) {
-  // Follow the resident path from All tools to live alerts, then open the checker from a county.
+  // Follows the resident path to live alerts and then opens the checker from a county
   await page.goto(new URL('welcome.html', site).href);
   await page.getByRole('main').getByRole('link', {name:'View local alerts', exact:true}).click();
   await page.waitForURL(url => url.pathname.endsWith('/index.html'));
@@ -274,7 +272,7 @@ async function exercise(page) {
   assert.doesNotMatch(original + translation, /Maui County/);
   assert.notEqual(original, translation);
   assert.doesNotMatch(original + translation, /\[(LOCATION|SENDING AGENCY|TIME|URL)\]/);
-  // Ilocano alerts no longer switch the site itself into Ilocano.
+  // Ilocano alerts no longer switch the whole site into Ilocano
   assert.equal(await page.locator('html').getAttribute('lang'), 'en');
   assert.equal(await page.locator('#reviewer, #scope, #change-settings').count(), 0);
   assert.equal(await page.locator('#county').isVisible(), true);
@@ -341,7 +339,7 @@ async function exercise(page) {
   assert.equal(await page.locator('#city').inputValue(), city);
   assert.equal(await page.locator('#language').inputValue(), 'Ilocano');
   assert.equal(await localFire.getAttribute('aria-pressed'), 'true');
-  // The site language is chosen only with the header menu; the alert language no longer changes it.
+  // The site language is only chosen with the header menu
   await page.locator('#site-language').selectOption('Ilocano');
   await checkLocalizedPages(page);
   const sidebar = page.locator('#area-sidebar');
@@ -364,7 +362,7 @@ async function exercise(page) {
   await checkLibraryRules(competing);
   await competing.close();
   await choose(page, 'Español');
-  // Spanish alerts; the site keeps the language picked in its own menu.
+  // Spanish alerts and the site keeps its own language
   assert.equal(await page.locator('#site-language').inputValue(), 'Ilocano');
   assert.match(await page.locator('#translated-text').innerText(), /ADVERTENCIA DE INCENDIO/);
   assert.match(await page.locator('#translated-text').innerText(), /Wailuku/);
@@ -390,7 +388,7 @@ async function exercise(page) {
     }
   }
   await choose(page, 'Arabic');
-  // Arabic alerts are laid out right to left; the site keeps its own language and direction.
+  // Arabic alerts read right to left and the site keeps its own language and direction
   assert.equal(await page.locator('#translated-text').evaluate(el => getComputedStyle(el).direction), 'rtl');
   assert.equal(await page.locator('#translated-text').getAttribute('lang'), 'ar');
   await verifyPhoneLayout(page);
@@ -398,7 +396,7 @@ async function exercise(page) {
   const missingLanguage = 'QA missing language';
   await page.locator('#site-language').selectOption('English');
   await choose(page, missingLanguage);
-  // An alert language with no interface translation leaves the site in its own language.
+  // An alert language with no interface translation leaves the site alone
   assert.equal(await page.locator('html').getAttribute('lang'), 'en');
   assert.match(await page.locator('#translation-status').innerText(), /no translation|unavailable|missing/i);
   assert.equal(await page.locator('#match').isVisible(), true);
@@ -412,7 +410,7 @@ async function exercise(page) {
   await checkLibraryRules(page);
   await checkCanada(page);
   await page.goto(new URL('map.html', site).href);
-  // The live table is folded under its heading on the simpler home page: open it first.
+  // The live table is folded so open it first
   await page.locator('#live summary').click();
   await page.locator('#live-table tbody tr').first().waitFor();
   const live = await page.locator('#live-table tbody').innerText();
@@ -428,12 +426,13 @@ async function exercise(page) {
   }
 }
 
-// Checks the library's review rules: self-approval blocked, two approvals, revisions reset reviews.
+// Checks the library rules where self approval is blocked and two approvals are needed and edits
+// reset reviews
 async function checkLibraryRules(page) {
   await page.waitForFunction(expected => document.querySelector('#alert-type').value === expected, type);
   const english = await page.locator('#english').inputValue();
   const slots = english.match(/\[[^\]]+\]/g).join(' ');
-  // This wording only exists in the isolated browser's test storage.
+  // This wording only exists in the test browser storage
   await page.locator('#submitter').fill('Test writer');
   await page.locator('#translation').fill('Regression test wording with missing fields.');
   await page.locator('#add-form button[type=submit]').click();
@@ -443,7 +442,7 @@ async function checkLibraryRules(page) {
   await page.locator('#add-form button[type=submit]').click();
   const entry = page.locator('.entry').filter({ hasText: 'Regression test wording.' });
   await entry.waitFor();
-  // Approves, flags or revises one library entry as the given reviewer.
+  // Approves or flags or revises one library entry as the given reviewer
   async function libraryAction(name, kind, revised) {
     const button = entry.locator('button[data-kind="' + kind + '"]');
     if (!await button.isVisible()) await entry.locator('details summary').first().click();
@@ -471,7 +470,7 @@ async function checkLibraryRules(page) {
   await entry.locator('.approved').waitFor();
 }
 
-// Starts a phone-sized browser and runs every check above.
+// Starts a phone sized browser and runs every check
 async function main() {
   const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || undefined });
   try {
@@ -482,7 +481,7 @@ async function main() {
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
     page.setDefaultTimeout(8000);
-    // Deterministic live feed, including a real-shaped alert different from our demo.
+    // A fixed fake live feed so the test gives the same result every time
     await context.route('https://api.weather.gov/**', route => route.fulfill({
       json: { features: [{ properties: {
         status: 'Actual', messageType: 'Alert', geocode: { SAME: ['015009'] },

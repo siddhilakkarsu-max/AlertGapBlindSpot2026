@@ -1,5 +1,5 @@
-// Interface text for the translation library page in Ilocano, Spanish and Arabic.
-// Each entry is: English text -> [Ilocano, Spanish, Arabic]. AI-assisted; needs review by fluent speakers.
+// Translation library page text in Ilocano and Spanish and Arabic and AI assisted and waiting for
+// review
 window.AlertGapLibraryCopy = {
   "Two other speakers must each review and approve the wording in the library.": ["Masapul a sukimaten ken aprobaran ti dua a sabali nga agsasao ti patarus iti biblioteka.","Otros dos hablantes deben revisar y aprobar la traducción en la biblioteca.","يجب أن يراجع متحدثان آخران النص في المكتبة ويوافق كل منهما عليه."],
   "Browse translations": ["Kitaen dagiti patarus","Ver las traducciones","تصفّح الترجمات"],

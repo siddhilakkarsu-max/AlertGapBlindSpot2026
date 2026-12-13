@@ -1,7 +1,5 @@
-// Interface copy for the simpler home page, menu and "How to use this page" boxes.
-// Rows are ordered Ilocano, Spanish, Arabic (like site-copy.js); French is separate below.
-// AI-assisted, like the rest of the interface translations: they need review by fluent speakers.
-// Text without an entry here falls back to English, and the page says so.
+// Main page and menu and help box text in Ilocano and Spanish and Arabic with French below and all
+// of it AI assisted and waiting for review by fluent speakers
 window.AlertGapHomeCopy = {
   "Home": ["Umuna a panid", "Inicio", "الرئيسية"],
   "See an alert": ["Kitaen ti ballaag", "Ver una alerta", "عرض تنبيه"],
@@ -68,7 +66,7 @@ if (window.AlertLocale) {
   AlertLocale.add({ fr: window.AlertGapHomeFrench });
 }
 
-// Main page text (added with the merged welcome page). Same order: Ilocano, Spanish, Arabic; French below.
+// Main page text in the same order with French below
 window.AlertGapMainPageCopy = {
  "AlertGap: emergency alerts in your language": [
   "AlertGap: dagiti ballaag ti emerhensia iti pagsasaom",

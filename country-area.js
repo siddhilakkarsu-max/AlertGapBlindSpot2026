@@ -1,11 +1,12 @@
-// Country selection uses the bundled World coverage list and works without a network lookup.
+// Country choice uses the bundled country list and needs no network
 window.AlertGapArea = (() => {
   const $ = id => document.getElementById(id);
+  // Simple form of a name for matching without accents or case
   const normalize = value => value.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const catalog = window.AlertGapCountryList;
   const codes = new Set(catalog.map(row => row[0]));
 
-  // Guesses the visitor's country from the browser's language settings, if it's in the list.
+  // Guesses the visitor country from the browser language settings
   function suggestedCountry() {
     for (const tag of navigator.languages || [navigator.language]) {
       try {
@@ -16,18 +17,18 @@ window.AlertGapArea = (() => {
     return "US";
   }
 
-  // The type-to-search country box with its dropdown list.
+  // The type to search country box and its list
   function countryPicker(initial, onEdit, onCommit) {
     const input = $("country"), toggle = $("country-toggle"), list = $("country-options");
     const message = $("country-message"), locale = window.AlertLocale;
     let code = initial, rows = [], matches = [], active = -1, editing = false;
 
-    // Country names in one language, or null if the browser can't provide them.
+    // Country names in one language or nothing if the browser cannot give them
     function names(language) {
       try { return new Intl.DisplayNames([language], {type: "region"}); }
       catch { return null; }
     }
-    // Builds the searchable country list: local name, English name and country codes.
+    // Builds the searchable country list from local names and English names and codes
     function loadLabels() {
       const local = names(locale.code()), english = names("en");
       rows = catalog.map(([id, iso3, original]) => {
@@ -38,7 +39,7 @@ window.AlertGapArea = (() => {
       }).sort((a,b) => a.label.localeCompare(b.label, locale.code()));
       if (!editing) input.value = rows.find(row => row.id === code).label;
     }
-    // Closes the country dropdown.
+    // Closes the country list
     function close() {
       list.hidden = true;
       input.setAttribute("aria-expanded", "false");
@@ -46,7 +47,7 @@ window.AlertGapArea = (() => {
       input.removeAttribute("aria-activedescendant");
       active = -1;
     }
-    // Shows the countries that match what was typed.
+    // Shows the countries that match what was typed
     function show(query) {
       const key = normalize(query);
       matches = rows.filter(row => row.keys.some(k => k.includes(key)));
@@ -67,7 +68,7 @@ window.AlertGapArea = (() => {
       toggle.setAttribute("aria-expanded", String(matches.length > 0));
       message.textContent = matches.length ? "" : locale.t("No matching countries.");
     }
-    // Chooses a country from the list.
+    // Picks a country from the list
     function select(row) {
       const previous = code;
       editing = false;
@@ -78,7 +79,7 @@ window.AlertGapArea = (() => {
       close();
       onCommit(code, previous);
     }
-    // When the box loses focus, accepts an exact match or asks the user to pick from the list.
+    // When the box loses focus it accepts an exact match or asks the user to pick one
     function finish() {
       close();
       if (!editing) return;
@@ -88,7 +89,7 @@ window.AlertGapArea = (() => {
       message.textContent = locale.t("Choose a country from the list.");
       input.setCustomValidity(message.textContent);
     }
-    // Moves the keyboard highlight in the country list.
+    // Moves the keyboard highlight in the country list
     function highlight(index) {
       if (!matches.length) return;
       list.children[active]?.setAttribute("aria-selected", "false");
@@ -147,17 +148,18 @@ window.AlertGapArea = (() => {
     return () => editing ? "" : code;
   }
 
-  // Connects the whole area form: country, state or province, county and city.
+  // Connects the whole place form with country and state and county and city
   function attach(initialCounties, saved = {}) {
     const locale = window.AlertLocale;
     const initial = codes.has(saved.country) ? saved.country : suggestedCountry();
     const form = $("lookup"), region = $("region"), county = $("county"), city = $("city");
     const regionText = $("region-text"), hint = $("city-hint");
-    // Tells the page the area changed (or is being edited).
+    // Tells the page the place changed
     function emit(type) {
       updateHint();
       form.dispatchEvent(new CustomEvent("alertgap:area-" + type, {bubbles: true}));
     }
+    // Canadian provinces and territories
     const canada = () => window.AlertGapCanada?.regions || [];
     let activeCountry = initial, regions = [], countySearch, countiesReady = false;
     let lastCounty = saved.county || "", previousRegion = "", canRestore = true;
@@ -166,42 +168,42 @@ window.AlertGapArea = (() => {
       label: c => countySearch?.label(c) || c.name,
       suggest: () => countySearch?.suggest()
     };
-    // Suggests city names for the chosen Canadian province.
+    // Suggests city names for the chosen Canadian province
     function updateCities() {
       const names = canada().find(r => r.code === region.value)?.cities || [];
       $("city-list").replaceChildren(...(activeCountry === "CA" ? names : []).map(name => new Option(name)));
     }
-    // The city typed, using the listed spelling for Canadian cities.
+    // The city typed using the listed spelling for Canadian cities
     function cityName() {
       const value = city.value.trim();
       if (activeCountry !== "CA") return value;
       return canada().find(r => r.code === region.value)?.cities.find(name => normalize(name) === normalize(value)) || value;
     }
-    // The chosen state or province, from the list or the free-text box.
+    // The chosen state or province
     function regionValue() {
       return region.hidden ? regionText.value.trim() : region.value;
     }
-    // Fills in the state when a county is picked first.
+    // Fills in the state when a county is picked first
     function fillCountyState(place) {
       if (place && !region.value) {
         region.value = place.fips.slice(0, 2);
         previousRegion = region.value;
       }
     }
-    // The most specific place chosen so far, used in the city hint.
+    // The most specific place chosen so far
     function broaderPlace() {
       const countyMatch = search.resolve();
       if (countyMatch) return countyMatch.name;
       if (regionValue()) return region.hidden ? regionValue() : region.selectedOptions[0].text;
       return $("country").value.trim();
     }
-    // Shows "Leave blank to use ..." under the city box when it helps.
+    // Shows a hint under the city box when it helps
     function updateHint() {
       const place = broaderPlace();
       hint.hidden = !place || Boolean(city.value.trim()) || $("us-fields").hidden;
       hint.textContent = hint.hidden ? "" : locale.t("Leave blank to use {place}.", {place});
     }
-    // Shows the right state or province list for the country, or a free-text box.
+    // Shows the right state or province list for the country or a plain text box
     function regionOptions(selected) {
       const isCanada = activeCountry === "CA";
       const hasOptions = isCanada || activeCountry === "US";
@@ -227,7 +229,7 @@ window.AlertGapArea = (() => {
       region.value = [...region.options].some(o => o.value === selected) ? selected : "";
       previousRegion = region.value;
     }
-    // Shows the fields for the chosen country, and its official weather agencies.
+    // Shows the fields for the chosen country and its weather agencies
     function showFields(code) {
       const active = codes.has(code);
       const authorityList = $("country-authorities");
@@ -277,7 +279,7 @@ window.AlertGapArea = (() => {
     city.value = saved.city || "";
     updateCities();
     updateHint();
-    // Adds the US counties to the county search once they've loaded.
+    // Adds the United States counties to the county search once they load
     function setCounties(counties) {
       if (countiesReady || !counties.length) return;
       countiesReady = true;

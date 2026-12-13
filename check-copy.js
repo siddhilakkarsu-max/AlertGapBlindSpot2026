@@ -1,5 +1,5 @@
-// Interface labels for the checker: Ilocano, Spanish, Arabic. Advisory text
-// comes separately from the FCC or the versioned translation library.
+// Checker labels in Ilocano and Spanish and Arabic while alert text comes from the FCC or the
+// library
 window.AlertGapCheckCopy = {
   "Flood warning": ["Ballaag maipapan iti layus", "Aviso de inundación", "تحذير من فيضان"],
   "Heat warning": ["Ballaag maipapan iti nakaro a pudot", "Aviso de calor", "تحذير من الحر"],

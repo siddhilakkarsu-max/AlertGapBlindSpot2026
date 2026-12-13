@@ -1,5 +1,5 @@
-// Only cache public files needed to reopen the homepage and read the saved
-// county result. Feed responses, reviews and personal data stay out of here.
+// Only caches public files needed to reopen the main page and never alerts or reviews or personal
+// data
 const scope = self.registration.scope;
 const cacheName = "alertgap-home-v4:" + scope;
 const home = new URL("index.html", scope).href;

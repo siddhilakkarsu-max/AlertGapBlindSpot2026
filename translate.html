@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- Translation library page to add translations and review other people -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -39,7 +40,7 @@
       <a href="#browse" data-i18n>Browse translations</a>
     </section>
 
-    <!-- Short help for first-time users; collapsible. -->
+    <!-- Short help for first time users that can be folded -->
     <details class="howto">
       <summary data-i18n>How to use this page</summary>
       <ol>
@@ -53,7 +54,7 @@
     <div id="context"></div>
 
     <div class="layout">
-      <!-- Left: add a translation. The fill-in check shows in #placeholder-hint as you type. -->
+      <!-- Left side to add a translation with a live fill in check -->
       <section class="card" id="add-card">
         <h2 data-i18n>Add a translation</h2>
         <form id="add-form">
@@ -91,7 +92,8 @@
         </form>
       </section>
 
-      <!-- Right: language filter, 18-alert checklist, export/import, and every record with its review box. -->
+      <!-- Right side with the language filter and checklist and every record with its review
+           box -->
       <section class="card grow">
         <h2 id="browse" tabindex="-1" data-i18n>Library</h2>
         <label for="filter" data-i18n>Show language</label>
@@ -126,7 +128,7 @@
   </main>
 
   <script src="prefs.js"></script>
-  <!-- records.js must load first: library.js uses its functions. -->
+  <!-- The records file must load first because the library uses it -->
   <script src="records.js"></script>
   <script src="review-store.js"></script>
   <script src="canada-pilot.js"></script>

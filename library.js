@@ -1,16 +1,15 @@
+// Translation library page that lists translations and handles adding and reviewing them
 (() => {
-// Community translation library with peer review.
-// Record rules (approval, fill-in check, storage format) live in records.js.
-// Export / Import moves records between browsers.
+// Community translation library with peer review while the record rules live in the records file
 
 const store = window.AlertGapReviews;
 const tr = window.AlertLocale.t;
-// A translation's status (approved, in review or needs fixing), from the review store.
+// A translation status of approved or in review or needs fixing
 function recordStatus(item) {
   return store.status(item);
 }
 
-// Suggested languages: ones the FCC's 2028 alerts don't cover.
+// Suggested languages are ones the twenty twenty eight FCC alerts do not cover
 const SUGGESTED_LANGUAGES = [
   "Ilocano", "Samoan", "Hawaiian", "Chamorro", "Marshallese", "Japanese", "Hmong",
   "Khmer", "Lao", "Thai", "Persian (Farsi)", "Dari", "Armenian", "Punjabi", "Urdu",
@@ -19,9 +18,9 @@ const SUGGESTED_LANGUAGES = [
   "Mixteco", "Burmese", "Karen",
 ];
 
-let templates = [];          // the 18 official FCC templates, from data/fcc_templates.json
+let templates = [];  // The eighteen official FCC alert messages
 
-// Arriving from a county on the map: ?county=15009&name=Maui%20County,%20Hawaii&lang=Ilocano
+// Opened from a county on the map with the county and language in the link
 const params = new URLSearchParams(location.search);
 let savedArea = {};
 try { savedArea = JSON.parse(localStorage.getItem("alertgap-check-preferences")) || {}; } catch { /* New session. */ }
@@ -37,42 +36,43 @@ const fromCounty = country === "US" && /^\d{5}$/.test(params.get("county") || ""
 let startLang = (params.get("lang") || savedArea.language || fromCounty?.lang || "").trim();
 if (startLang.toLowerCase() === "english") startLang = "";
 let shared = [];
+// Shared records and this browser records together
 const allItems = () => shared.concat(items);
 let items = [];
-// Reloads this browser's translations for the current country.
+// Reloads this browser translations for the current country
 function reload() {
   try { items = store.list().filter(item => (item.country || "US") === country).map(item => ({...item, shared:false})); }
   catch { message(document.getElementById("io-msg"), "This browser could not load your saved translations."); }
 }
 reload();
 
+// The current time as text
 const now = () => new Date().toISOString();
 const $ = id => document.getElementById(id);
 
-// Makes text typed by people safe to put into the page.
+// Makes text typed by people safe to put into the page
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, ch => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   }[ch]));
 }
 
-// Mark rendered labels, so switching languages updates the existing nodes.
-// Form controls, selections, open editors, and the user's wording stay intact.
+// Marks labels so switching languages updates them without touching forms or the user wording
 function message(el, key, vars = {}) {
   el.dataset.i18n = key;
   el.dataset.i18nVars = JSON.stringify(vars);
   el.textContent = tr(key, vars);
 }
 
-// A label the language module can translate, with values like a version number filled in.
+// A label the language module can translate with values filled in
 function labelHtml(key, vars = {}) {
   return `<span data-i18n="${escapeHtml(key)}" data-i18n-vars="${escapeHtml(JSON.stringify(vars))}">${escapeHtml(tr(key, vars))}</span>`;
 }
 
-// Turns an alert name like "Fire Warning" into "Fire warning" for display.
+// Turns an alert name into sentence case for display
 function typeKey(type) { return type.charAt(0) + type.slice(1).toLowerCase(); }
 
-// Turns a history entry like "approved version 2" into a translated label.
+// Turns a history entry into a translated label
 function historyText(action) {
   if (action === "submitted") return labelHtml("Submitted");
   const matched = /^(approved|revised|checked|checked a phrase in|reported a problem with) version (\d+)$/.exec(action);
@@ -82,15 +82,15 @@ function historyText(action) {
   return labelHtml(key, {v:matched[2]});
 }
 
-// The add-a-translation form
+// The add a translation form
 
 const typeSelect = $("alert-type");
 const englishBox = $("english");
 
-// Suggestions that appear as you type in the language box.
+// Suggestions that appear while typing in the language box
 SUGGESTED_LANGUAGES.forEach(l => $("language-list").appendChild(new Option(l)));
 
-// Shows the official English for the alert type picked in the form.
+// Shows the official English for the alert picked in the form
 function showTemplate() {
   const t = templates.find(t => t.type === typeSelect.value);
   englishBox.value = t ? t.english : "";
@@ -98,7 +98,7 @@ function showTemplate() {
 }
 typeSelect.addEventListener("change", () => { showTemplate(); showPlaceholderHint(); });
 
-// Live checklist of fill-in parts under the translation box.
+// Live checklist of fill in parts under the translation box
 function showPlaceholderHint() {
   const expected = countPlaceholders(englishBox.value);
   const want = Object.keys(expected);
@@ -120,6 +120,7 @@ if (demoCatalog) {
   message($("library-source"), canadian ? "Canadian warning examples" : "IFRC preparedness guidance");
   $("us-library-sources").parentElement.hidden = true;
 }
+// Loads the eighteen FCC messages and shows a retry button if that fails
 async function loadTemplates() {
   $("template-error").hidden = true;
   $("retry-templates").hidden = true;
@@ -136,7 +137,7 @@ async function loadTemplates() {
       message(opt, typeKey(t.type));
       typeSelect.add(opt);
     });
-    // Arriving from a live alert: pre-select its FCC template.
+    // Opened from a live alert so it picks the matching FCC message
     if (templates.some(t => t.type === params.get("template"))) typeSelect.value = params.get("template");
     showTemplate();
     showPlaceholderHint();
@@ -144,7 +145,7 @@ async function loadTemplates() {
     $("submit-local").disabled = false;
     $("submit-github").disabled = false;
     render();
-    // Then add the shared library and draw again.
+    // Then adds the shared library and draws again
     if (!demoCatalog) loadShared(() => message($("shared-note"), "Could not load shared translations."))
       .then(r => { shared = r.filter(item => (item.country || "US") === country); if (shared.length) render(); });
   } catch {
@@ -155,7 +156,7 @@ async function loadTemplates() {
 $("retry-templates").addEventListener("click", loadTemplates);
 loadTemplates();
 
-// "Submit for review": checks the fill-in parts, then saves a new record as version 1 with no reviews.
+// Submit for review checks the fill in parts and saves a new record as version one with no reviews
 $("add-form").addEventListener("submit", e => {
   e.preventDefault();
   const submitter = $("submitter").value.trim();
@@ -186,8 +187,7 @@ $("add-form").addEventListener("submit", e => {
   } catch (error) { message(result, error.message); }
 });
 
-// "Submit to the shared library": opens GitHub's translation form filled in from this form,
-// after the same fill-in check. Reviews then happen on GitHub with signed-in accounts.
+// Submit to the shared library opens a filled in GitHub form and reviews then happen on GitHub
 $("submit-github").addEventListener("click", () => {
   const problems = placeholderProblems(englishBox.value, $("translation").value);
   if (!$("language").value.trim() || !$("translation").value.trim() || problems.length) {
@@ -203,7 +203,7 @@ $("submit-github").addEventListener("click", () => {
 
 // Reviewing a translation
 
-// Reads the reviewer's name from a record's review box; asks for it if it's empty.
+// Reads the reviewer name from the review box and asks for it if it is empty
 function reviewerName(item) {
   const name = $("rv-name-" + item.id).value.trim();
   const msg = $("rv-msg-" + item.id);
@@ -211,8 +211,7 @@ function reviewerName(item) {
   return name;
 }
 
-// Handles the three review buttons on a record: "approve", "flag" and "revise" (save a new version).
-// Every action is added to the record's history.
+// Handles the approve and flag and revise buttons and adds every action to the record history
 function review(item, kind) {
   const msg = $("rv-msg-" + item.id);
   const name = reviewerName(item);
@@ -230,7 +229,7 @@ function review(item, kind) {
   } catch (error) { message(msg, error.message); }
 }
 
-// One click handler for every review button in the list; finds which record and which button.
+// One click handler for every review button that finds which record and which button
 $("library").addEventListener("click", e => {
   const btn = e.target.closest("button[data-kind]");
   if (!btn) return;
@@ -240,7 +239,7 @@ $("library").addEventListener("click", e => {
 
 // Moving translations between browsers
 
-// "Export records": downloads every record in this browser as a JSON file.
+// Export downloads every record in this browser as a file
 $("export").addEventListener("click", () => {
   let records;
   try { records = store.list(); }
@@ -254,8 +253,8 @@ $("export").addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
 
-// "Import records": reads an exported file. New records are added; for records that already exist,
-// the copy with the longer history wins.
+// Import reads an exported file and adds new records and keeps the longer history for ones that
+// already exist
 $("import").addEventListener("change", async e => {
   const file = e.target.files[0];
   if (!file) return;
@@ -273,10 +272,11 @@ $("import").addEventListener("change", async e => {
 
 // Drawing the page
 
-// Changing the language filter by hand stops the map's language from taking over.
+// Changing the language filter by hand stops the map language from taking over
 $("filter").addEventListener("change", () => { $("filter").dataset.touched = "1"; render(); });
 
-// The 18 FCC templates for one language: what's approved, in review, flagged or not started.
+// The eighteen FCC messages for one language and which are approved or in review or flagged or not
+// started
 function checklist(lang) {
   if (!templates.length) return "";
   const mine = allItems().filter(i => i.language.toLowerCase() === lang.toLowerCase());
@@ -297,11 +297,11 @@ function checklist(lang) {
     ${done === templates.length ? "<p>" + labelHtml("All alerts are approved for this language.") + "</p>" : ""}`;
 }
 
-// Redraws the language filter, the 18-alert checklist and the list of records.
+// Redraws the language filter and the checklist and the list of records
 function render() {
   const filter = $("filter");
   let chosen = filter.value;
-  // A language picked on the map (or typed in the form) leads, until the filter is changed.
+  // A language picked on the map leads until the filter is changed
   if (startLang && !filter.dataset.touched) chosen = startLang;
   const langs = [...new Set(allItems().map(i => i.language).concat(chosen ? [chosen] : []))].sort();
   filter.innerHTML = '<option value="" data-i18n="All languages">' + escapeHtml(tr("All languages")) + '</option>' +
@@ -373,7 +373,7 @@ function render() {
   }).join("");
 }
 
-// When opened from the map, shows "Translating for <county> into <language>" and fills in the language.
+// When opened from the map it shows which county and language are being translated
 async function showContext() {
   if (startLang) $("language").value = startLang;
   if (demoCatalog && (params.get("name") || city)) {
@@ -389,7 +389,7 @@ async function showContext() {
     </div>`;
 }
 
-// Typing a language also shows its checklist.
+// Typing a language also shows its checklist
 $("language").addEventListener("change", () => {
   startLang = $("language").value.trim();
   if (!startLang) $("filter").value = "";
@@ -397,7 +397,7 @@ $("language").addEventListener("change", () => {
   render();
 });
 
-// "Translate" buttons in the checklist pick that template in the form.
+// Translate buttons in the checklist pick that message in the form
 $("progress").addEventListener("click", e => {
   const b = e.target.closest("button[data-type]");
   if (!b) return;
@@ -419,7 +419,7 @@ $("progress").addEventListener("click", e => {
 
 window.addEventListener("storage", event => {
   if (event.key === "alertgap-translations" || event.key === null) {
-    // Leave any in-progress edits intact; store mutations always re-read the current version.
+    // Leaves edits in progress alone
     if (document.activeElement?.closest("#library input, #library textarea")) return;
     reload();
     render();

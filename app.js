@@ -1,27 +1,30 @@
-// AlertGap map: loads data/counties.json (made by scripts/build_data.py)
-// and US county shapes, then shades each county by its priority score.
+// Main page map that loads the county numbers and county shapes and colors each county by priority
 
 const COUNTY_SHAPES = "data/counties-albers-10m.json";   // 2023 Census shapes, 50 states + DC
-const PR_SHAPES = "data/pr-albers.json";                 // Puerto Rico inset (scripts/make_pr_inset.mjs)
-const NO_RISK_FILL = "#c9ced6";   // FEMA has no rating: shown apart from "no gap"
+const PR_SHAPES = "data/pr-albers.json";  // Puerto Rico inset shapes
+const NO_RISK_FILL = "#c9ced6";  // Counties FEMA did not rate are shown apart from counties with no gap
 
 const statusEl = document.getElementById("status");
 const detailsEl = document.getElementById("details");
 const searchEl = document.getElementById("search");
 
 const t = AlertLocale.t;
+// Formats a number for the site language
 const fmt = value => value.toLocaleString(AlertLocale.code());
+// Translates a label and makes it safe for the page
 const ui = (key, args) => escapeText(t(key, args));
 
-// The map can finish loading after the browser scrolls to a linked section.
-// Keep that section in view until the visitor starts navigating on their own.
+// The map can finish loading after the page jumps to a linked section so keep that section in view
+// until the visitor scrolls
 let initialSection = location.hash.slice(1);
 if (initialSection) {
+  // Stops keeping the linked section in view
   const stopFollowing = () => { initialSection = ""; };
   for (const event of ["pointerdown", "keydown", "wheel", "hashchange"]) {
     window.addEventListener(event, stopFollowing, {once:true, passive:true});
   }
 }
+// Scrolls to the section named in the link and opens it if it is folded
 function alignLinkedSection() {
   const target = initialSection && document.getElementById(initialSection);
   if (!target) return;
@@ -30,7 +33,7 @@ function alignLinkedSection() {
   requestAnimationFrame(() => { if (initialSection) target.scrollIntoView(); });
 }
 
-// Fetches a data file and reports missing files to the caller.
+// Fetches a data file and tells the caller if it is missing
 function getJSON(path) {
   return fetch(path).then(response => {
     if (!response.ok) throw Error("Unavailable: " + path);
@@ -52,13 +55,14 @@ getJSON("data/counties.json").then(draw).catch(() => {
   retry.hidden = false;
 });
 
-// Makes the county tools usable as soon as the numbers load, before drawing the map.
+// Turns on the county tools as soon as the numbers load before the map is drawn
 function draw(data) {
   GROUP_INFO = data.groups;
   const byFips = BY_FIPS;
   data.counties.forEach(c => byFips.set(c.fips, c));
   const msg = document.getElementById("find-msg");
   let message = "", messageArgs = {};
+  // Shows a status message under the search box
   function announce(key, args = {}) {
     message = key;
     messageArgs = args;
@@ -81,7 +85,7 @@ function draw(data) {
   const linked = new URLSearchParams(location.search).get("county");
   if (byFips.has(linked)) openCounty(byFips.get(linked));
   else if (linked) announce("No data for this county.");
-  // The highest priority score sets the dark end of the color scale.
+  // The highest priority score sets the darkest map color
   const maxPriority = Math.max(1,...data.counties.map(c => c.priority || 0));
   let color;
 
@@ -89,7 +93,7 @@ function draw(data) {
   const picture = document.getElementById("map-picture");
   const coverage = document.getElementById("map-coverage");
   const pictureError = document.getElementById("map-error");
-  // Shows the map for U.S. choices and leaves county search available for everyone.
+  // Shows the map for the United States and keeps county search open for everyone
   function updatePicture() {
     let country;
     try { country = JSON.parse(localStorage.getItem("alertgap-check-preferences"))?.country; } catch { /* Default map. */ }
@@ -131,16 +135,17 @@ function draw(data) {
   });
 }
 
-// Draws the counties and labels each shape with its name and estimated language gap.
+// Draws the counties and gives each shape its name and language gap
 function drawCountyShapes(us, pr, byFips, color) {
   const svg = d3.select("#map");
-  const path = d3.geoPath();   // shapes are already projected (Albers USA)
+  const path = d3.geoPath();  // The shapes are already projected so no projection is needed here
 
-  // Turn the compact map files into one shape per county, Puerto Rico's municipios included.
+  // Turns the compact map files into one shape per county including Puerto Rico
   const shapes = topojson.feature(us, us.objects.counties).features
     .concat(topojson.feature(pr, pr.objects.counties).features);
 
-  // County color: priority if FEMA rated it, a separate gray if FEMA has no rating, light gray if no gap.
+  // County color is priority when FEMA rated it and a separate gray when FEMA did not and light
+  // gray when there is no gap
   const fill = c => !c ? "#eeeeee" : c.priority == null ? NO_RISK_FILL : c.priority > 0 ? color(c.priority) : "#eeeeee";
 
   svg.append("g")
@@ -152,7 +157,7 @@ function drawCountyShapes(us, pr, byFips, color) {
     .attr("fill", d => fill(byFips.get(d.id)))
     .on("click", (event, d) => { const c = byFips.get(d.id); if (c) openCounty(c, true); })
     .append("title");
-  // Updates the hover labels when the visitor switches the site language.
+  // Updates the hover labels when the site language changes
   function renderTitles() {
     svg.selectAll(".county title").text(d => {
       const c = byFips.get(d.id);
@@ -162,13 +167,13 @@ function drawCountyShapes(us, pr, byFips, color) {
   renderTitles();
   window.addEventListener("alertgap:language", renderTitles);
 
-  // State borders on top, for orientation.
+  // State borders drawn on top to help people find their way
   svg.append("path")
     .datum(topojson.mesh(us, us.objects.states, (a, b) => a !== b))
     .attr("class", "states")
     .attr("d", path);
 
-  // Puerto Rico inset: outline, a frame and a label (not to scale with the rest of the map).
+  // Puerto Rico inset with an outline and a frame and a label and it is not to scale
   svg.append("path")
     .datum(topojson.merge(pr, pr.objects.counties.geometries))
     .attr("class", "states")
@@ -178,10 +183,12 @@ function drawCountyShapes(us, pr, byFips, color) {
 
 }
 
+// Makes text safe to put into the page
 function escapeText(s) {
   return String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 }
 
+// Puts the chosen county in the page link so it can be shared
 function setCountyInUrl(fips) {
   const url = new URL(location.href);
   if (fips) url.searchParams.set("county", fips);
@@ -189,6 +196,7 @@ function setCountyInUrl(fips) {
   history.replaceState(history.state, "", url);
 }
 
+// Shows the card for a county and fills in the search box
 function openCounty(c, focus = false) {
   countyPicker.clear();
   searchEl.value = countyPicker.label(c);
@@ -200,11 +208,13 @@ function openCounty(c, focus = false) {
   if (focus) document.getElementById("selected-county").focus();
 }
 
+// Low and high survey range from an estimate and its margin of error
 function estimateRange(e, m) {
   if (e == null || m == null) return ui("Survey range unavailable");
   return ui("Survey range: {low} to {high} people", {low:fmt(Math.max(0, e - m)), high:fmt(e + m)});
 }
 
+// List of language groups with their estimates
 function groupList(groups) {
   return `<ul>${groups.map(([code, e, m]) => {
     const group = GROUP_INFO[code];
@@ -214,7 +224,7 @@ function groupList(groups) {
   }).join("")}</ul>`;
 }
 
-// Keeps the live alert action first, then explains this county's estimates and risk.
+// Shows live alerts first and then this county numbers and risk
 function showCounty(c) {
   const openPanels = [...detailsEl.querySelectorAll("details[open]")].map(el => el.id);
   const sameCounty = detailsEl.querySelector("article")?.dataset.fips === c.fips;
@@ -264,12 +274,13 @@ function showCounty(c) {
   });
 }
 
-// The national feed is only needed while someone is looking at this planning table.
+// The national alert feed is only loaded while someone is looking at this table
 function setupLiveTable(byFips) {
   const panel = document.getElementById("live");
   const status = document.getElementById("live-status");
   const tbody = document.querySelector("#live-table tbody");
   let busy = false, timer, expiryTimer, checked = null, failed = false, snapshot = new Map();
+  // Draws the national live alert table
   function render() {
     clearTimeout(expiryTimer);
     const rows = [];
@@ -297,6 +308,7 @@ function setupLiveTable(byFips) {
       expiryTimer = setTimeout(render, Math.min(2147483647, Math.max(1, nextExpiry - Date.now())));
     }
   }
+  // Downloads fresh alerts while the table is open and redraws it
   async function refresh() {
     if (busy || !panel.open || document.hidden) return;
     busy = true;
@@ -316,6 +328,7 @@ function setupLiveTable(byFips) {
   if (panel.open) { refresh(); timer = setInterval(refresh, 60000); }
 }
 
+// A button that opens a county
 function countyButton(c) {
   return `<button type="button" class="link" data-fips="${c.fips}">${escapeText(c.name)}</button>`;
 }
@@ -325,12 +338,14 @@ document.querySelector("main").addEventListener("click", event => {
   if (button) openCounty(BY_FIPS.get(button.dataset.fips), true);
 });
 
+// Fills the top counties table
 function fillTable(counties) {
   document.querySelector("#top-table tbody").innerHTML = counties.map((c, i) =>
     `<tr><td>${fmt(i + 1)}</td><td>${countyButton(c)}</td><td>${fmt(c.documented.e)}</td><td>${fmt(c.possible.e)}</td><td>${c.risk_score == null ? ui("No FEMA data") : fmt(c.risk_score)}</td></tr>`
   ).join("");
 }
 
+// Draws the map color legend
 function drawLegend(color) {
   document.getElementById("legend").innerHTML = [
     [color(1), "Lower priority"], [color(color.domain()[1]), "Higher priority"],

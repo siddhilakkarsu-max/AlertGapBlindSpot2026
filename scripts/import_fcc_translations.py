@@ -1,8 +1,4 @@
-"""Rebuild the review catalog from the FCC's published DA 25-12 Word document.
-
-Download https://docs.fcc.gov/public/attachments/DA-25-12A1.docx and run
-python scripts/import_fcc_translations.py path/to/DA-25-12A1.docx
-"""
+# Rebuilds the official translation catalog from the FCC Word document
 
 import json
 import re
@@ -17,19 +13,20 @@ DATA = Path(__file__).resolve().parents[1] / "data"
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
 
-# The text of one table cell in the FCC's Word file.
+# The text of one table cell in the FCC Word file
 def row_text(cell):
     paragraphs = ["".join(node.text or "" for node in p.iter(W + "t"))
                   for p in cell.findall(W + "p")]
     return " ".join(" ".join(paragraphs).split())
 
 
-# Counts the bracketed parts in an alert text.
+# Counts the bracketed parts in an alert
 def slots(value):
     return Counter(re.findall(r"\[[^\]]+\]", value))
 
 
-# Reads the FCC's Word file and returns the official translation of each alert, skipping rows that don't match.
+# Reads the FCC Word file and returns the official translation of each alert and skips rows that
+# do not match
 def extract(path):
     templates = json.loads((DATA / "fcc_templates.json").read_text(encoding="utf-8"))
     english = {t["type"]: t["english"] for t in templates["templates"]}
@@ -56,7 +53,7 @@ def extract(path):
         for kind, text in rows:
             if slots(text) != slots(english[kind]):
                 continue
-            # These two Spanish warning rows describe an emergency in the published order.
+            # These two Spanish rows do not match the English severity so they are skipped
             if language == "Spanish" and kind in ("Tornado Warning", "Flash Flood Warning"):
                 continue
             translations[language][kind] = text

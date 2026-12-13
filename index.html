@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- Main page where a resident picks a county and sees live weather warnings for it -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -7,7 +8,7 @@
   <meta name="description" content="Choose a U.S. county to see current National Weather Service warnings and available translations.">
   <link rel="icon" href="data:,">
   <script>
-    // Old links into the map should still open the same part of the map.
+    // Old links into the map still open the same part of the map page
     if (["#gap-map","#map-section","#map","#panel","#details","#live","#top-table","#live-table","#rankings"].includes(location.hash)) {
       location.replace("map.html" + location.search + location.hash);
     } else if (["#tools", "#tools-heading", "#tools-for"].includes(location.hash)) {

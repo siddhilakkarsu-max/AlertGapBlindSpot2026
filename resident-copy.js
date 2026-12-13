@@ -1,4 +1,4 @@
-// Interface labels only. Alert messages retain their original agency wording.
+// Interface labels only and alert messages keep their agency wording
 (() => {
   const rows = {
     "Skip to live alerts":["Mapan kadagiti agdama a ballaag","Ir a las alertas actuales","انتقل إلى التنبيهات الحالية","Aller aux alertes en cours"],

@@ -1,14 +1,15 @@
-// Only complete snapshots replace the displayed feed. An update or cancellation
-// supersedes its referenced messages even if they appear later in the response.
+// Only a complete feed replaces what is shown and updates or cancellations replace the alerts they
+// point to
 window.AlertGapLive = (() => {
   const endpoint = "https://api.weather.gov/alerts/active?status=actual&region_type=land";
+  // A short form of an alert id
   const canonical = id => String(id || "").replace(/^https:\/\/api\.weather\.gov\/alerts\//, "");
-  // True if an alert is real (not a test), current, and hasn't expired or ended.
+  // True if an alert is real and current and not expired
   function active(alert, now = Date.now()) {
     return alert?.status === "Actual" && ["Alert","Update"].includes(alert.messageType) &&
       ![alert.ends, alert.expires].some(time => Date.parse(time) <= now);
   }
-  // The soonest time any of these alerts expires, so the page can refresh then.
+  // The soonest time any alert expires so the page can refresh then
   function nextExpiry(alerts) {
     let soonest = Infinity;
     for (const a of alerts) {
@@ -19,7 +20,7 @@ window.AlertGapLive = (() => {
     }
     return soonest;
   }
-  // Groups active alerts by county, dropping ones replaced by an update or cancellation.
+  // Groups active alerts by county and drops ones replaced by an update or cancellation
   function index(features) {
     const actual = features.map(f => f.properties).filter(a => a?.status === "Actual");
     const superseded = new Set();
@@ -40,7 +41,7 @@ window.AlertGapLive = (() => {
     }
     return byCounty;
   }
-  // Fetches a URL with a time limit, failing if the server doesn't answer in time.
+  // Fetches a link with a time limit
   async function read(url, accept, method, timeout) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(),timeout);
@@ -50,7 +51,7 @@ window.AlertGapLive = (() => {
       return await response[method]();
     } finally { clearTimeout(timer); }
   }
-  // Reads every page of warnings for the selected state, or nationwide for the planning table.
+  // Reads every page of warnings for the state or for the whole country
   async function snapshot(state) {
     const seen = new Set(), features = [];
     let url = state ? "https://api.weather.gov/alerts/active?status=actual&area=" + encodeURIComponent(state) : endpoint;

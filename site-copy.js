@@ -1,5 +1,5 @@
-// Interface copy only. Government messages and community submissions retain their original wording.
-// Entries are ordered Ilocano, Spanish, Arabic.
+// Interface text only in Ilocano and Spanish and Arabic order while government messages keep their
+// own wording
 window.AlertGapSiteCopy = {
   "My place": ["Ti lugarko","Mi lugar","مكاني"],
   "Forget my place": ["Ikkaten ti naidulin a lugar","Borrar mi lugar","حذف مكاني المحفوظ"],

@@ -1,4 +1,4 @@
-// Planner interface labels in Ilocano, Spanish, Arabic and French.
+// Planner labels in Ilocano and Spanish and Arabic and French
 (() => {
   const labels = {
     "Site language": ["Pagsasao ti website","Idioma del sitio","لغة الموقع","Langue du site"],
