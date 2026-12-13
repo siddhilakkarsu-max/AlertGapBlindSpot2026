@@ -50,14 +50,13 @@ window.AlertGapLive = (() => {
       return await response[method]();
     } finally { clearTimeout(timer); }
   }
-  // Reads every page of warnings for the selected state, or nationwide for the planning table.
-  async function snapshot(state) {
+  // Reads every page of active National Weather Service alerts and groups them by county.
+  async function snapshot() {
     const seen = new Set(), features = [];
-    let url = state ? "https://api.weather.gov/alerts/active?status=actual&area=" + encodeURIComponent(state) : endpoint;
+    let url = endpoint;
     while (url) {
       const page = new URL(url);
-      const activePage = page.pathname === "/alerts/active" || (page.pathname === "/alerts" && page.searchParams.get("active") === "true");
-      if (page.origin !== "https://api.weather.gov" || !activePage || seen.has(page.href)) throw Error("Invalid alert page");
+      if (page.origin !== "https://api.weather.gov" || page.pathname !== "/alerts/active" || seen.has(page.href)) throw Error("Invalid alert page");
       seen.add(page.href);
       const data = await read(page.href,"application/geo+json","json",20000);
       if (!Array.isArray(data.features)) throw Error("Invalid alert data");

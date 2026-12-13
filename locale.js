@@ -166,19 +166,9 @@ window.AlertLocale = (() => {
   }
   addRows(window.AlertGapSiteCopy);
   add({fr: window.AlertGapFrenchCopy});
-  add({fr:{
-    "Live alerts":"Alertes en cours", "All tools":"Tous les outils",
-    "Saved county":"Comté enregistré", "Alert language":"Langue des alertes",
-    "Skip to content":"Aller au contenu", "Site language":"Langue du site"
-  }});
   addRows(window.AlertGapCheckCopy);
   addRows(window.AlertGapLibraryCopy);
   addRows({
-    "Live alerts":["Dagiti agdama a ballaag","Alertas actuales","التنبيهات الحالية"],
-    "All tools":["Amin nga alikamen","Todas las herramientas","جميع الأدوات"],
-    "Saved county":["Naidulin a kondado","Condado guardado","المقاطعة المحفوظة"],
-    "Alert language":["Pagsasao dagiti ballaag","Idioma de las alertas","لغة التنبيهات"],
-    "Skip to content":["Mapan iti linaon","Saltar al contenido","انتقل إلى المحتوى"],
     "Live alerts for my area":["Dagiti agdama a ballaag iti lugarko","Alertas en mi zona","التنبيهات في منطقتي"],
     "Refresh alerts":["Pabaroen dagiti ballaag","Actualizar alertas","تحديث التنبيهات"],
     "Original alert":["Orihinal a ballaag","Alerta original","التنبيه الأصلي"],

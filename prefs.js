@@ -4,20 +4,6 @@
 
 const PREFS_KEY = "alertgap-my-place";
 
-// Older bookmarks and saved places can have a county code without its name.
-let countyNamesRequest;
-async function countyDisplayName(fips) {
-  if (!/^\d{5}$/.test(fips)) return "";
-  if (!countyNamesRequest) {
-    countyNamesRequest = fetch("data/county-names.json").then(response => {
-      if (!response.ok) throw new Error("County names unavailable");
-      return response.json();
-    }).catch(() => { countyNamesRequest = null; return {}; });
-  }
-  const names = await countyNamesRequest;
-  return names[fips] || "";
-}
-
 // Returns {fips, name, lang} or null if nothing is saved (or storage is blocked).
 function loadPrefs() {
   try {
@@ -64,20 +50,20 @@ function clearPrefs() {
 }
 
 // The small bar under the header on pages that have <div id="my-place">.
-async function showMyPlace() {
+function showMyPlace() {
   const box = document.getElementById("my-place");
   if (!box) return;
   const p = loadPrefs();
   if (!p) { box.innerHTML = ""; box.hidden = true; return; }
-  const countyName = p.name && p.name !== p.fips ? p.name : await countyDisplayName(p.fips);
-  if (loadPrefs()?.fips !== p.fips) return;
   const esc = s => String(s).replace(/[&<>"']/g, ch =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  const q = new URLSearchParams({ county: p.fips, ...(p.lang ? { lang: p.lang } : {}) });
   box.hidden = false;
   const label = key => esc(window.AlertLocale?.t(key) || key);
-  box.innerHTML = `<span>${label("Saved county")}${countyName ? ` · <strong dir="auto">${esc(countyName)}</strong>` : ""}</span>
-    ${p.lang ? `<span>${label("Alert language")} · <strong dir="auto">${esc(p.lang)}</strong></span>` : ""}
-    <a href="index.html?county=${encodeURIComponent(p.fips)}">${label("Live alerts")}</a>
+  box.innerHTML = `<span>${label("My place")} · <strong>${esc(p.name)}</strong>${p.lang ? ` · <strong>${esc(p.lang)}</strong>` : ""}</span>
+    <a href="practice.html?${q}">${label("Practice alert")}</a>
+    <a href="brief.html?county=${encodeURIComponent(p.fips)}">${label("Gap brief")}</a>
+    <a href="translate.html?${new URLSearchParams({ county: p.fips, name: p.name, ...(p.lang ? { lang: p.lang } : {}) })}">${label("Translation library")}</a>
     <button type="button" class="link" id="forget-place">${label("Forget my place")}</button>`;
   document.getElementById("forget-place").addEventListener("click", clearPrefs);
 }

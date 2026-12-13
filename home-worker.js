@@ -1,24 +1,20 @@
 // Only cache public files needed to reopen the homepage and read the saved
 // county result. Feed responses, reviews and personal data stay out of here.
 const scope = self.registration.scope;
-const cacheName = "alertgap-home-v4:" + scope;
+const cacheName = "alertgap-home-v3:" + scope;
 const home = new URL("index.html", scope).href;
 const assets = new Set([
-  "index.html", "style.css", "locale.css", "shell.css", "interior.css", "site-copy.js", "french-copy.js", "locale.js",
-  "welcome.html", "home.css", "welcome-copy.js", "welcome-tools.js",
-  "assets/welcome-coast.webp", "assets/welcome-coast-mobile.webp", "data/national-counts.json",
-  "prefs.js", "county-search.js", "data/county-names.json",
-  "live-feed.js", "resident-alerts.js", "resident-page.js", "resident-copy.js", "resident.css", "offline-shell.js"
+  "index.html", "style.css", "locale.css", "shell.css", "interior.css", "site-copy.js", "french-copy.js", "locale.js", "home-copy.js",
+  "home.css", "assets/welcome-coast.webp", "assets/welcome-coast-mobile.webp",
+  "prefs.js", "county-search.js",
+  "live-feed.js", "resident-alerts.js", "app.js", "offline-shell.js"
 ].map(path => new URL(path, scope).href));
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll([...assets])));
 });
 
-self.addEventListener("activate", event => event.waitUntil((async () => {
-  await Promise.all(["alertgap-home-v1:", "alertgap-home-v2:", "alertgap-home-v3:"].map(prefix => caches.delete(prefix + scope)));
-  await self.clients.claim();
-})()));
+self.addEventListener("activate", event => event.waitUntil(self.clients.claim()));
 
 self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;

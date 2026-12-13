@@ -39,7 +39,6 @@ Promise.all([
   const fips = params.get("county");
   if (fips) {
     const c = data.counties.find(x => x.fips === fips);
-    if (c) $("back-map").href = "map.html?" + new URLSearchParams({county:c.fips});
     $("brief").innerHTML = c ? countyBrief(c, data, local.counties[fips] || [])
                              : `<p>No county with code ${esc(fips)}. <a href="brief.html">See the national brief.</a></p>`;
     if (c) document.title = `AlertGap brief: ${c.name}`;
