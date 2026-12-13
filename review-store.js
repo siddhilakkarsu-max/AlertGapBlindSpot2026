@@ -9,11 +9,13 @@ window.AlertGapReviews = (() => {
   const identity = value => clean(value).normalize("NFKC").replace(/\s+/g, " ").toLowerCase();
 
   function read(key) {
-    const raw = localStorage.getItem(key);
-    if (raw === null) return [];
-    const data = JSON.parse(raw);
-    if (!Array.isArray(data)) throw Error("Saved review data could not be read.");
-    return data;
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw === null) return [];
+      const data = JSON.parse(raw);
+      if (Array.isArray(data)) return data;
+    } catch { /* Storage may be blocked or contain unreadable data. */ }
+    throw Error("Saved review data could not be read.");
   }
 
   function write(key, data) {
@@ -61,17 +63,12 @@ window.AlertGapReviews = (() => {
   function list() { return read(recordsKey).map(upgrade); }
 
   function status(item) {
-    if (item.flags.length) return "flagged";
-    const voters = new Set(item.approvals.map(r => identity(r.name)));
-    voters.delete(identity(item.submitter));
-    voters.delete(identity(item.editedBy));
-    return voters.size >= 2 ? "approved" : "pending";
+    return window.AlertGapRecordStatus(item);
   }
 
   function validateText(english, translation) {
     if (!clean(translation)) throw Error("Enter the translation.");
-    const slots = text => (text.match(/\[[^\[\]]+\]/g) || []).sort().join("|");
-    if (slots(english) !== slots(translation)) {
+    if (placeholderProblems(english, translation).length) {
       throw Error("Keep every bracketed field from the original, including repeated fields.");
     }
   }
@@ -164,7 +161,7 @@ window.AlertGapReviews = (() => {
 
   function reviewReference(input) {
     if (!clean(input.key) || !clean(input.english) || !clean(input.translation) || !clean(input.language) ||
-        !clean(input.type) || !["official","draft","example"].includes(input.source)) throw Error("Select an alert and language first.");
+        !clean(input.type) || !["official","draft","example","shared"].includes(input.source)) throw Error("Select an alert and language first.");
     const event = {...feedback(input, input.translation), key: input.key, english: input.english, translation: input.translation,
       type: input.type, language: input.language, source: input.source, templateVersion: input.templateVersion || templateVersion};
     const rows = read(referenceKey);

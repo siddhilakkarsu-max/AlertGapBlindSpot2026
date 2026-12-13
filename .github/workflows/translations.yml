@@ -21,7 +21,7 @@ permissions:
 jobs:
   build:
     # Skip comments on pull requests and issues that aren't translations.
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.issue.title, '[Translation]')
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.issue.title, '[Translation]') || startsWith(github.event.changes.title.from, '[Translation]')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

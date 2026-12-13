@@ -170,7 +170,8 @@ is a signed-in GitHub account.
 dialect, translation and source link. The library's "Submit to the shared library" button opens
 this form already filled in (githubSubmitUrl in records.js).
 
-Reviewers comment on the issue: /approve, /flag followed by what is wrong, or /revise with new
+Reviewers copy the current /approve CODE command from the shared library into an issue comment.
+They can also comment /flag followed by what is wrong, or /revise with new
 wording on the lines below it.
 
 .github/workflows/translations.yml runs on every new or changed translation issue or comment. It

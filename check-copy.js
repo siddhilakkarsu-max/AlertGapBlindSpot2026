@@ -84,6 +84,8 @@ window.AlertGapCheckCopy = {
   "Reported problem — needs review": ["Naipadamág a problema — masapul a sukimaten", "Problema señalado — pendiente de revisión", "أُبلغ عن مشكلة — تحتاج إلى مراجعة"],
   "Draft — needs review": ["Borrador — masapul a sukimaten", "Borrador — pendiente de revisión", "مسودة — تحتاج إلى مراجعة"],
   "AI draft": ["Borrador nga inaramid ti AI", "Borrador de IA", "مسودة أعدّها الذكاء الاصطناعي"],
+  "Could not load shared translations.": ["Saan a naala dagiti naibingay a patarus.", "No se pudieron cargar las traducciones compartidas.", "تعذّر تحميل الترجمات المشتركة."],
+  "Could not load the official translations. The English templates are available.": ["Saan a naala dagiti opisial a patarus. Adda dagiti pagwadan iti Ingles.", "No se pudieron cargar las traducciones oficiales. Las plantillas en inglés siguen disponibles.", "تعذّر تحميل الترجمات الرسمية. القوالب الإنجليزية متاحة."],
   "No translation yet.": ["Awan pay ti patarus.", "Todavía no hay traducción.", "لا توجد ترجمة بعد."],
   "Open translation library": ["Luktan ti biblioteka dagiti patarus", "Abrir la biblioteca de traducciones", "فتح مكتبة الترجمات"],
   "Saved on this device.": ["Naidulin iti daytoy a ramit.", "Guardado en este dispositivo.", "حُفظ على هذا الجهاز."],

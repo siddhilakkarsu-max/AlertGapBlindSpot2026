@@ -46,7 +46,33 @@ Promise.all([
     $("brief").innerHTML = nationalBrief(data, local.counties);
     wireComment();
   }
-}).catch(() => { $("brief").innerHTML = "<p>Could not load the data files.</p>"; });
+  const selected = fips && data.counties.find(c => c.fips === fips);
+  const residents = selected ? selected.documented.e : data.counties.reduce((sum,c) => sum+c.documented.e,0);
+  const margin = selected ? selected.documented.m : moeSum(data.counties.map(c => c.documented.m));
+  function translateSummary() {
+    const translated = AlertLocale.code() !== "en" && (!fips || selected);
+    $("brief-summary").hidden = !translated;
+    $("brief-language").hidden = !translated;
+    if (translated) {
+      const format = new Intl.NumberFormat(AlertLocale.code());
+      $("brief-summary").textContent = [selected?.name || AlertLocale.t("United States"),
+        AlertLocale.t("Documented gap"), format.format(residents)+" ±"+format.format(margin)].join(" · ");
+    }
+    AlertLocale.apply($("brief"));
+  }
+  translateSummary();
+  window.addEventListener("alertgap:language",translateSummary);
+  for (const table of $("brief").querySelectorAll("table")) {
+    const scroll = document.createElement("div");
+    scroll.className = "brief-table-wrap";
+    scroll.tabIndex = 0;
+    scroll.setAttribute("role","region");
+    scroll.setAttribute("aria-label",table.querySelector("th").textContent === "#" ? "County rankings" : table.querySelector("th").textContent);
+    table.replaceWith(scroll);
+    scroll.append(table);
+  }
+  $("print").disabled = !$("brief").querySelector("h2");
+}).catch(() => { $("brief").innerHTML = '<p>Could not load the brief. <a href="">Try again</a></p>'; });
 
 // "Print or save as PDF" opens the browser's print dialog; print styles hide the site navigation.
 $("print").addEventListener("click", () => window.print());
@@ -180,10 +206,12 @@ function nationalBrief(data, local) {
     <p class="no-print note">A starting point for an emergency manager, community organization or resident.
       Edit it, put your own name and organization in it, and check that the docket is accepting comments
       before filing through the FCC's Electronic Comment Filing System (ECFS). You are responsible for what you file.</p>
-    <textarea id="comment" class="comment" rows="22">${esc(commentText(stats))}</textarea>
+    <label for="comment" class="no-print" data-i18n>Edit your FCC comment</label>
+    <textarea id="comment" class="no-print comment" rows="22">${esc(commentText(stats))}</textarea>
+    <div id="print-comment"></div>
     <p class="no-print">
-      <button type="button" id="copy">Copy text</button>
-      <button type="button" class="secondary" id="download">Download as .txt</button>
+      <button type="button" id="copy" data-i18n>Copy text</button>
+      <button type="button" class="secondary" id="download" data-i18n>Download as .txt</button>
       <a href="https://www.fcc.gov/ecfs">FCC Electronic Comment Filing System</a>
       <span id="copy-msg" class="note" role="status"></span>
     </p>
@@ -226,6 +254,10 @@ Respectfully submitted,
 
 // Connects the "Copy text" and "Download as .txt" buttons under the FCC draft.
 function wireComment() {
+  const syncPrint = () => { $("print-comment").textContent = $("comment").value; };
+  syncPrint();
+  $("comment").addEventListener("input",syncPrint);
+  window.addEventListener("beforeprint",syncPrint);
   $("copy").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText($("comment").value); $("copy-msg").textContent = "Copied."; }
     catch (e) { $("comment").select(); $("copy-msg").textContent = "Press Ctrl+C (or Cmd+C) to copy."; }
@@ -235,6 +267,6 @@ function wireComment() {
     a.href = URL.createObjectURL(new Blob([$("comment").value], { type: "text/plain" }));
     a.download = "alertgap-fcc-comment-draft.txt";
     a.click();
-    URL.revokeObjectURL(a.href);
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
   });
 }

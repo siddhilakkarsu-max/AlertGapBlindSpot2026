@@ -3,35 +3,52 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AlertGap: gap brief</title>
-  <meta name="claude:search" content="AlertGap gap brief: a printable one-page summary for a county emergency manager of residents who speak languages 2028 phone alerts won't cover, with disaster risk and sources; plus a national summary and a draft comment for FCC dockets 15-91 and 15-94.">
+  <title data-i18n>Gap brief</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="locale.css">
+  <script src="site-copy.js"></script>
+  <script src="french-copy.js"></script>
+  <script src="locale.js"></script>
+  <script src="practice-copy.js"></script>
+  <style>
+    .brief { min-width: 0; overflow-wrap: anywhere; }
+    .brief .toolbar { flex-wrap: wrap; }
+    .brief-table-wrap { max-width: 100%; overflow-x: auto; }
+    .brief label { font-size: 1rem; }
+    #print-comment { display: none; }
+    @media print {
+      .brief-table-wrap { overflow: visible; }
+      #print-comment { display: block; white-space: pre-wrap; }
+      #my-place, [data-language-notice] { display: none; }
+    }
+  </style>
 </head>
 <body>
   <header class="no-print">
     <h1>AlertGap</h1>
     <nav>
-      <a href="index.html">Gap map</a>
-      <a href="check.html">Check a translation</a>
-      <a href="practice.html">Practice alert</a>
-      <a href="translate.html">Translation library</a>
-      <a href="brief.html" class="active">Gap brief</a>
-      <a href="about.html">About</a>
+      <a href="index.html" data-i18n>Gap map</a>
+      <a href="index.html#local-alerts" data-i18n>Live alerts for my area</a>
+      <a href="check.html" data-i18n>Check a translation</a>
+      <a href="practice.html" data-i18n>Practice alert</a>
+      <a href="translate.html" data-i18n>Translation library</a>
+      <a href="brief.html" class="active" aria-current="page" data-i18n>Gap brief</a>
+      <a href="about.html" data-i18n>About</a>
     </nav>
+    <div data-language-picker></div>
   </header>
   <div id="my-place" class="my-place" hidden></div>
-
-  <!-- Gap brief page. brief.js writes the county brief (?county=FIPS) or the national brief into #brief.
-       Anything with class no-print is hidden when printing. -->
+  <p data-language-notice hidden></p>
   <main class="narrow brief">
     <p class="no-print toolbar">
-      <button type="button" id="print">Print or save as PDF</button>
-      <a href="index.html">Back to the map</a>
+      <button type="button" id="print" disabled data-i18n>Print or save as PDF</button>
+      <a href="index.html" data-i18n>Back to the map</a>
     </p>
-    <div id="brief"><p>Loading…</p></div>
+    <p id="brief-summary" hidden></p>
+    <p id="brief-language" data-i18n>Report in English</p>
+    <div id="brief" lang="en" dir="ltr"><p>Loading…</p></div>
   </main>
-
   <script src="prefs.js"></script>
   <script src="brief.js"></script>
 </body>

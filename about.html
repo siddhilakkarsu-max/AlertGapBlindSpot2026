@@ -11,12 +11,14 @@
   <script src="site-copy.js"></script>
   <script src="french-copy.js"></script>
   <script src="locale.js"></script>
+  <script src="practice-copy.js"></script>
 </head>
 <body>
   <header>
     <h1>AlertGap</h1>
     <nav>
       <a href="index.html" data-i18n>Gap map</a>
+      <a href="index.html#local-alerts" data-i18n>Live alerts for my area</a>
       <a href="check.html" data-i18n>Check a translation</a>
       <a href="practice.html" data-i18n>Practice alert</a>
       <a href="translate.html" data-i18n>Translation library</a>
@@ -31,6 +33,12 @@
   <main class="narrow">
     <h2 data-i18n>Why AlertGap exists</h2>
     <p data-i18n>The 2023 Maui wildfire highlighted gaps in warning languages. Even with 13 languages in the FCC plan, some communities need others.</p>
+    <h2 id="coverage" data-i18n>Where it works</h2>
+    <ul>
+      <li data-i18n>United States — live National Weather Service alerts, county data and 18 government demo templates.</li>
+      <li><span data-i18n>Canada — government tornado and blizzard demos in English and French.</span> <a href="https://weather.gc.ca/index_e.html?alertTableFilterProv=CA" data-i18n>Current Canadian weather warnings</a></li>
+      <li data-i18n>Other 248 countries and areas — flood and heat demos for translation review.</li>
+    </ul>
     <h2 data-i18n>How the map works</h2>
     <p data-i18n>The map compares local language needs with the US wireless alert template requirements scheduled for June 12, 2028.</p>
     <ol>
@@ -94,13 +102,11 @@
     <h3>Practice alert</h3>
     <ul>
       <li>It is a demonstration, not an alert. The sender, place and time are filled in for practice.</li>
-      <li>It shows a community translation only if one is approved in the shared library or this browser.
-        For the FCC's 13 languages, it says the phone will show the FCC's own version from 2028, but
-        doesn't display that text.</li>
-      <li>"Listen" reads the English only, using the browser's built-in voice.</li>
-      <li>The understanding check asks two picture questions about the danger and the action, with
-        short English labels under the pictures. Results stay in this browser. A few responses give
-        limited evidence about how the warning reads to a wider audience.</li>
+      <li>The demo uses available FCC wording first, then an approved community translation.
+        Missing versions have an explicit English fallback.</li>
+      <li>Listen uses a matching voice installed on the device. Voice availability varies by language.</li>
+      <li>The understanding check asks about the danger and action. It also checks the affected place
+        and end time when the wording gives them. Anonymous results stay on the device.</li>
       <li>Your saved place and language stay in this browser only.</li>
     </ul>
 
@@ -131,8 +137,7 @@
       <li>Add more named-language local evidence, starting with Alaska and Minnesota, with local partners.</li>
       <li>Track FCC dockets 15-91 and 15-94 for changes to the template set or deadlines.</li>
       <li>Use the Census detailed language tables (500+ languages) where available.</li>
-      <li>Move the library to a shared database and recruit volunteers in the
-        highest-priority counties.</li>
+      <li>Recruit bilingual reviewers for the shared library in the highest-priority counties.</li>
       <li>Share the county list with local emergency managers and the FCC.</li>
     </ul>
     </div>

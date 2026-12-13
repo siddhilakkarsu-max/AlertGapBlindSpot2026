@@ -6,7 +6,7 @@ How the shared library works
     (.github/ISSUE_TEMPLATE/translation.yml). The issue author is the translator.
   - Reviewers are GitHub accounts, so every reviewer is a real, signed-in person.
     They comment:
-        /approve
+        /approve <review code shown in the library>
         /flag <what is wrong>
   - To change the wording, someone comments /revise with the new text on the lines below.
     That makes a new version and clears all earlier approvals and flags.
@@ -20,6 +20,7 @@ Run by .github/workflows/translations.yml whenever an issue or comment changes. 
 GitHub:  python scripts/build_translations.py --fixture tests/fixture_issues.json
 """
 
+import hashlib
 import json
 import os
 import re
@@ -89,7 +90,7 @@ def placeholder_problems(english, translation):
         got = have.get(p, 0)
         if got == 0:
             problems.append(f"{p} is missing. Copy it in exactly as written, in English.")
-        elif got < n:
+        elif got != n:
             problems.append(f"{p} appears {n} times in the English but {got} in the translation.")
     for p in have:
         if p not in want:
@@ -98,6 +99,15 @@ def placeholder_problems(english, translation):
     if FULL_WIDTH.search(translation or ""):
         problems.append("Use plain [ ] brackets for fill-in parts, not full-width or other brackets.")
     return problems
+
+
+def review_code(rec, revision):
+    # Bind a review to this issue, wording, language and revision, even when a
+    # GitHub user edits the issue or an existing revision comment in place.
+    fields = [rec[k] for k in ("id", "type", "english", "language", "dialect",
+                               "translation", "version")]
+    message = json.dumps([fields, revision], ensure_ascii=False).encode("utf-8")
+    return hashlib.sha256(message).hexdigest()[:12]
 
 
 def build_record(issue, templates):
@@ -118,25 +128,28 @@ def build_record(issue, templates):
         "history": [{"at": issue["created_at"], "by": author, "action": "submitted"}],
     }
     writer = author                      # who wrote the current version
+    rec["reviewCode"] = review_code(rec, issue["created_at"])
     for c in issue.get("comments_list", []):
         who, text, at = c["user"]["login"], (c.get("body") or "").strip(), c["created_at"]
         if c["user"].get("type") == "Bot":
             continue
-        if text.startswith("/revise"):
+        command = text.split(maxsplit=1)[0] if text else ""
+        if command == "/revise":
             new = text[len("/revise"):].strip()
             if not new:
                 continue
             rec["translation"], writer = new, who
             rec["version"] += 1
+            rec["reviewCode"] = review_code(rec, c.get("id", at))
             rec["approvals"], rec["flags"] = [], []
             rec["history"].append({"at": at, "by": who, "action": f"revised to version {rec['version']}; reviews reset"})
-        elif text.startswith("/approve"):
+        elif text == f"/approve {rec['reviewCode']}":
             done = {r["name"] for r in rec["approvals"] + rec["flags"]}
             if who in (writer, author) or who in done:
                 continue                 # no self-review, no reviewing the same version twice
             rec["approvals"].append({"name": who, "at": at})
             rec["history"].append({"at": at, "by": who, "action": f"approved version {rec['version']}"})
-        elif text.startswith("/flag"):
+        elif command == "/flag":
             reason = text[len("/flag"):].strip() or "no reason given"
             if who in {r["name"] for r in rec["flags"]}:
                 continue
@@ -153,21 +166,21 @@ def build_record(issue, templates):
 
 def main():
     templates = {t["type"]: t["english"]
-                 for t in json.load(open(os.path.join(DATA, "fcc_templates.json")))["templates"]}
+                 for t in json.load(open(os.path.join(DATA, "fcc_templates.json"), encoding="utf-8"))["templates"]}
     if len(sys.argv) > 2 and sys.argv[1] == "--fixture":
-        issues = json.load(open(sys.argv[2]))
+        issues = json.load(open(sys.argv[2], encoding="utf-8"))
     else:
         issues = fetch_issues(os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_TOKEN"])
     records = [r for r in (build_record(i, templates) for i in issues) if r]
     records.sort(key=lambda r: (r["language"].lower(), r["type"]))
     old = None
     if os.path.exists(OUT):
-        old = json.load(open(OUT)).get("records")
+        old = json.load(open(OUT, encoding="utf-8")).get("records")
     if old == records:
         print("No change.")
         return
     json.dump({"note": "Built from GitHub issues by scripts/build_translations.py. Do not edit by hand.",
-               "records": records}, open(OUT, "w"), indent=1, ensure_ascii=False)
+               "records": records}, open(OUT, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     print(f"Wrote {len(records)} shared records: "
           f"{sum(r['status'] == 'approved' for r in records)} approved.")
 

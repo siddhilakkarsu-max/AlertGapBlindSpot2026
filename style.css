@@ -12,6 +12,11 @@ body {
 }
 .check-link { display: inline-block; background: #204b51; color: #fff; border-radius: 6px; padding: 10px 16px; text-decoration: none; font-weight: 650; }
 .check-link:hover { text-decoration: underline; }
+#local-alerts { max-width: 52rem; border-inline-start: 4px solid #204b51; padding: .3rem 1rem 1rem; background: #f3f7f6; overflow-wrap: anywhere; }
+#local-alerts h2 { margin: .5rem 0; }
+#local-alerts p, #resident-list strong { font-size: 1.125rem; white-space: pre-line; }
+#local-alerts article { border-top: 1px solid #a9bfba; padding-block: .5rem 1rem; }
+#refresh-live { margin-inline-start: 1rem; }
 
 header {
   display: flex;
