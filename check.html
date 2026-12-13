@@ -7,6 +7,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="check.css">
+  <link rel="stylesheet" href="country-area.css">
   <link rel="stylesheet" href="locale.css">
 </head>
 <body class="checker">
@@ -31,15 +32,29 @@
     <aside id="area-sidebar" tabindex="-1" aria-labelledby="sidebar-title">
     <form id="lookup">
       <h2 id="sidebar-title" data-i18n>Your area and language</h2>
+      <fieldset id="area-controls" disabled aria-labelledby="sidebar-title">
       <label for="country" data-i18n>Country</label>
-      <select id="country"><option value="US" data-i18n>United States</option><option value="other" data-i18n>Another country</option></select>
-      <p id="coverage" hidden data-i18n>Only US counties are available right now.</p>
+      <div id="country-picker">
+        <div class="country-search">
+          <input id="country" role="combobox" aria-expanded="false" aria-controls="country-options" aria-autocomplete="list" placeholder="Type a country name" data-i18n-placeholder="Type a country name" autocomplete="off" spellcheck="false" dir="auto" required>
+          <button id="country-toggle" type="button" class="secondary" aria-expanded="false" aria-controls="country-options" aria-label="Browse countries" data-i18n-label="Browse countries"><span aria-hidden="true">▾</span></button>
+        </div>
+        <ul id="country-options" role="listbox" aria-label="Country" data-i18n-label="Country" hidden></ul>
+        <p id="country-message" role="status"></p>
+      </div>
+      <p id="coverage" role="status" hidden data-i18n>Warning examples are available for the United States and Canada only.</p>
       <fieldset id="us-fields">
-        <label for="region" data-i18n>State or territory</label>
+        <label id="region-label" for="region" data-i18n>State or territory</label>
         <select id="region"><option value="" data-i18n>All states and territories</option></select>
-        <label for="county" data-i18n>County</label>
-        <input id="county" list="county-list" placeholder="Search by county name" data-i18n-placeholder="Search by county name" required autocomplete="off">
-        <datalist id="county-list"></datalist>
+        <div id="county-row">
+          <label for="county" data-i18n>County (optional)</label>
+          <input id="county" list="county-list" placeholder="Search by county name" data-i18n-placeholder="Search by county name" autocomplete="off">
+          <datalist id="county-list"></datalist>
+        </div>
+        <label for="city" data-i18n>City or town</label>
+        <input id="city" dir="auto" maxlength="100" required autocomplete="off">
+        <datalist id="city-list"></datalist>
+        <p id="city-hint" hidden data-i18n>Choose a city from the pilot list.</p>
         <label for="language" data-i18n>Language</label>
         <input id="language" list="languages" placeholder="Type or choose a language" data-i18n-placeholder="Type or choose a language" required maxlength="100" dir="auto">
         <datalist id="languages"></datalist>
@@ -47,6 +62,7 @@
         <button type="submit" id="show-templates" disabled data-i18n>Show warnings</button>
       </fieldset>
       <a id="retry" href="check.html" hidden data-i18n>Try again</a>
+      </fieldset>
     </form>
     <p id="setup-status" role="status">Loading counties…</p>
     </aside>
@@ -55,7 +71,7 @@
         <section id="comparison" aria-labelledby="example-title">
           <div class="example-head">
             <strong class="demo-label" data-i18n>Demo only</strong>
-            <a class="mobile-pick" href="#pick-title" data-i18n>Pick a warning</a>
+            <button id="warning-toggle" class="secondary" type="button" aria-expanded="false" aria-controls="template-panel" data-i18n>Pick a warning</button>
           </div>
           <h2 id="example-title" tabindex="-1"></h2>
           <div class="wording-meta">
@@ -98,30 +114,38 @@
           </details>
         </section>
       </div>
-      <section id="template-panel" aria-labelledby="pick-title">
-        <h2 id="pick-title" tabindex="-1" data-i18n>Pick a warning</h2>
+      <section id="template-panel" aria-labelledby="pick-title" inert aria-hidden="true">
+        <div class="drawer-head">
+          <h2 id="pick-title" tabindex="-1" data-i18n>Pick a warning</h2>
+          <button id="close-warnings" class="text-button" type="button" data-i18n>Close</button>
+        </div>
         <p id="rank-note" class="helper"></p>
         <div id="warning-list"></div>
-        <button type="button" id="more-warnings" class="text-button" aria-controls="warning-list" aria-expanded="false">See all 18 warnings</button>
       </section>
     </div>
     </div>
     <footer id="sources">
       <h2 data-i18n>Sources</h2>
       <ul>
-        <li><a id="template-source" href="https://docs.fcc.gov/public/attachments/DA-25-12A1.pdf#page=29" data-i18n>FCC warning templates</a></li>
-        <li><a href="https://www.fema.gov/flood-maps/products-tools/national-risk-index" data-i18n>FEMA county risk data</a></li>
-        <li><a href="https://api.census.gov/data/2024/acs/acs5/groups/C16001.html" data-i18n>US Census language data</a></li>
+        <li hidden><a id="template-source"></a></li>
+        <li data-sources-for="US" hidden><a href="https://www.fema.gov/flood-maps/products-tools/national-risk-index" data-i18n>FEMA county risk data</a></li>
+        <li data-sources-for="US" hidden><a href="https://api.census.gov/data/2024/acs/acs5/groups/C16001.html" data-i18n>US Census language data</a></li>
+        <li data-sources-for="CA" hidden><a id="ca-geography" data-i18n>Canadian provinces, territories and cities</a></li>
         <li id="translation-source-row" hidden><a id="translation-source" data-i18n>Translation source</a></li>
       </ul>
+      <ul id="country-authorities" hidden></ul>
     </footer>
   </main>
   <script src="site-copy.js"></script>
   <script src="check-copy.js"></script>
+  <script src="french-copy.js"></script>
   <script src="locale.js"></script>
   <script src="county-search.js"></script>
+  <script src="country-list.js"></script>
+  <script src="country-area.js"></script>
   <script src="review-store.js"></script>
   <script src="template-data.js"></script>
+  <script src="canada-pilot.js"></script>
   <script src="check.js"></script>
 </body>
 </html>

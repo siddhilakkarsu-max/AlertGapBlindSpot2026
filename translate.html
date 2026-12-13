@@ -11,6 +11,7 @@
   <script src="site-copy.js"></script>
   <script src="check-copy.js"></script>
   <script src="library-copy.js"></script>
+  <script src="french-copy.js"></script>
   <script src="locale.js"></script>
 </head>
 <body>
@@ -44,9 +45,9 @@
           <input id="language" required list="language-list" placeholder="e.g. Ilocano, Hmong, Somali" data-i18n-placeholder="e.g. Ilocano, Hmong, Somali">
           <datalist id="language-list"></datalist>
 
-          <label for="english" data-i18n>Official FCC English wording</label>
+          <label id="english-label" for="english" data-i18n>Official FCC English wording</label>
           <textarea id="english" lang="en" dir="ltr" required rows="6" readonly></textarea>
-          <p class="note" data-i18n>Keep the parts in [BRACKETS] in English. Officials fill them in when they send the alert.</p>
+          <p id="field-note" class="note" data-i18n>Keep the parts in [BRACKETS] in English. Officials fill them in when they send the alert.</p>
 
           <label for="dialect" data-i18n>Dialect or variety (optional)</label>
           <input id="dialect" placeholder="e.g. Hmong Daw, Iranian Persian" data-i18n-placeholder="e.g. Hmong Daw, Iranian Persian">
@@ -84,7 +85,7 @@
     <section>
       <h2 data-i18n>Reviewed wording from local agencies</h2>
       <p data-i18n>Check these sources and their reuse terms before translating.</p>
-      <ul class="sources">
+      <ul class="sources" id="us-library-sources">
         <li><a href="https://www.publicalerts.org/messaging-tools" data-i18n>Portland PublicAlerts messaging tools</a></li>
         <li><a href="https://www.calalerts.caloes.ca.gov/resources.html" data-i18n>California OES alert and warning resources</a></li>
         <li><a href="https://health.hawaii.gov/ola/maui-fire-ilocano/" data-i18n>Hawaii Department of Health: Maui wildfire resources in Ilocano</a></li>
@@ -95,11 +96,12 @@
       </ul>
     </section>
 
-    <p class="note"><a href="https://www.fcc.gov/sites/default/files/FillableAlertTemplates-WEA-MultilingualOrder.pdf" data-i18n>Official FCC templates (January 2025)</a></p>
+    <p class="note"><a id="library-source" href="https://www.fcc.gov/sites/default/files/FillableAlertTemplates-WEA-MultilingualOrder.pdf" data-i18n>Official FCC templates (January 2025)</a></p>
     <p class="note" data-i18n>Reviews stay in this browser. Export records to share them. Reviewers enter their own names and language skills.</p>
   </main>
 
   <script src="review-store.js"></script>
+  <script src="canada-pilot.js"></script>
   <script src="library.js"></script>
 </body>
 </html>

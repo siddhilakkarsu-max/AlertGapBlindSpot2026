@@ -1,4 +1,7 @@
 window.AlertGapLibraryCopy = {
+  "Canadian example in English": ["Pagarigan ti Canada iti Ingles", "Ejemplo canadiense en inglés", "مثال كندي بالإنجليزية"],
+  "Keep [LOCATION] so the checker can insert the city.": ["Bay-am ti [LOCATION] tapno maiserrek ti siudad.", "Conserva [LOCATION] para que la aplicación inserte la ciudad.", "أبقِ [LOCATION] لكي يضع التطبيق اسم المدينة مكانها."],
+  "All alerts are approved for this language.": ["Naaprobaran amin a ballaag iti daytoy a pagsasao.", "Todos los avisos están aprobados en este idioma.", "تم اعتماد جميع التحذيرات بهذه اللغة."],
   "This browser could not load your saved translations.": ["Saan a nabasa ti browser dagiti naidulin a patarusmo.", "Este navegador no pudo cargar tus traducciones guardadas.", "تعذّر على هذا المتصفح تحميل ترجماتك المحفوظة."],
   "Could not load the FCC templates.": ["Saan a nalukatan dagiti pagwadan ti FCC.", "No se pudieron cargar las plantillas de la FCC.", "تعذّر تحميل نماذج هيئة الاتصالات."],
   "Saved in this browser for review.": ["Naidulin iti daytoy a browser tapno masukimat.", "Guardado en este navegador para su revisión.", "حُفظ في هذا المتصفح للمراجعة."],

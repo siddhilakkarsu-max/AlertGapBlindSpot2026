@@ -82,10 +82,10 @@ window.AlertTemplates = (() => {
     }).sort((a, b) => (b.score || 0) - (a.score || 0));
   }
 
-  function render(text, countyName) {
+  function render(text, city) {
     const fill = {
       "SENDING AGENCY": "AlertGap Demo Office",
-      LOCATION: countyName + " · Demo Zone A",
+      LOCATION: city,
       TIME: "18:00 (demo day)",
       URL: "example.invalid/demo"
     };

@@ -1,0 +1,26 @@
+.country-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .2rem;
+}
+.country-search #country-toggle { min-width: 2.85rem; padding: .4rem; }
+#country-options {
+  list-style: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-height: 15rem;
+  margin: .25rem 0 0;
+  padding: 0;
+  background: white;
+  border: 1px solid #79928a;
+  border-radius: .45rem;
+}
+#country-options li {
+  padding: .55rem .65rem;
+  min-height: 2.85rem;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+#country-options li:is(:hover, [aria-selected="true"]) { background: #ddefe5; color: #172e31; }
+#county { appearance: none; }
+#county::-webkit-calendar-picker-indicator { display: none !important; }

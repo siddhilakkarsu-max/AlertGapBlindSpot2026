@@ -42,13 +42,14 @@ not count people who will miss a future alert.
 
 ## Run it
 
-The **Check an alert translation** button opens `check.html`. Select a US county and a language.
-The checker remembers that choice and shows the selected warning first on return.
-Select **Pick a warning** to browse locally ranked warnings or expand the list to all 18.
-The interface includes English, Ilocano, Spanish and Arabic. Other language choices use an
+The **Check an alert translation** button opens `check.html`. Type or browse a country, choose a region and enter a city.
+The picker uses the 250 countries and areas from the AlertGap source catalog. The US and Canada have demo warnings.
+For 126 other countries and areas, Sources links to the issuing agency's record in the World Meteorological Organization directory.
+In the US, adding a county sorts the 18 warnings by available local hazard scores. Canadian provinces and territories have 20 pilot cities.
+**Pick a warning** opens a side panel with every example for that country. Choosing one returns to the warning in the selected language.
+The checker remembers the city, language and warning. Other language choices without interface translations use an
 explicit English interface fallback. Warning translation availability is tracked separately.
 The new interface translations are AI-assisted and still need review by fluent speakers.
-Locally relevant templates are ranked using FEMA National Risk Index scores from the AlertGap source catalog.
 The checker creates fictional examples on the device. Live NWS alerts use a separate feed.
 
 The checker includes 18 English templates and 237 imported wordings across 14 language/script
@@ -56,7 +57,8 @@ options from [FCC order DA 25-12, Appendix D](https://docs.fcc.gov/public/attach
 The importer skips rows with mismatched fields and two Spanish warning rows with a severity discrepancy.
 See `scripts/import_fcc_translations.py` to reproduce the import. Two Ilocano examples (fire and earthquake)
 start as AI drafts. They need fluent-speaker review. County census data suggests language groups;
-the resident chooses their language. International areas currently have no connected risk/template dataset.
+the resident chooses their language. The Canadian pilot uses bilingual government excerpts for [tornado](https://www.canada.ca/en/services/environment/weather/severeweather/severe-thunderstorms-tornadoes.html) and [blizzard](https://www.canada.ca/en/services/environment/weather/severeweather/weather-alerts.html) warnings.
+Canadian examples use the selected city. City-level hazard rankings and live Canadian alerts are outside this pilot.
 
 Reports are saved in the current browser. A reviewer can download a report or open a GitHub issue draft
 to send it to the team. Community approvals use distinct self-entered names. A wording edit starts a

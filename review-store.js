@@ -92,7 +92,7 @@ window.AlertGapReviews = (() => {
     const submitter = clean(draft.submitter);
     let id = Date.now();
     while (rows.some(i => i.id === id)) id++;
-    const item = upgrade({id, type: clean(draft.type), english, translation: text, language: clean(draft.language),
+    const item = upgrade({id, country: draft.country || "US", type: clean(draft.type), english, translation: text, language: clean(draft.language),
       dialect: clean(draft.dialect), submitter, sourceUrl: draft.sourceUrl, templateVersion: draft.templateVersion,
       ...(key ? {seedKey: key, seedText: text} : {}),
       history: [{at: now(), by: submitter, action: "submitted"}]});
@@ -121,7 +121,7 @@ window.AlertGapReviews = (() => {
     if (kind === "flag" && !anonymous && !reason) throw Error("Explain what needs to change.");
     if (phrase && !rendered.includes(phrase)) throw Error("Select words from the displayed translation.");
     return {kind, name, anonymous, reason, phrase, rendered, correction: clean(input.correction),
-      county: clean(input.county), at: now()};
+      country: clean(input.country) || "US", region: clean(input.region), city: clean(input.city), county: clean(input.county), at: now()};
   }
 
   function review(input) {
@@ -185,7 +185,8 @@ window.AlertGapReviews = (() => {
       if (index === -1) {rows.push(record); added++;}
       else {
         const local = rows[index];
-        const sameOrigin = ["type","language","english","submitter","templateVersion","dialect"].every(k => local[k] === record[k]);
+        const sameOrigin = (local.country || "US") === (record.country || "US") &&
+          ["type","language","english","submitter","templateVersion","dialect"].every(k => local[k] === record[k]);
         if (!sameOrigin || (record.version === local.version &&
             (record.translation !== local.translation || identity(record.editedBy) !== identity(local.editedBy)))) {
           conflicts++;

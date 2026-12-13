@@ -5,11 +5,12 @@ window.AlertLocale = (() => {
   const standaloneKey = "alertgap-interface-language";
   const locales = [
     { name: "English", code: "en", label: "English", aliases: ["en", "en-us"] },
+    { name: "French", code: "fr", label: "Français", aliases: ["fr", "fr-ca", "fr-fr", "français", "francais"] },
     { name: "Ilocano", code: "ilo", label: "Ilokano", aliases: ["ilo", "ilokano"] },
     { name: "Spanish", code: "es", label: "Español", aliases: ["es", "español"] },
     { name: "Arabic", code: "ar", label: "العربية", aliases: ["ar", "العربية"] }
   ];
-  const words = { ilo: Object.create(null), es: Object.create(null), ar: Object.create(null) };
+  const words = { ilo: Object.create(null), es: Object.create(null), ar: Object.create(null), fr: Object.create(null) };
   const missing = new Set();
   const pendingOriginals = new WeakMap();
   let selected = "English", current = locales[0], notice, picker;
@@ -43,7 +44,7 @@ window.AlertLocale = (() => {
     if (!notice) return;
     let message = "";
     if (!lookup(selected)) message = selected + " interface is unavailable. Showing English.";
-    else if (missing.size) message = ({ilo:"Dadduma a paset ti website ket iti Ingles.", es:"Algunas partes de esta página están en inglés.", ar:"بعض أجزاء هذه الصفحة معروضة بالإنجليزية."})[current.code] || "";
+    else if (missing.size) message = ({ilo:"Dadduma a paset ti website ket iti Ingles.", es:"Algunas partes de esta página están en inglés.", ar:"بعض أجزاء هذه الصفحة معروضة بالإنجليزية.", fr:"Certains éléments de cette page sont en anglais."})[current.code] || "";
     if (notice.textContent !== message) notice.textContent = message;
     notice.hidden = !message;
   }
@@ -131,6 +132,7 @@ window.AlertLocale = (() => {
     updateNotice();
   }
   addRows(window.AlertGapSiteCopy);
+  add({fr: window.AlertGapFrenchCopy});
   addRows(window.AlertGapCheckCopy);
   addRows(window.AlertGapLibraryCopy);
   addRows({

@@ -30,11 +30,17 @@ let templates = [];          // the 18 official FCC templates, from data/fcc_tem
 
 // Arriving from a county on the map: ?county=15009&name=Maui%20County,%20Hawaii&lang=Ilocano
 const params = new URLSearchParams(location.search);
+let savedArea = {};
+try { savedArea = JSON.parse(localStorage.getItem("alertgap-check-preferences")) || {}; } catch { /* New session. */ }
+const country = params.get("country") || (params.get("county") ? "US" : savedArea.country) || "US";
+const canadian = country === "CA";
+const city = params.has("city") ? params.get("city") : (params.get("county") ? "" : savedArea.city || "");
+const region = params.get("region") || (city === savedArea.city ? savedArea.region : "") || "";
 const fromCounty = params.get("county") ? { fips: params.get("county"), name: params.get("name") || params.get("county") } : null;
 let startLang = (params.get("lang") || "").trim();
 let items = [];
 function reload() {
-  try { items = store.list(); }
+  try { items = store.list().filter(item => (item.country || "US") === (canadian ? "CA" : "US")); }
   catch { message(document.getElementById("io-msg"), "This browser could not load your saved translations."); }
 }
 reload();
@@ -81,11 +87,19 @@ SUGGESTED_LANGUAGES.forEach(l => $("language-list").appendChild(new Option(l)));
 function showTemplate() {
   const t = templates.find(t => t.type === typeSelect.value);
   englishBox.value = t ? t.english : "";
+  if (canadian && t) $("library-source").href = AlertGapCanada.source(t.type).url;
 }
 typeSelect.addEventListener("change", showTemplate);
 
-fetch("data/fcc_templates.json")
-  .then(r => { if (!r.ok) throw Error("Unavailable"); return r.json(); })
+if (canadian) {
+  message($("english-label"), "Canadian example in English");
+  message($("field-note"), "Keep [LOCATION] so the checker can insert the city.");
+  message($("library-source"), "Canadian warning examples");
+  $("us-library-sources").parentElement.hidden = true;
+}
+const templateData = canadian ? Promise.resolve({templates: AlertGapCanada.templates}) :
+  fetch("data/fcc_templates.json").then(r => { if (!r.ok) throw Error("Unavailable"); return r.json(); });
+templateData
   .then(d => {
     templates = d.templates;
     templates.forEach(t => {
@@ -105,13 +119,16 @@ $("add-form").addEventListener("submit", e => {
   const submitter = $("submitter").value.trim();
   const result = $("add-msg");
   try {
-    const item = store.submit({type: typeSelect.value, english: englishBox.value,
+    const item = store.submit({country: canadian ? "CA" : "US", type: typeSelect.value, english: englishBox.value,
+      templateVersion: templates.find(entry => entry.type === typeSelect.value)?.version,
       language: $("language").value, dialect: $("dialect").value, translation: $("translation").value,
       sourceUrl: $("source-url").value, submitter});
     reload();
     $("translation").value = "";
     message(result, "Saved in this browser for review.");
-    const query = new URLSearchParams({lang: item.language, template: item.type, record: String(item.id)});
+    const query = new URLSearchParams({country: canadian ? "CA" : "US", lang: item.language, template: item.type, record: String(item.id)});
+    if (region) query.set("region", region);
+    if (city) query.set("city", city);
     if (fromCounty) query.set("county", fromCounty.fips);
     $("back-check").href = "check.html?" + query;
     $("back-check").hidden = false;
@@ -197,7 +214,7 @@ function checklist(lang) {
       <span class="badge ${r.st}">${labelHtml(r.label)}</span> ${labelHtml(typeKey(r.type))}
       ${r.st !== "approved" ? `<button type="button" class="small secondary" data-type="${escapeHtml(r.type)}">${labelHtml(r.st === "none" ? "Translate" : "Work on it")}</button>` : ""}
     </li>`).join("")}</ul>
-    ${done === templates.length ? "<p>" + labelHtml("All 18 alerts are approved for this language.") + "</p>" : ""}`;
+    ${done === templates.length ? "<p>" + labelHtml("All alerts are approved for this language.") + "</p>" : ""}`;
 }
 
 function render() {
@@ -268,6 +285,11 @@ function render() {
 }
 
 function showContext() {
+  if (startLang) $("language").value = startLang;
+  if (canadian && city) {
+    message($("context"), startLang ? "Translating for {county} into {language}." : "Translating for {county}.", {county:city,language:startLang});
+    return;
+  }
   if (!fromCounty) return;
   $("context").innerHTML = `<div class="context-box">
       <p>${labelHtml(startLang ? "Translating for {county} into {language}." : "Translating for {county}.", {county:fromCounty.name,language:startLang})}
