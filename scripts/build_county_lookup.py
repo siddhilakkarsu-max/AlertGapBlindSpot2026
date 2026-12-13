@@ -1,8 +1,4 @@
-"""Build the optional town and ZIP lookup from two US Census Bureau relationship files.
-Pass local copies of national_place_by_county2020.txt and tab20_zcta520_county20_natl.txt.
-https://www2.census.gov/geo/docs/reference/codes2020/national_place_by_county2020.txt
-https://www2.census.gov/geo/docs/maps-data/data/rel2020/zcta520/tab20_zcta520_county20_natl.txt
-"""
+# Builds the town and ZIP code lookup from two Census relationship files given on the command line
 import csv
 import json
 import re
@@ -14,14 +10,15 @@ from pathlib import Path
 DATA = Path(__file__).resolve().parent.parent / "data"
 
 
-# A town name in a simple form for matching: lowercase, no accents, no "city"/"town" ending.
+# A simple form of a town name for matching
 def place_key(name):
-    # Strip Census legal/statistical designations while preserving names like Kansas City.
+    # Removes Census words like city or town from the end of names but keeps names like Kansas
+    # City
     name = re.sub(r" (?:city|town|village|borough|CDP|municipality|comunidad|zona urbana)$", "", name)
     return "".join(c for c in unicodedata.normalize("NFD", name.lower()) if not unicodedata.combining(c))
 
 
-# Builds the town -> counties and ZIP -> counties lookup files from the Census relationship files.
+# Builds the town to county and ZIP code to county lookup files
 def build(place_file, zip_file):
     counties = {c["fips"] for c in json.loads((DATA / "counties.json").read_text("utf-8"))["counties"]}
     places, zips = defaultdict(set), defaultdict(set)
@@ -33,8 +30,8 @@ def build(place_file, zip_file):
             if row["GEOID_ZCTA5_20"] and int(row["AREALAND_PART"] or 0) > 0:
                 zips[row["GEOID_ZCTA5_20"]].add(row["GEOID_COUNTY_20"])
     for filename, index in [("town-counties.json", places), ("zip-counties.json", zips)]:
-        # Match only county codes that exist in today's map. Never infer a
-        # replacement for a retired county code from its name or centroid.
+        # Only uses county codes that exist on our map and never guesses a replacement for an old
+        # code
         result = {key: sorted(ids & counties) for key, ids in index.items() if ids & counties}
         (DATA / filename).write_text(json.dumps(result, sort_keys=True, ensure_ascii=False,
                                                 separators=(",", ":")) + "\n", encoding="utf-8")

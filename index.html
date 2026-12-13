@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- Main page that welcomes visitors and lists every tool -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -6,7 +7,7 @@
   <title data-i18n>Welcome to AlertGap</title>
   <meta name="description" content="Read local U.S. weather alerts, check warning translations, and find communities that need alerts in more languages.">
   <script>
-    // Keep links to the county and map sections of the previous homepage working.
+    // Keeps links to the county and map sections of the old main page working
     function followOldHomepageLink() {
       const hash = location.hash;
       if (["#gap-map", "#map-section", "#map", "#panel", "#details", "#live", "#top-table", "#live-table", "#rankings"].includes(hash)) {
@@ -46,7 +47,7 @@
     <div data-language-picker></div>
   </header>
   <p data-language-notice hidden></p>
-  <!-- Local Lucide line icons. License: vendor/LICENSE-lucide.txt. -->
+  <!-- Lucide line icons stored locally with their license in the vendor folder -->
   <svg class="icon-sprite" width="0" height="0" focusable="false" aria-hidden="true">
     <symbol id="i-languages" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></symbol>
     <symbol id="i-smartphone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2" ry="2"/><path d="M12 18h.01"/></symbol>

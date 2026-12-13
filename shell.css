@@ -1,4 +1,4 @@
-/* Shared site identity and navigation. Links keep their native behavior. */
+/* Shared site look and navigation */
 @media screen {
   .skip-main { position: absolute; inset-inline-start: 1rem; top: 0; transform: translateY(-120%); }
   .skip-main:focus { top: .5rem; z-index: 100; transform: none; padding: .65rem 1rem; color: white; background: #173e38; }

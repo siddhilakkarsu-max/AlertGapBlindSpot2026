@@ -1,17 +1,18 @@
-// AlertGap gap brief.
-//   brief.html?county=15009  -> one-page brief for that county's emergency manager
-//   brief.html               -> national summary and a draft comment for the FCC dockets
-// Uses only data/counties.json and data/local_evidence.json; nothing is sent anywhere.
+// County brief page for emergency managers and a national summary with a draft FCC comment and
+// nothing is sent anywhere
 
 const $ = id => document.getElementById(id);
+// Formats a number or shows not available
 const fmt = n => n == null ? "n/a" : Number(n).toLocaleString("en-US");
+// Makes text safe to put into the page
 const esc = s => String(s).replace(/[&<>"']/g, ch =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 const today = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 const params = new URLSearchParams(location.search);
 
-// Census approximation for the margin of error of a sum.
+// Census method for the margin of error of a sum
 const moeSum = ms => Math.round(Math.sqrt(ms.reduce((a, m) => a + (m || 0) ** 2, 0)));
+// True when the margin of error is more than half the estimate
 const lowReliability = x => x.e > 0 && x.m > x.e / 2;
 const HIGH_RISK = ["Relatively High", "Very High"];
 
@@ -31,7 +32,7 @@ const LIMITS = `
   named languages come only from cited local sources. FEMA scores are relative to other counties, not
   predictions. Full limitations: AlertGap About page.</p>`;
 
-// Start here: load the data, then draw the county brief or the national brief depending on the address.
+// Starts here by loading the data and then drawing the county brief or the national brief
 Promise.all([
   fetch("data/counties.json").then(r => r.json()),
   fetch("data/local_evidence.json").then(r => r.json()).catch(() => ({ counties: {} })),
@@ -50,7 +51,7 @@ Promise.all([
   const selected = fips && data.counties.find(c => c.fips === fips);
   const residents = selected ? selected.documented.e : data.counties.reduce((sum,c) => sum+c.documented.e,0);
   const margin = selected ? selected.documented.m : moeSum(data.counties.map(c => c.documented.m));
-  // Shows a short summary line in the site language when the site isn't in English.
+  // Shows a short summary line in the site language when the site is not in English
   function translateSummary() {
     const translated = AlertLocale.code() !== "en" && (!fips || selected);
     $("brief-summary").hidden = !translated;
@@ -76,12 +77,12 @@ Promise.all([
   $("print").disabled = !$("brief").querySelector("h2");
 }).catch(() => { $("brief").innerHTML = '<p>Could not load the brief. <a href="">Try again</a></p>'; });
 
-// "Print or save as PDF" opens the browser's print dialog; print styles hide the site navigation.
+// The print button opens the browser print window and print styles hide the menu
 $("print").addEventListener("click", () => window.print());
 
 // County brief
 
-// Table rows for census language groups, with margins of error and reliability flags.
+// Table rows for the census language groups with margins of error and reliability flags
 function groupRows(groups, info) {
   const rows = groups.filter(([, e]) => e > 0).map(([code, e, m]) => ({ ...info[code], e, m }));
   if (!rows.length) return `<tr><td colspan="2">None reported</td></tr>`;
@@ -91,7 +92,7 @@ function groupRows(groups, info) {
     </tr>`).join("");
 }
 
-// The county brief: headline numbers, rank, census groups, named languages, FEMA risk, next steps.
+// The county brief with headline numbers and rank and language groups and risk and next steps
 function countyBrief(c, data, evidence) {
   const ranked = data.counties.filter(x => x.priority != null);
   const rank = ranked.findIndex(x => x.fips === c.fips) + 1;
@@ -164,7 +165,7 @@ function countyBrief(c, data, evidence) {
 
 // National brief
 
-// The national brief: totals across all counties, the top 10, named languages and the FCC draft.
+// The national brief with totals and the top ten counties and the draft FCC comment
 function nationalBrief(data, local) {
   const cs = data.counties;
   const total = { e: cs.reduce((a, c) => a + c.documented.e, 0), m: moeSum(cs.map(c => c.documented.m)) };
@@ -222,10 +223,10 @@ function nationalBrief(data, local) {
     ${SOURCES}`;
 }
 
-// Rounded for prose: 1,831,037 -> "1.83 million", 15,676 -> "16,000".
+// Rounds big numbers for sentences such as one point eight three million
 const approx = n => n >= 1e6 ? `${(n / 1e6).toFixed(2)} million` : fmt(Math.round(n / 1000) * 1000);
 
-// Builds the draft FCC comment text from the national numbers.
+// Builds the draft FCC comment from the national numbers
 function commentText(s) {
   const topList = s.top.slice(0, 5).map(c =>
     `  - ${c.name}: ${fmt(c.documented.e)} (±${fmt(c.documented.m)}), FEMA risk ${c.risk_score}`).join("\n");
@@ -255,8 +256,9 @@ Respectfully submitted,
 [ORGANIZATION, CITY, STATE]`;
 }
 
-// Connects the "Copy text" and "Download as .txt" buttons under the FCC draft.
+// Connects the copy and download buttons under the FCC draft
 function wireComment() {
+  // Copies the comment box text into the printed version
   const syncPrint = () => { $("print-comment").textContent = $("comment").value; };
   syncPrint();
   $("comment").addEventListener("input",syncPrint);

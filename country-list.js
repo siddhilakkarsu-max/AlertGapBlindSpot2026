@@ -1,4 +1,4 @@
-// [ISO2, ISO3, country or area name] from the AlertGap source catalog, World coverage tab.
+// Country codes and names from our source catalog
 window.AlertGapCountryList = [
   ["AD","AND","Andorra"],
   ["AE","ARE","United Arab Emirates"],
@@ -252,8 +252,7 @@ window.AlertGapCountryList = [
   ["ZW","ZWE","Zimbabwe"]
 ];
 
-// [WMO register record number, authority name] from the Warning feeds tab.
-// Only entries marked Listed with a numeric HTTPS record on the WMO register are included.
+// Official alerting agencies from the World Meteorological Organization register
 window.AlertGapWmoAuthorities = {
   "AD": [[310,"Servei Meteorològic d'Andorra"]],
   "AG": [[311,"Antigua and Barbuda Meteorological Service"]],

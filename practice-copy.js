@@ -1,4 +1,4 @@
-// Interface copy for practice and printable brief controls. Agency wording stays separate.
+// Practice and brief page text while agency wording stays separate
 (() => {
   const rows = {
     "Press Check understanding to answer questions about the warning.": ["Pilien ti Sukimaten ti pannakaawat tapno sungbatan dagiti saludsod maipapan iti ballaag.","Pulsa Comprobar comprensión para responder preguntas sobre la alerta.","اضغط على زر التحقق من الفهم للإجابة عن أسئلة حول التنبيه.","Sélectionnez Vérifier la compréhension pour répondre aux questions sur l’alerte."],

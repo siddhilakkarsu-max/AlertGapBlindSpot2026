@@ -1,3 +1,4 @@
+/* Styles for the gap map planning page */
 .planner .skip { position: absolute; inset-inline-start: .75rem; z-index: 4; top: .5rem; background: white; padding: .55rem; }
 .planner .skip:not(:focus) { clip-path: inset(50%); inline-size: 1px; block-size: 1px; overflow: hidden; }
 .planner main .intro { max-width: 60ch; margin-bottom: 1.7rem; }
