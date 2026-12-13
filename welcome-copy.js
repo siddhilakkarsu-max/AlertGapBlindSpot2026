@@ -5,20 +5,26 @@
     "Skip to content": ["Mapan iti linaon", "Saltar al contenido", "انتقل إلى المحتوى", "Aller au contenu"],
     "Emergency alerts,": ["Dagiti ballaag iti emerhensia,", "Alertas de emergencia,", "تنبيهات الطوارئ", "Les alertes d’urgence,"],
     "in your language.": ["iti pagsasaom.", "en tu idioma.", "بلغتك.", "dans votre langue."],
-    "Read local U.S. weather warnings and see translations when available. Help your community check the wording so people know what to do.": [
-      "Basaem dagiti lokal a ballaag maipapan iti paniempo iti Estados Unidos ken dagiti patarus no adda. Tulongam ti komunidadmo a mangsukimat iti pannakaisao tapno ammo dagiti tattao ti aramidenda.",
-      "Lee los avisos meteorológicos locales de Estados Unidos y sus traducciones cuando estén disponibles. Ayuda a tu comunidad a revisar el texto para que la gente sepa qué hacer.",
-      "اقرأ تحذيرات الطقس المحلية في الولايات المتحدة واطّلع على ترجماتها عند توفرها. ساعد مجتمعك على مراجعة الصياغة حتى يعرف الناس ما يجب فعله.",
-      "Consultez les alertes météo locales aux États-Unis et leurs traductions disponibles. Aidez votre communauté à vérifier le texte pour que chacun sache quoi faire."
+    "Choose your U.S. county to read current weather alerts. Translations appear when available.": [
+      "Piliem ti kondadom iti Estados Unidos tapno basaem dagiti agdama a ballaag maipapan iti paniempo. Makitam ti patarus no adda.",
+      "Elige tu condado de EE. UU. para leer las alertas meteorológicas actuales. Verás la traducción cuando esté disponible.",
+      "اختر مقاطعتك في الولايات المتحدة لقراءة تنبيهات الطقس الحالية. تظهر الترجمات عند توفرها.",
+      "Choisissez votre comté aux États-Unis pour lire les alertes météo en cours. Les traductions s’affichent lorsqu’elles sont disponibles."
     ],
     "View local alerts": ["Kitaen dagiti lokal a ballaag", "Ver alertas locales", "عرض التنبيهات المحلية", "Voir les alertes locales"],
-    "Explore the gap map": ["Kitaen ti mapa dagiti kurang a ballaag", "Explorar el mapa de cobertura", "استكشف خريطة التغطية", "Explorer la carte de couverture"],
+    "Explore other tools": ["Kitaen dagiti dadduma nga alikamen", "Explorar otras herramientas", "استكشف الأدوات الأخرى", "Découvrir les autres outils"],
     "Demo only": ["Pagwadan laeng", "Solo demostración", "مثال توضيحي فقط", "Démonstration seulement"],
     "Tsunami warning": ["Ballaag maipapan iti tsunami", "Aviso de tsunami", "تحذير من تسونامي", "Alerte de tsunami"],
-    "Help close the language gap": ["Tumulong a mangpabassit iti kurang a patarus", "Ayuda a que las alertas lleguen en más idiomas", "ساعد في إتاحة التنبيهات بمزيد من اللغات", "Aidez à rendre les alertes accessibles dans plus de langues"],
-    "Compare a demo warning with the original and suggest clearer wording.": ["Idilig ti patarus ti pagwadan a ballaag iti orihinal ket isingasing ti nalawlawag a pannakaisao.", "Compara una traducción de ejemplo con el original y sugiere un texto más claro.", "قارن ترجمة تحذير توضيحي بالنص الأصلي واقترح صياغة أوضح.", "Comparez la traduction d’un exemple avec le texte original et proposez une formulation plus claire."],
+    "What would you like to do?": ["Ania ti kayatmo nga aramiden?", "¿Qué quieres hacer?", "ماذا تريد أن تفعل؟", "Que souhaitez-vous faire ?"],
+    "Pick a county to see which language groups may need help or to review a local translation.": ["Piliem ti kondado tapno makita no ania dagiti grupo ti pagsasao a mabalin a kasapulanda ti tulong, wenno tapno sukimatem ti lokal a patarus.", "Elige un condado para ver qué grupos lingüísticos pueden necesitar ayuda o revisar una traducción local.", "اختر مقاطعة لمعرفة المجموعات اللغوية التي قد تحتاج إلى المساعدة أو لمراجعة ترجمة محلية.", "Choisissez un comté pour connaître les groupes linguistiques qui pourraient avoir besoin d’aide ou pour vérifier une traduction locale."],
+    "Try a U.S. demo warning and check that you understand the instructions.": ["Padasem ti pagwadan a ballaag iti Estados Unidos ket kitaem no maawatam dagiti bilin.", "Prueba una alerta ficticia de EE. UU. y comprueba si entiendes las instrucciones.", "جرّب تحذيرًا افتراضيًا أمريكيًا وتحقّق من فهمك للتعليمات.", "Essayez une alerte américaine fictive et vérifiez que vous en comprenez les consignes."],
+    "Try a demo outside the U.S.": ["Padasem ti pagwadan iti ruar ti Estados Unidos", "Probar un ejemplo fuera de EE. UU.", "جرّب مثالًا خارج الولايات المتحدة", "Essayer un exemple hors des États-Unis"],
+    "Country or area": ["Pagilian wenno lugar", "País o zona", "البلد أو المنطقة", "Pays ou territoire"],
+    "Couldn’t load all countries. Reopen this list to try again.": ["Saan a naipakita amin a pagilian. Lukatam manen ti listaan tapno padasem manen.", "No se pudieron cargar todos los países. Vuelve a abrir la lista para intentarlo de nuevo.", "تعذّر تحميل جميع البلدان. افتح القائمة مرة أخرى لإعادة المحاولة.", "Impossible de charger tous les pays. Rouvrez la liste pour réessayer."],
+    "Choose a country": ["Piliem ti pagilian", "Elige un país", "اختر بلدًا", "Choisissez un pays"],
+    "Open demo warning": ["Lukatan ti pagwadan a ballaag", "Abrir la alerta de ejemplo", "افتح التنبيه التجريبي", "Ouvrir l’alerte de démonstration"],
     "Find warning translations and see which ones still need a reviewer.": ["Biruken dagiti patarus ti ballaag ken kitaen no ania dagiti masapul pay a sukimaten.", "Busca traducciones de avisos y descubre cuáles quedan por revisar.", "ابحث عن ترجمات التحذيرات واطّلع على ما يحتاج منها إلى مراجعة.", "Trouvez des traductions d’alertes et voyez lesquelles restent à vérifier."],
-    "See where U.S. counties need warnings in more languages.": ["Kitaen no sadino kadagiti kondado ti Estados Unidos ti agkasapulan iti ballaag iti ad-adu a pagsasao.", "Consulta qué condados de Estados Unidos necesitan avisos en más idiomas.", "اطّلع على المقاطعات الأمريكية التي تحتاج إلى تحذيرات بلغات إضافية.", "Découvrez quels comtés américains ont besoin d’alertes dans davantage de langues."],
+    "Read or print a national report. County reports are available on the gap map.": ["Basaem wenno iprintam ti nailian a report. Adda dagiti report ti kondado iti mapa.", "Lee o imprime un informe nacional. Encontrarás los informes de cada condado en el mapa de cobertura.", "اقرأ التقرير الوطني أو اطبعه. تقارير المقاطعات متاحة على خريطة التغطية.", "Lisez ou imprimez le rapport national. Retrouvez les rapports par comté sur la carte de couverture."],
     "Where it works": ["Sadino ti pakaaramatanna", "Dónde funciona", "مناطق التغطية", "Zones couvertes"],
     "Source of the demo wording (FCC)": ["Gubuayan ti teksto ti pagwadan (FCC)", "Fuente del texto del ejemplo (FCC)", "مصدر نص المثال (FCC)", "Source du texte de l’exemple (FCC)"]
   };

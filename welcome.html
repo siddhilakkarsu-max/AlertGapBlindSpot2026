@@ -11,14 +11,16 @@
   <link rel="stylesheet" href="welcome.css">
   <script defer src="welcome-copy.js"></script>
   <script defer src="locale.js"></script>
+  <script defer src="welcome-tools.js"></script>
 </head>
 <body class="welcome">
   <a class="skip-home" href="#main" data-i18n>Skip to content</a>
   <header>
     <a class="site-brand" href="welcome.html" aria-current="page"><span class="signal-mark" aria-hidden="true"></span>AlertGap</a>
     <nav aria-label="Main" data-i18n-label="Main">
-      <a href="index.html#gap-map" data-i18n>Gap map</a>
-      <a href="translate.html" data-i18n>Translation library</a>
+      <a href="index.html" data-i18n>Live alerts</a>
+      <a href="map.html" data-i18n>Gap map</a>
+      <a href="welcome.html" aria-current="page" data-i18n>All tools</a>
       <a href="about.html" data-i18n>About</a>
     </nav>
     <div data-language-picker></div>
@@ -28,10 +30,10 @@
     <section class="welcome-hero" aria-labelledby="headline">
       <div class="hero-copy">
         <h1 id="headline"><span data-i18n>Emergency alerts,</span> <em data-i18n>in your language.</em></h1>
-        <p data-i18n>Read local U.S. weather warnings and see translations when available. Help your community check the wording so people know what to do.</p>
+        <p data-i18n>Choose your U.S. county to read current weather alerts. Translations appear when available.</p>
         <div class="hero-actions">
-          <a class="primary-action" href="index.html#local-alerts"><span data-i18n>View local alerts</span><i class="arrow" aria-hidden="true"></i></a>
-          <a class="secondary-action" href="index.html#gap-map"><span data-i18n>Explore the gap map</span><i class="arrow" aria-hidden="true"></i></a>
+          <a class="primary-action" href="index.html"><span data-i18n>View local alerts</span><i class="arrow" aria-hidden="true"></i></a>
+          <a class="secondary-action" href="#tools"><span data-i18n>Explore other tools</span><i class="arrow" aria-hidden="true"></i></a>
         </div>
       </div>
       <figure class="warning-scene" aria-labelledby="scene-title">
@@ -50,12 +52,16 @@
         </div>
       </figure>
     </section>
-    <section class="welcome-tools" aria-labelledby="tools-title">
-      <h2 id="tools-title" data-i18n>Help close the language gap</h2>
+    <section class="welcome-tools" id="tools" aria-labelledby="tools-title">
+      <h2 id="tools-title" data-i18n>What would you like to do?</h2>
       <div class="tool-links">
-        <a href="check.html">
-          <h3><span data-i18n>Check a translation</span><i class="arrow" aria-hidden="true"></i></h3>
-          <p data-i18n>Compare a demo warning with the original and suggest clearer wording.</p>
+        <a href="map.html">
+          <h3><span data-i18n>Gap map</span><i class="arrow" aria-hidden="true"></i></h3>
+          <p data-i18n>Pick a county to see which language groups may need help or to review a local translation.</p>
+        </a>
+        <a href="practice.html">
+          <h3><span data-i18n>Practice alert</span><i class="arrow" aria-hidden="true"></i></h3>
+          <p data-i18n>Try a U.S. demo warning and check that you understand the instructions.</p>
         </a>
         <a href="translate.html">
           <h3><span data-i18n>Translation library</span><i class="arrow" aria-hidden="true"></i></h3>
@@ -63,15 +69,26 @@
         </a>
         <a href="brief.html">
           <h3><span data-i18n>Gap brief</span><i class="arrow" aria-hidden="true"></i></h3>
-          <p data-i18n>See where U.S. counties need warnings in more languages.</p>
+          <p data-i18n>Read or print a national report. County reports are available on the gap map.</p>
         </a>
       </div>
+      <details class="country-demos" id="country-demos">
+        <summary data-i18n>Try a demo outside the U.S.</summary>
+        <p id="country-load-error" role="status" hidden data-i18n>Couldn’t load all countries. Reopen this list to try again.</p>
+        <form action="check.html" method="get">
+          <label for="demo-country" data-i18n>Country or area</label>
+          <select id="demo-country" name="country" required>
+            <option value="" data-i18n>Choose a country</option>
+            <option value="CA">Canada</option>
+          </select>
+          <button id="open-demo" type="submit" data-i18n>Open demo warning</button>
+        </form>
+      </details>
     </section>
   </main>
   <footer class="welcome-footer">
     <a class="site-brand" href="welcome.html"><span class="signal-mark" aria-hidden="true"></span>AlertGap</a>
     <div>
-      <a href="practice.html" data-i18n>Practice alert</a>
       <a href="about.html#coverage" data-i18n>Where it works</a>
       <a href="https://docs.fcc.gov/public/attachments/DA-25-12A1.pdf" data-i18n>Source of the demo wording (FCC)</a>
     </div>

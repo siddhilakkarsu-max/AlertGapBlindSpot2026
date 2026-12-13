@@ -19,10 +19,12 @@ data, works out the language gap for every county, and writes data/counties.json
 run it when the source data changes. The result is committed to the repo, so the site never
 needs to run Python.
 
-The site half is five pages. Each page has an HTML file for the layout and a JavaScript
-file for the behavior:
+The main pages are:
 
-- index.html and app.js: the gap map
+- index.html, resident-page.js and resident-alerts.js: county selection and live weather alerts
+- map.html and app.js: the gap map
+- welcome.html: the tool directory and bilingual example
+- check.html and check.js: the translation checker
 - practice.html and practice.js: the practice alert
 - translate.html and library.js: the translation library
 - brief.html and brief.js: the county gap brief and the national brief with the FCC draft
@@ -101,7 +103,7 @@ regions, and Puerto Rico's municipios (named from the inset file).
 write() sorts by priority and saves data/counties.json.
 
 
-## The gap map: index.html and app.js
+## The gap map: map.html and app.js
 
 When the page loads, app.js fetches counties.json, the county shapes and the Puerto Rico
 inset, then calls draw().

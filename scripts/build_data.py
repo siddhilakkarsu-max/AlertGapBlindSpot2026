@@ -210,6 +210,8 @@ def write(counties):
     }
     with open(os.path.join(DATA, "counties.json"), "w", encoding="utf-8") as f:
         json.dump(out, f, separators=(",", ":"))
+    with open(os.path.join(DATA, "county-names.json"), "w", encoding="utf-8") as f:
+        json.dump({c["fips"]: c["name"] for c in counties}, f, sort_keys=True, separators=(",", ":"))
     print(f"Wrote {len(counties)} counties. Top 10 by outreach priority:")
     for c in counties[:10]:
         d = c["documented"]

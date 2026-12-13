@@ -2,6 +2,72 @@
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 
+async function checkResidentJourney(browser, base) {
+  const page = await browser.newPage({viewport:{width:320,height:750}});
+  try {
+    const adams = "Adams County, Illinois", accomack = "Accomack County, Virginia";
+    let release;
+    const delayed = new Promise(resolve => {release = resolve;});
+    let available = true;
+    const areasRequested = [];
+    await page.route("https://api.weather.gov/alerts/active**", async route => {
+      areasRequested.push(new URL(route.request().url()).searchParams.get("area"));
+      await delayed;
+      if (!available) return route.abort();
+      return route.fulfill({json:{features:[{properties:{
+        id:"urn:test:adams", status:"Actual", messageType:"Alert", event:"Flood Warning",
+        areaDesc:adams, language:"en", senderName:"Test agency", geocode:{SAME:["017001"]},
+        description:"Adams fixture description", instruction:"Adams fixture instruction",
+        expires:new Date(Date.now() + 3600000).toISOString()
+      }}]}});
+    });
+    const choose = async name => {
+      await page.locator("#search").fill(name.split(",")[0]);
+      await page.locator("#county-matches").getByRole("button",{name,exact:true}).click();
+    };
+    const status = page.locator("#resident-status");
+    await page.goto(base);
+    await page.locator("#resident-heading").waitFor();
+    assert.equal(await page.locator("main #map, a[href^='check.html']").count(),0);
+    assert.deepEqual(areasRequested,[]);
+    await choose(adams);
+    await status.filter({hasText:/checking|loading/i}).waitFor();
+    release();
+    await page.locator("#resident-list article").getByText("Adams fixture instruction",{exact:true}).waitFor();
+    assert.match(await status.innerText(), /Adams/);
+    await page.locator("#change-area").click();
+    await choose(accomack);
+    await status.filter({hasText:/no active/i}).waitFor();
+    assert.match(await page.locator("#current-area").innerText(),/Accomack/);
+    assert.equal(await page.locator("#resident-list article").count(),0);
+    await page.reload();
+    await status.filter({hasText:/no active/i}).waitFor();
+    assert.ok(areasRequested.includes("IL") && areasRequested.includes("VA"));
+    assert.ok(areasRequested.every(area => area === "IL" || area === "VA"));
+    assert.match(await page.locator("#current-area").innerText(),/Accomack/);
+    available = false;
+    await page.locator("#refresh-live").click();
+    await status.filter({hasText:/unavailable|unknown|could not|couldn.t/i}).waitFor();
+    assert.doesNotMatch(await status.innerText(),/no active/i);
+
+    await page.locator("html").evaluate(el => { el.style.fontSize = "200%"; });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),true);
+    await page.locator("header nav a[href='map.html']").click();
+    assert.equal(await page.locator("a[href^='check.html']:visible").count(),0);
+    await choose(adams);
+    await page.locator("#county-live-link").waitFor();
+    assert.equal(await page.locator("a[href^='check.html']:visible").count(),1);
+    assert.equal(new URL(await page.locator("#county-check-link").getAttribute("href"),base).searchParams.get("county"),"17001");
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("alertgap-check-preferences")).county),"51001");
+    available = true;
+    await page.locator("html").evaluate(el => { el.style.fontSize = "200%"; });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),true);
+    await page.locator("#county-live-link").click();
+    await page.locator("#resident-list article").getByText("Adams fixture instruction",{exact:true}).waitFor();
+    assert.match(await page.locator("#current-area").innerText(),/Adams/);
+  } finally { await page.close(); }
+}
+
 (async () => {
   const browser = await chromium.launch({channel:process.env.BROWSER_CHANNEL || undefined});
   try {
@@ -99,15 +165,25 @@ const { chromium } = require("playwright");
     await page.locator("#find-counties").click();
     await page.locator("#place-matches").getByRole("button",{name:"Maui County, Hawaii",exact:true}).click();
     await page.locator("#save-lang").fill("Spanish");
-    await page.locator("#save-place button").click();
+    await page.locator("#save-lang").press("Tab");
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("alertgap-check-preferences")).language === "Spanish");
+    assert.match(await page.locator("#current-area").innerText(),/Maui/);
+    await page.goto(new URL("map.html?county=15009",base).href);
     await page.locator("#map path.county").first().waitFor({state:"visible"});
     assert.equal((await page.locator("#map path.county").count()),3222);
-    await page.waitForFunction(() => document.querySelector("#my-place").textContent.includes("Maui"));
-    assert.ok((await page.locator("#details a[href^='practice.html']").first().getAttribute("href")).includes("lang=Spanish"));
+    await page.locator("header nav a[href='welcome.html']").click();
+    await page.locator("main a[href='practice.html']").click();
+    await page.locator("#place").waitFor();
+    await page.waitForFunction(() => document.getElementById("place")?.value.includes("Maui") &&
+      document.getElementById("lang")?.value === "Spanish");
+    await page.goto(new URL("map.html?county=15009",base).href);
+    await page.locator("#county-live-link").click();
+    assert.equal(await page.locator("#save-lang").inputValue(),"Spanish");
     await page.locator("#forget-place").click();
-    assert.equal(await page.locator("#my-place").isVisible(),false);
+    await page.locator("#search").waitFor();
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("alertgap-check-preferences")).county),"");
     assert.deepEqual(errors,[]);
-    console.log("Passed saved county, agency translation, original, update, cancellation, expiry, offline reload, coverage and phone layout.");
+    await checkResidentJourney(browser, base);
+    console.log("Passed Adams and Accomack county selection, active/empty/unavailable states, map handoff, 200% text, saved settings, agency translation, update, cancellation, expiry and offline reload.");
   } finally { await browser.close(); }
 })().catch(error => {console.error(error); process.exitCode=1;});

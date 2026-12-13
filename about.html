@@ -17,13 +17,13 @@
   <script src="practice-copy.js"></script>
 </head>
 <body>
+  <a class="skip-main" href="#main" data-i18n>Skip to content</a>
   <header>
     <a class="site-brand" href="welcome.html"><span class="signal-mark" aria-hidden="true"></span>AlertGap</a>
     <nav aria-label="Main" data-i18n-label="Main">
-      <a href="index.html" data-i18n>Home</a>
-      <a href="practice.html" data-i18n>See an alert</a>
-      <a href="check.html" data-i18n>Check a translation</a>
-      <a href="translate.html" data-i18n>Translate</a>
+      <a href="index.html" data-i18n>Live alerts</a>
+      <a href="map.html" data-i18n>Gap map</a>
+      <a href="welcome.html" data-i18n>All tools</a>
       <a href="about.html" class="active" aria-current="page" data-i18n>About</a>
     </nav>
     <div data-language-picker></div>
@@ -31,7 +31,7 @@
   <div id="my-place" class="my-place" hidden></div>
 
   <p data-language-notice hidden></p>
-  <main class="narrow">
+  <main id="main" tabindex="-1" class="narrow">
     <h1 data-i18n>Why AlertGap exists</h1>
     <p data-i18n>The 2023 Maui wildfire highlighted gaps in warning languages. Even with 13 languages in the FCC plan, some communities need others.</p>
     <h2 id="coverage" data-i18n>Where it works</h2>
