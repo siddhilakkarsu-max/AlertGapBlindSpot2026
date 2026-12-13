@@ -138,6 +138,15 @@ function escapeText(s) {
   return String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 }
 
+// Address for the practice alert showing the FCC template that matches a live alert, in the
+// county's first locally named language if there is one (the page then finds an approved translation).
+function practiceParams(fips, tpl, event) {
+  const q = { county: fips, type: tpl, live: event };
+  const named = (LOCAL[fips] || [])[0];
+  if (named) q.lang = named.language;
+  return new URLSearchParams(q);
+}
+
 // The "Active NWS alerts now" box on a county card: each alert, and whether an FCC template matches it.
 function liveAlerts(fips, name) {
   const list = LIVE[fips];
@@ -147,7 +156,8 @@ function liveAlerts(fips, name) {
     return `<li><strong>${escapeText(a.event)}</strong> · ${escapeText(a.senderName || "")}
       ${a.expires ? `· until ${escapeText(new Date(a.expires).toLocaleString())}` : ""}
       · language: ${escapeText(a.language || "not stated")}
-      ${tpl ? `<br><a href="translate.html?${new URLSearchParams({ county: fips, name: name || fips, template: tpl })}">FCC template "${escapeText(tpl)}" exists → see or add translations</a>`
+      ${tpl ? `<br><a class="brief-link" href="practice.html?${practiceParams(fips, tpl, a.event)}">See this alert in other languages →</a>
+               <br><a href="translate.html?${new URLSearchParams({ county: fips, name: name || fips, template: tpl })}">Add or review translations of the "${escapeText(tpl)}" template</a>`
             : `<br><span class="note">No FCC multilingual template for this alert type.</span>`}</li>`;
   }).join("");
   return `<div class="live-box"><h4>Active NWS alerts now</h4><ul>${items}</ul></div>`;

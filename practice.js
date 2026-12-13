@@ -42,6 +42,12 @@ Promise.all([
   templates.forEach(x => el("type").add(new Option(x.type, x.type)));
   counties.forEach(x => el("place-list").appendChild(new Option(x.name)));
   setCounty(counties.find(x => x.fips === params.get("county")) || null, params.get("type"), params.get("lang"));
+  // Opened from a live alert on the map: say which real alert this template matches.
+  if (params.get("live") && county) {
+    el("live-note").innerHTML = `<p class="live-box">The National Weather Service has an active
+      <strong>${escP(params.get("live"))}</strong> for ${escP(county.name)}. This is the FCC template for it,
+      with practice details. Check the official alert for the real details.</p>`;
+  }
 }).catch(() => { el("alert-text").textContent = "Could not load the alert templates."; });
 
 // ---------------------------------------------------------------- controls
