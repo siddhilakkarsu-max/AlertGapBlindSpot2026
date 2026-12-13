@@ -8,6 +8,8 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="locale.css">
+  <link rel="stylesheet" href="shell.css">
+  <link rel="stylesheet" href="interior.css">
   <script src="site-copy.js"></script>
   <script src="check-copy.js"></script>
   <script src="library-copy.js"></script>
@@ -16,13 +18,13 @@
 </head>
 <body>
   <header>
-    <h1>AlertGap</h1>
-    <nav>
+    <a class="site-brand" href="welcome.html"><span class="signal-mark" aria-hidden="true"></span>AlertGap</a>
+    <nav aria-label="Main" data-i18n-label="Main">
       <a href="index.html" data-i18n>Gap map</a>
       <a href="index.html#local-alerts" data-i18n>Live alerts for my area</a>
       <a href="check.html" data-i18n>Check a translation</a>
       <a href="practice.html" data-i18n>Practice alert</a>
-      <a href="translate.html" class="active" data-i18n>Translation library</a>
+      <a href="translate.html" class="active" aria-current="page" data-i18n>Translation library</a>
       <a href="brief.html" data-i18n>Gap brief</a>
       <a href="about.html" data-i18n>About</a>
     </nav>
@@ -33,6 +35,7 @@
   <p data-language-notice hidden></p>
   <main>
     <section class="intro">
+      <h1 data-i18n>Translation library</h1>
       <p data-i18n>Translate a warning or check someone’s wording. Community translations need two independent reviews.</p>
     </section>
 

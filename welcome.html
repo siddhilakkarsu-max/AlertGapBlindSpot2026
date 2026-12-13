@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n>Welcome to AlertGap</title>
+  <meta name="description" content="Read local U.S. weather alerts, check warning translations, and find communities that need alerts in more languages.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="locale.css">
+  <link rel="stylesheet" href="shell.css">
+  <link rel="stylesheet" href="welcome.css">
+  <script defer src="welcome-copy.js"></script>
+  <script defer src="locale.js"></script>
+</head>
+<body class="welcome">
+  <a class="skip-home" href="#main" data-i18n>Skip to content</a>
+  <header>
+    <a class="site-brand" href="welcome.html" aria-current="page"><span class="signal-mark" aria-hidden="true"></span>AlertGap</a>
+    <nav aria-label="Main" data-i18n-label="Main">
+      <a href="index.html#gap-map" data-i18n>Gap map</a>
+      <a href="translate.html" data-i18n>Translation library</a>
+      <a href="about.html" data-i18n>About</a>
+    </nav>
+    <div data-language-picker></div>
+  </header>
+  <p data-language-notice hidden></p>
+  <main id="main">
+    <section class="welcome-hero" aria-labelledby="headline">
+      <div class="hero-copy">
+        <h1 id="headline"><span data-i18n>Emergency alerts,</span> <em data-i18n>in your language.</em></h1>
+        <p data-i18n>Read local U.S. weather warnings and see translations when available. Help your community check the wording so people know what to do.</p>
+        <div class="hero-actions">
+          <a class="primary-action" href="index.html#local-alerts"><span data-i18n>View local alerts</span><i class="arrow" aria-hidden="true"></i></a>
+          <a class="secondary-action" href="index.html#gap-map"><span data-i18n>Explore the gap map</span><i class="arrow" aria-hidden="true"></i></a>
+        </div>
+      </div>
+      <figure class="warning-scene" aria-labelledby="scene-title">
+        <picture aria-hidden="true">
+          <source media="(max-width: 40rem)" srcset="assets/welcome-coast-mobile.webp">
+          <img src="assets/welcome-coast.webp" alt="" width="1440" height="720">
+        </picture>
+        <div class="warning-sheet">
+          <div id="scene-title"><span class="example-label" data-i18n>Demo only</span>
+            <strong data-i18n>Tsunami warning</strong>
+          </div>
+          <dl class="language-pair">
+            <div lang="en" dir="ltr"><dt>English</dt><dd>Get away from coastal waters. Move to high ground or inland now.</dd></div>
+            <div class="example-translation" lang="es" dir="ltr"><dt>Español</dt><dd>Aléjese ahora mismo de las aguas costeras y diríjase a terrenos elevados o hacia el interior.</dd></div>
+          </dl>
+        </div>
+      </figure>
+    </section>
+    <section class="welcome-tools" aria-labelledby="tools-title">
+      <h2 id="tools-title" data-i18n>Help close the language gap</h2>
+      <div class="tool-links">
+        <a href="check.html">
+          <h3><span data-i18n>Check a translation</span><i class="arrow" aria-hidden="true"></i></h3>
+          <p data-i18n>Compare a demo warning with the original and suggest clearer wording.</p>
+        </a>
+        <a href="translate.html">
+          <h3><span data-i18n>Translation library</span><i class="arrow" aria-hidden="true"></i></h3>
+          <p data-i18n>Find warning translations and see which ones still need a reviewer.</p>
+        </a>
+        <a href="brief.html">
+          <h3><span data-i18n>Gap brief</span><i class="arrow" aria-hidden="true"></i></h3>
+          <p data-i18n>See where U.S. counties need warnings in more languages.</p>
+        </a>
+      </div>
+    </section>
+  </main>
+  <footer class="welcome-footer">
+    <a class="site-brand" href="welcome.html"><span class="signal-mark" aria-hidden="true"></span>AlertGap</a>
+    <div>
+      <a href="practice.html" data-i18n>Practice alert</a>
+      <a href="about.html#coverage" data-i18n>Where it works</a>
+      <a href="https://docs.fcc.gov/public/attachments/DA-25-12A1.pdf" data-i18n>Source of the demo wording (FCC)</a>
+    </div>
+  </footer>
+  <script src="offline-shell.js"></script>
+</body>
+</html>

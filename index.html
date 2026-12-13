@@ -8,14 +8,26 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="locale.css">
+  <link rel="stylesheet" href="shell.css">
+  <link rel="stylesheet" href="interior.css">
+  <script>
+    // Shared links and saved areas continue straight to the existing tools.
+    if (location.pathname.endsWith("/") && !location.hash && !location.search) {
+      try {
+        const choices = JSON.parse(localStorage.getItem("alertgap-check-preferences") || "{}");
+        const place = JSON.parse(localStorage.getItem("alertgap-my-place") || "{}");
+        if (!choices?.country && !place?.fips) location.replace("welcome.html");
+      } catch { /* The map remains available when storage is blocked. */ }
+    }
+  </script>
   <script src="site-copy.js"></script>
   <script src="french-copy.js"></script>
   <script src="locale.js"></script>
 </head>
 <body>
   <header>
-    <h1>AlertGap</h1>
-    <nav>
+    <a class="site-brand" href="welcome.html"><span class="signal-mark" aria-hidden="true"></span>AlertGap</a>
+    <nav aria-label="Main" data-i18n-label="Main">
       <a href="index.html" class="active" aria-current="page" data-i18n>Gap map</a>
       <a href="#local-alerts" data-i18n>Live alerts for my area</a>
       <a href="check.html" data-i18n>Check a translation</a>
@@ -31,13 +43,14 @@
   <p data-language-notice hidden></p>
   <main>
     <section id="local-alerts" aria-labelledby="resident-heading">
-      <h2 id="resident-heading" data-i18n>Live alerts for my area</h2>
+      <h1 id="resident-heading" data-i18n>Live alerts for my area</h1>
       <p id="resident-status" role="status" data-i18n>Checking the National Weather Service...</p>
       <div id="resident-list"></div>
       <a href="#search" data-i18n>Pick a county</a>
       <button id="refresh-live" class="secondary" type="button" data-i18n>Refresh alerts</button>
     </section>
     <section class="intro">
+      <h2 id="gap-map" data-i18n>Gap map</h2>
       <p data-i18n>Find counties where residents may need warnings in more languages. Search a county to see its language groups and disaster risks.</p>
       <p><a class="check-link" href="check.html" data-i18n>Check an alert translation</a></p>
     </section>

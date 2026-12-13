@@ -1,0 +1,190 @@
+/* The tool pages keep their native controls, data colors and print layout. */
+@media screen {
+  body, body.checker {
+    background: #f8f7f4;
+    color: #252522;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+
+  main {
+    --tool-ink: #252522;
+    --tool-muted: #55564f;
+    --tool-accent: #914025;
+    --tool-line: #d8d6ce;
+    --tool-tint: #f4eee8;
+    --tool-space: clamp(1rem, 2.7vw, 2.25rem);
+  }
+  body main, body.checker main {
+    box-sizing: border-box;
+    max-width: 78rem;
+    min-inline-size: 0;
+    padding: clamp(1.4rem, 4vw, 3.4rem) clamp(1rem, 4vw, 3rem) clamp(3rem, 6vw, 6rem);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+  body main.narrow { max-width: 57rem; }
+  main :is(h1, h2, h3, h4) {
+    color: var(--tool-ink);
+    line-height: 1.15;
+    letter-spacing: -.027em;
+    text-wrap: pretty;
+  }
+  main h2 { margin-block: 0 .7rem; font-size: clamp(1.4rem, 2.5vw, 2rem); }
+  main h3 { margin-block: 1.3rem .5rem; font-size: clamp(1.15rem, 1.8vw, 1.45rem); }
+  main p { max-width: 78ch; }
+  main a, .checker main a, main summary, .checker main summary {
+    color: var(--tool-accent);
+    text-decoration-thickness: .075em;
+    text-underline-offset: .18em;
+  }
+  main summary { padding-block: .4rem; font-weight: 650; }
+  main :is(input, select, textarea):not([type="checkbox"], [type="radio"]) {
+    background-color: white;
+    border: 1px solid #85857c;
+    border-radius: .52rem;
+    padding: .65rem .75rem;
+    font-size: 1rem;
+    line-height: 1.4;
+    color: var(--tool-ink);
+    max-inline-size: 100%;
+    min-inline-size: 0;
+  }
+  main input::placeholder, main textarea::placeholder { color: #67675f; opacity: 1; }
+  main textarea[readonly] { background: #f6f5f1; }
+  main textarea { resize: vertical; }
+  main :is(input, textarea, select, button, a, summary):focus-visible,
+  .checker main :is(input, textarea, select, button, a, summary):focus-visible {
+    outline: .2rem solid #884321;
+    outline-offset: .16rem;
+  }
+  main label:not(.pic), .checker main label { margin-block: .85rem .3rem; font-weight: 600; }
+  main button, main .file-btn, main .check-link {
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    min-block-size: 2.75rem;
+    border-radius: .55rem;
+    font-weight: 650;
+    line-height: 1.3;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  main button:not(.secondary, .link, .text-button), main .check-link {
+    background-color: var(--tool-accent);
+    color: #fff;
+  }
+  main :is(button.secondary, .file-btn), .checker main button.secondary {
+    border-color: #b6b2a8;
+    color: var(--tool-ink);
+    background: #fff;
+  }
+  main .check-link { padding: .75rem 1.1rem; }
+  main :is(button.link, .text-button), .checker main .text-button {
+    color: var(--tool-accent);
+    text-align: start;
+  }
+  main button:disabled { cursor: default; opacity: .58; }
+  main .note, main .meta, main .history, main .english, main .moe, main .brief-table th {
+    color: var(--tool-muted);
+  }
+  .my-place { background: #eeeee8; color: #353830; border-color: var(--tool-line, #d8d6ce); }
+  main .intro { max-width: 64ch; margin-block: 1.5rem; color: var(--tool-muted); }
+  main > .intro:first-child { margin-block-start: 0; }
+  main .intro p:first-child { margin-block-start: 0; }
+  main .layout { gap: 1.25rem; }
+  #local-alerts, .map-box, #panel, main .card, .practice-controls, .checker .reader,
+  .settings-layout #lookup, .checker #template-panel {
+    background: #fff;
+    border: 1px solid var(--tool-line);
+    border-radius: 1rem;
+    padding: var(--tool-space);
+  }
+  #local-alerts { max-width: none; border-inline-start: .32rem solid var(--tool-accent); }
+  #resident-heading, .practice-controls > :is(h1, h2), main.narrow > h1, main.narrow > h2:first-child,
+  main .intro > h1, #brief > :is(h1, h2), .checker main > h1 {
+    font-size: clamp(2rem, 4.1vw, 3.45rem);
+    font-weight: 690;
+    letter-spacing: -.046em;
+    margin-block: 0 .65rem;
+  }
+  #local-alerts :is(a, button) { margin-block: .35rem; }
+  #local-alerts article, .save-place, .entry { border-color: var(--tool-line); }
+  .map-box { padding: clamp(.75rem, 2vw, 1.6rem); }
+  #legend { gap: .6rem 1.2rem; margin-block: .85rem; font-size: .94rem; color: var(--tool-muted); }
+  #status { margin-block: .6rem 0; color: var(--tool-muted); }
+  .big { font-variant-numeric: tabular-nums; color: var(--tool-accent); }
+  main .context-box, main .evidence { background-color: #eeeae2; border-radius: .6rem; }
+  main .lang-chip { border-color: #ac9d91; color: var(--tool-accent); padding: .4rem .7rem; }
+  main .lang-chip:hover { background: var(--tool-tint); }
+  main > .layout ~ section {
+    margin-block-start: clamp(2rem, 4vw, 3.5rem);
+    padding-block-start: 1.5rem;
+    border-block-start: 1px solid var(--tool-line);
+  }
+  main .table-box, .brief .brief-table-wrap { border: 1px solid var(--tool-line); border-radius: .65rem; background: #fff; }
+  main table { font-size: .98rem; font-variant-numeric: tabular-nums; }
+  main :is(th, td), .brief-table :is(th, td) { text-align: start; padding: .65rem .8rem; border-color: #e6e4dd; }
+  main thead { background: #edece6; }
+  main th { color: #40423b; }
+  main .brief-table { margin-block: 0; }
+  .card h2 { margin-block-start: 0; }
+  main .entry { padding-block: 1.1rem; }
+  main .badge { display: inline-block; font-size: .85rem; font-weight: 650; }
+  main .io { margin-block: 1.25rem; }
+  main .io input[type="file"] { width: auto; }
+  .checklist li { flex-wrap: wrap; padding-block: .6rem; }
+  .checklist li button { margin: 0; margin-inline-start: auto; }
+
+  .checker main { --ink: var(--tool-ink); --accent: var(--tool-accent); }
+  .checker main > h1 { margin-block-end: 1rem; }
+  .checker .settings-layout { gap: clamp(1rem, 2vw, 1.65rem); }
+  .checker .summary-row { border-color: var(--tool-line); padding-block-end: .45rem; }
+  .settings-layout #lookup { padding: clamp(.9rem, 1.6vw, 1.4rem); }
+  #sidebar-title { font-size: 1.35rem; }
+  .checker .reader { border-top: .24rem solid var(--tool-accent); }
+  .checker #template-panel { padding: clamp(.85rem, 2vw, 1.4rem); }
+  .checker #warning-list button { background-color: white; color: var(--tool-ink); border-color: #b6b2a8; }
+  .checker #warning-list button[aria-pressed="true"] { background: var(--tool-tint); border-color: var(--tool-accent); }
+  #warning-list .selected-mark { color: var(--tool-accent); }
+  #country-options li:is(:hover, [aria-selected="true"]) { background: var(--tool-tint); color: var(--tool-ink); }
+  .checker #translated-text { max-width: 65ch; line-height: 1.55; }
+  #english-disclosure { border-block-start: 1px solid var(--tool-line); padding-block-start: .25rem; }
+  #language-title, #translation-status { color: #524c43; }
+  .demo-label, .phone-title { color: #68430c; background: #fff0c8; }
+  #sources, #review-panel { border-color: var(--tool-line); }
+  #phrase-help, .checker .helper { color: var(--tool-muted); }
+
+  body main.practice { max-width: 67rem; gap: clamp(1.1rem, 4vw, 3.25rem); }
+  .practice-controls, .practice .phone-wrap { min-width: 0; }
+  .practice-controls > :is(h1, h2) { margin-block-end: 1.35rem; }
+  .phone { background: #282923; padding: clamp(.7rem, 2vw, 1rem); border-radius: 1.6rem; }
+  .phone-alert { background: #fffcf6; padding: clamp(1rem, 2vw, 1.4rem); border-radius: 1rem; }
+  .phone-title, .demo-label { display: inline-block; padding: .18rem .6rem; border-radius: .35rem; }
+  .phone-text { font-size: 1.125rem; line-height: 1.55; margin-block-start: .8rem; }
+  .check { background: white; border-color: var(--tool-line); border-radius: .75rem; padding: .9rem; }
+  .check-q { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
+  .pic { flex-wrap: wrap; min-width: 0; }
+  .pic-label { font-size: .96rem; color: var(--tool-ink); }
+  .pic:has(input:checked) { background: var(--tool-tint); border-color: var(--tool-accent); }
+  .brief .kicker { font-weight: 650; color: var(--tool-muted); }
+  main.brief > .toolbar { margin-block: .6rem 1.5rem; }
+  main.brief > .toolbar button { margin-block-start: 0; }
+  #brief > h2 { font-size: clamp(1.55rem, 2.8vw, 2.3rem); }
+  .brief .headline { border: 0; border-inline-start: .3rem solid var(--tool-accent); background: var(--tool-tint); }
+  .brief .big { font-size: clamp(2rem, 4vw, 3.2rem); line-height: 1.2; }
+  main.narrow:not(.brief) > h2:not(:first-child) {
+    padding-block-start: 1.3rem;
+    margin-block-start: 2rem;
+    border-block-start: 1px solid var(--tool-line);
+  }
+  main.narrow li { margin-block: .5rem; }
+  main.narrow > details { border: 1px solid var(--tool-line); background: #fff; border-radius: .65rem; padding: .5rem .85rem; }
+}
+@media screen and (max-width: 48rem) {
+  main .table-box, .brief-table-wrap { max-inline-size: 100%; }
+  #refresh-live { margin-inline: .35rem 0; }
+  main #panel, main .card { flex-basis: 100%; }
+  .practice { grid-template-columns: minmax(0, 1fr); }
+}
+@media screen and (forced-colors: active) {
+  main .phone-title, main .demo-label, main .badge { border: 1px solid CanvasText; }
+}
