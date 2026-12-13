@@ -1,6 +1,12 @@
 // Interface labels only and alert messages keep their agency wording
 (() => {
   const rows = {
+    "This area will open next time.":["Daytoy a lugar ti lukatan iti sumaruno a panagbisita.","Esta zona se abrirá la próxima vez.","ستفتح هذه المنطقة في الزيارة القادمة.","Ce lieu s’ouvrira à votre prochaine visite."],
+    "Forget this area":["Lipaten daytoy a lugar","Olvidar esta zona","إزالة هذه المنطقة","Oublier ce lieu"],
+    "Live alerts in your language":["Dagiti agdama a ballaag iti pagsasaom","Alertas en tu idioma","تنبيهات مباشرة بلغتك","Alertes en cours dans votre langue"],
+    "See current weather warnings and available translations for your U.S. county.":["Kitaen dagiti agdama a ballaag ti paniempo ken dagiti magun-od a patarus para iti kondadom idiay Estados Unidos.","Consulta los avisos meteorológicos de tu condado en EE. UU. y las traducciones disponibles.","اطّلع على تنبيهات الطقس الحالية لمقاطعتك في الولايات المتحدة والترجمات المتاحة.","Consultez les alertes météo en cours pour votre comté aux États-Unis et les traductions disponibles."],
+    "Warning source":["Pagtaudan dagiti ballaag","Fuente de los avisos","مصدر التنبيهات","Source des alertes"],
+    "Read warnings":["Basaen dagiti ballaag","Leer los avisos","قراءة التنبيهات","Lire les alertes"],
     "Show languages":["Ipakita dagiti pagsasao","Mostrar idiomas","عرض اللغات","Afficher les langues"],
     "Pick a language or type your own.":["Pumili iti pagsasao wenno i-type ti pagsasaom.","Elige un idioma o escribe el tuyo.","اختر لغة أو اكتب اسم لغتك.","Choisissez une langue ou saisissez la vôtre."],
     "Skip to live alerts":["Mapan kadagiti agdama a ballaag","Ir a las alertas actuales","انتقل إلى التنبيهات الحالية","Aller aux alertes en cours"],

@@ -2,6 +2,27 @@
 // sent anywhere
 
 const PREFS_KEY = "alertgap-my-place";
+const LAST_LIVE_AREA = "alertgap-last-live-area-v1";
+
+// The last place opened in Live alerts is separate from the user's list of saved areas.
+function lastLiveArea() {
+  try {
+    const p = JSON.parse(localStorage.getItem(LAST_LIVE_AREA));
+    if (/^\d{5}$/.test(p?.county) && typeof p.name === "string" && typeof p.language === "string") {
+      return {country:"US", county:p.county, name:p.name, language:p.language};
+    }
+  } catch { /* Private browsing can disable storage. */ }
+  return null;
+}
+function rememberLiveArea(place) {
+  if (!/^\d{5}$/.test(place?.county)) return;
+  try {
+    localStorage.setItem(LAST_LIVE_AREA, JSON.stringify({county:place.county, name:place.name, language:place.language}));
+  } catch { /* The selection still works during this visit. */ }
+}
+function forgetLiveArea(fips) {
+  try { if (lastLiveArea()?.county === fips) localStorage.removeItem(LAST_LIVE_AREA); } catch { /* Storage unavailable. */ }
+}
 
 // One key per county lets two tabs save different areas without overwriting each other.
 const ResidentAreas = (() => {
@@ -58,6 +79,7 @@ const ResidentAreas = (() => {
 })();
 
 // Older bookmarks and saved places can have a county code without its name.
+// Older saved places can have a county code without a name
 let countyNamesRequest;
 // Looks up a county name from its code
 async function countyDisplayName(fips) {
@@ -106,7 +128,10 @@ function savePrefs(p) {
 function clearPrefs() {
   try {
     const previous = loadPrefs(), key = "alertgap-check-preferences";
-    if (previous) ResidentAreas.remove(previous.fips);
+    if (previous) {
+      ResidentAreas.remove(previous.fips);
+      forgetLiveArea(previous.fips);
+    }
     const old = JSON.parse(localStorage.getItem(key) || "{}");
     if (previous && old.country === "US" && old.county === previous.fips) {
       localStorage.setItem(key, JSON.stringify({...old, county:"", countyName:"", city:"", region:""}));

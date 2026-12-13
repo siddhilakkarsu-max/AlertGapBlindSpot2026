@@ -97,7 +97,7 @@ async function checkPracticeLayout(page) {
     await page.locator('#details').filter({hasText:/Adams County/i}).waitFor();
     await go('about.html');
     await page.locator('#coverage').waitFor();
-    await page.locator('header nav a[href="index.html"]').click();
+    await page.locator('header nav a[href="welcome.html"]').click();
     const paths = await page.locator('main a:visible').evaluateAll(items => items.map(a=>new URL(a.href).pathname.split('/').pop()));
     for (const route of ['alerts.html','check.html','map.html','practice.html','translate.html','brief.html']) {
       assert.ok(paths.includes(route),'Home should link to '+route);

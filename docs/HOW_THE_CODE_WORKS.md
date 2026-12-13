@@ -3,9 +3,9 @@
 This explains the AlertGap code for the team. It covers what each file does, how data
 moves through the site, and where to look when you want to change something.
 
-The site is plain HTML, CSS and JavaScript with no build step and no server code. Every
-page loads data files from the data folder and does all its work in the browser. To run
-it locally, open a terminal in the repo folder, run python -m http.server 8000, and go to
+The public site uses plain HTML, CSS and JavaScript with no build step. Email and text
+delivery uses a separate optional service. To run the website on its own, open a terminal
+in the repo folder, run python -m http.server 8000, and go to
 http://localhost:8000. Opening the HTML files directly (double-clicking) won't work,
 because browsers block pages opened that way from loading the data files.
 
@@ -21,10 +21,10 @@ needs to run Python.
 
 The main pages are:
 
-- index.html: the welcome page, bilingual example, and links to the tools
+- index.html: the entry point, which opens Live alerts and preserves links to older pages
 - alerts.html, resident-page.js and resident-alerts.js: county selection and live weather alerts
 - map.html and app.js: the gap map
-- welcome.html: a compatibility link to Home
+- welcome.html: Home, with a bilingual example and links to the tools
 - check.html and check.js: the translation checker
 - practice.html and practice.js: the practice alert
 - translate.html and library.js: the translation library
@@ -286,9 +286,11 @@ alert table only uses the National Weather Service feed. Puerto Rico is an inset
 
 ## Home, live alerts and the gap map
 
-`index.html` is the welcome page. Its first action opens live alerts at
-`alerts.html`. The bilingual example, national estimates and links to each tool
-also live on Home. Its line icons are bundled locally under `vendor/LICENSE-lucide.txt`.
+`index.html` opens Live alerts at `alerts.html`. After a resident chooses a county,
+that county and alert language are remembered in their browser. **Save area** also
+adds the county to the switchable list. The Home tab (`welcome.html`) contains
+the bilingual example, national estimates and links to each tool. Its line icons
+are bundled locally under `vendor/LICENSE-lucide.txt`.
 
 The saved-county banner and map links open `alerts.html?county=…` directly.
 On `map.html`, selecting a county shows its estimates and links to the warnings

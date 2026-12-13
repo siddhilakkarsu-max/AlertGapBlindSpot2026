@@ -111,6 +111,7 @@ window.AlertLocale = (() => {
     updateNotice();
   }
   // Changes the alert language only. Pages listen for "alertgap:language" and redraw their alerts.
+  // Changes only the alert language and tells pages to redraw their alerts
   function setLanguage(name, persist = true, source = "local") {
     if (typeof name !== "string" || !name.trim()) return;
     const previous = selected;
@@ -124,6 +125,7 @@ window.AlertLocale = (() => {
   }
   // Changes the site language only (the header menu). Redraws all marked text, then tells pages to
   // redraw text they build themselves.
+  // Changes only the site language and redraws all marked text
   function setInterface(name, persist = true, source = "local") {
     const previous = current.code;
     setCurrent(name);

@@ -9,12 +9,13 @@
   const feeds = new Map();
   let areas = ResidentAreas.read();
   let linkedCounty = new URL(location.href).searchParams.get("county");
-  let place = ResidentAlerts.selection();
+  let place = lastLiveArea() || ResidentAlerts.selection();
   let search, lookup, editing = false, changing = false, dirty = false, message = "", saveError = "";
   let expiryTimer;
   const languagePicker = ResidentLanguagePicker.attach(language => {
     if (!place.county) return;
     setAlertLanguage(language);
+    rememberLiveArea(place);
     rememberDraft();
     render();
   });
@@ -38,6 +39,7 @@
     try { savePrefs(area); }
     finally { changing = false; }
   }
+  // Shows a status message
   function showMessage(key) {
     message = key;
     el("find-msg").textContent = t(key);
@@ -103,17 +105,22 @@
     el("area-picker").hidden = picked && !editing;
     el("area-settings").hidden = !picked || editing;
     el("result").hidden = editing;
+    el("resident-update").hidden = editing;
     el("change-area").hidden = editing;
     el("cancel-area").hidden = !editing || !picked;
     el("current-area").textContent = place.name || place.county || "";
     languagePicker.setValue(place.language,place.county);
+    window.ResidentNotifications?.setArea(place.county, place.name, place.language);
     el("place-memory").hidden = !picked || editing;
-    let status = "Selected for this visit.";
+    const last = lastLiveArea();
+    let status = last?.county === place.county && last?.language === place.language
+      ? "This area will open next time." : "Selected for this visit.";
     if (saved) status = saved.lang !== place.language ? "Changes are unsaved." :
       ResidentAreas.temporary(saved.fips) ? "Saved for this visit only." : "Saved only in this browser.";
     const note = t(saveError || status);
     if (el("memory-status").textContent !== note) el("memory-status").textContent = note;
-    el("forget-place").hidden = !saved;
+    el("forget-place").hidden = !saved && last?.county !== place.county;
+    el("forget-place").textContent = t(saved ? "Remove saved area" : "Forget this area");
     const feed = feedFor(place.county);
     el("refresh-live").hidden = !picked;
     el("refresh-live").disabled = Boolean(feed?.busy);
@@ -122,6 +129,7 @@
     clearTimeout(expiryTimer);
     if (Number.isFinite(next)) expiryTimer = setTimeout(render,Math.max(1,Math.min(2147483647,next - Date.now())));
   }
+  // Downloads fresh warnings for the chosen county
   async function refreshState(state) {
     const feed = feeds.get(state) || {};
     if (!state || feed.busy) return;
@@ -139,6 +147,7 @@
     }
   }
   // Fetch once per state even when several saved counties share it.
+  // Starts loading warnings for the chosen county state
   function activate(force = false) {
     const states = new Set([...areas.keys(),place.county].filter(Boolean).map(AlertGapCounties.stateCode));
     for (const state of feeds.keys()) if (!states.has(state)) feeds.delete(state);
@@ -148,13 +157,15 @@
       if (force || !feed?.checked || feed.failed || Date.now() - feed.checked >= 60000) refreshState(state);
     }
   }
-  function openCounty(row, switchSaved = false) {
+  // Saves the chosen county
+  function openCounty(row, remember = false) {
     linkedCounty = null;
     const saved = areas.get(row.fips);
     const language = drafts.get(row.fips) || saved?.lang || place.language || "English";
     place = {country:"US",county:row.fips,name:counties.get(row.fips)?.name || row.name,language};
-    if (switchSaved && saved) saveActivePreference(saved);
+    if (remember && saved) saveActivePreference(saved);
     setAlertLanguage(language);
+    if (remember) rememberLiveArea(place);
     rememberDraft();
     editURL(row.fips);
     editing = false;
@@ -164,16 +175,17 @@
   }
   // Saves the county and moves focus to it
   function selectCounty(row) {
-    openCounty(row,areas.has(row.fips));
+    openCounty(row,true);
     el("current-area").focus();
   }
+  // Brings back the saved county when returning to the page
   function restore(keepCurrent = false) {
     if (changing || linkedCounty) return;
     const hadSavedArea = areas.has(place.county);
     areas = ResidentAreas.read();
     const typingLanguage = document.activeElement === el("save-lang") && el("save-lang").value !== place.language;
     if (!dirty && !editing && !typingLanguage && !ResidentAreas.temporary(place.county)) {
-      const shared = ResidentAlerts.selection();
+      const shared = lastLiveArea() || ResidentAlerts.selection();
       const currentSaved = areas.get(place.county);
       if (!keepCurrent || !place.county || (hadSavedArea && !currentSaved)) place = shared;
       else if (shared.county === place.county) place = shared;
@@ -221,6 +233,7 @@
     ResidentAreas.save(area);
     areas = ResidentAreas.read();
     saveActivePreference(area);
+    rememberLiveArea(place);
     rememberDraft();
     activate();
   };
@@ -253,6 +266,7 @@
       return;
     }
     drafts.delete(fips);
+    forgetLiveArea(fips);
     areas = ResidentAreas.read();
     changing = true;
     try { if (loadPrefs()?.fips === fips) clearPrefs(); }
@@ -294,7 +308,9 @@
   });
   document.addEventListener("visibilitychange",() => { if (!document.hidden) activate(); });
   setInterval(() => { if (!document.hidden) activate(true); },60000);
+  // Older saved places kept the alert language next to the county
   setAlertLanguage(place.language);
+  // A link to a different county must never show warnings for an older place
   if (linkedCounty && place.county !== linkedCounty) place = {country:"US",language:place.language};
   activate();
   loadCounties();
