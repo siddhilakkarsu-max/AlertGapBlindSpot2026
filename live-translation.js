@@ -200,5 +200,48 @@ window.AlertGapTranslation = (() => {
     }, signal);
   }
 
-  return {prepare,translate};
+  // UI translations use the same device pack as warnings. Only the locale module's
+  // published English labels enter this path, before values such as a county are filled in.
+  async function translateLabels(keys, code, signal) {
+    const target = locale(code);
+    const results = [];
+    if (target === "en" || signal.aborted) return results;
+    let device;
+    try { device = await within(devicePack("en", target), 1500); } catch { /* Try the public copy below. */ }
+    const separator = " ||| ";
+    const waiting = [];
+    for (const key of keys) {
+      if (signal.aborted) return results;
+      if (device) {
+        try {
+          const value = await within(device.translate(key), 3500);
+          if (typeof value === "string" && value.trim()) {
+            results.push([key,value.trim()]);
+            continue;
+          }
+        } catch { device = null; }
+      }
+      waiting.push(key);
+    }
+    // Pack short labels together within the existing 500-byte limit. Never guess
+    // which button a translation belongs to if the provider drops a separator.
+    while (waiting.length && !signal.aborted && navigator.onLine !== false) {
+      const batch = [waiting.shift()];
+      while (waiting.length && utf8.encode([...batch,waiting[0]].join(separator)).length <= 500) {
+        batch.push(waiting.shift());
+      }
+      try {
+        const parts = [];
+        for (const chunk of chunks(batch.join(separator))) {
+          if (signal.aborted) return results;
+          parts.push(await sharedSegment(chunk,"en",target,"interface"));
+        }
+        const values = parts.join(" ").split(/\s*\|\s*\|\s*\|\s*/);
+        if (values.length === batch.length) batch.forEach((key,i) => results.push([key,values[i].trim()]));
+      } catch { break; }
+    }
+    return results;
+  }
+
+  return {prepare,translate,translateLabels};
 })();

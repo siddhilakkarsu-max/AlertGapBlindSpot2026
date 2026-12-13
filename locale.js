@@ -4,22 +4,18 @@ window.AlertLocale = (() => {
   "use strict";
   const settingsKey = "alertgap-check-preferences";
   const standaloneKey = "alertgap-interface-language";
-  const locales = [
-    { name: "English", code: "en", label: "English", aliases: ["en", "en-us"] },
-    { name: "French", code: "fr", label: "Français", aliases: ["fr", "fr-ca", "fr-fr", "français", "francais"] },
-    { name: "Ilocano", code: "ilo", label: "Ilokano", aliases: ["ilo", "ilokano"] },
-    { name: "Spanish", code: "es", label: "Español", aliases: ["es", "español"] },
-    { name: "Arabic", code: "ar", label: "العربية", aliases: ["ar", "العربية"] }
-  ];
-  const words = { ilo: Object.create(null), es: Object.create(null), ar: Object.create(null), fr: Object.create(null) };
+  // The old controls now share one language. Keep the legacy keys for returning visitors.
+  const {choices:locales, lookup:findLanguage} = window.AlertGapLanguages;
+  const words = Object.create(null);
+  const publicKeys = new Set();
   const missing = new Set();
   const pendingOriginals = new WeakMap();
   let selected = "English", current = locales[0], notice, picker;  // Selected is the alert language and current is the site language
   // Finds one of the five interface languages by name or code
   function lookup(name) {
-    const folded = name.trim().normalize("NFKC").toLowerCase();
-    return locales.find(l => l.name.toLowerCase() === folded || l.aliases.includes(folded));
+    return findLanguage(name);
   }
+  const languageCode = name => lookup(name)?.code || "";
   // Alert language can be any language name
   function setSelected(value) {
     const name = typeof value === "string" ? value.trim() : "";
@@ -27,16 +23,23 @@ window.AlertLocale = (() => {
   }
   // Site language is one of the five interface languages or English
   function setCurrent(value) {
-    current = lookup(typeof value === "string" ? value : "") || locales[0];
+    current = lookup(value) || locales[0];
+    words[current.code] ||= Object.create(null);
     document.documentElement.lang = current.code;
-    document.documentElement.dir = current.code === "ar" ? "rtl" : "ltr";
+    document.documentElement.dir = /^(ar|ur|he|fa|yi|ps|sd|ug|dv|ckb)(-|$)/i.test(current.code) ||
+      /-(Arab|Hebr|Thaa|Adlm)(-|$)/i.test(current.code) ? "rtl" : "ltr";
+    resetCopy();
   }
   // The saved alert language or English
   function restore() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(settingsKey) || "{}");
-      return saved?.language || "English";
-    } catch { return "English"; }
+    // A damaged legacy entry must not prevent another saved choice from loading.
+    for (const [key,field] of [[settingsKey,"language"],["alertgap-last-live-area-v1","language"],["alertgap-my-place","lang"]]) {
+      try {
+        const value = JSON.parse(localStorage.getItem(key))?.[field];
+        if (typeof value === "string" && value.trim()) return value;
+      } catch { /* Continue to the next source. */ }
+    }
+    return restoreInterface();
   }
   // The saved site language or English
   function restoreInterface() {
@@ -44,30 +47,114 @@ window.AlertLocale = (() => {
   }
   // Adds interface translations grouped by language
   function add(catalogs) {
-    for (const code of Object.keys(words)) Object.assign(words[code], catalogs[code] || {});
+    for (const [code, rows] of Object.entries(catalogs || {})) {
+      const bucket = words[code] ||= Object.create(null);
+      for (const [key,value] of Object.entries(rows || {})) {
+        publicKeys.add(key);
+        if (value) bucket[key] = value;
+      }
+    }
   }
   // Adds interface translations given as rows in Ilocano and Spanish and Arabic order
   function addRows(rows) {
     for (const [en, row] of Object.entries(rows || {})) {
-      ["ilo", "es", "ar"].forEach((code, i) => { if (row[i]) words[code][en] = row[i]; });
+      publicKeys.add(en);
+      ["ilo", "es", "ar"].forEach((code, i) => {
+        if (row[i]) (words[code] ||= Object.create(null))[en] = row[i];
+      });
     }
+  }
+  add(window.AlertGapInterfaceCopy);
+  add(window.AlertGapActionCopy);
+  add(window.AlertGapLiveCopy);
+
+  // The cache stores only public UI templates, never interpolated values or user input.
+  // Keep it separate from the warning wording, feedback and community review records.
+  let copy;
+  const tokens = text => (text.match(/\{\w+\}|\[[A-Z_ ]+\]/g) || []).sort().join("|");
+  function validLabel(key, value) {
+    return typeof value === "string" && value.trim() && !/[<>]/.test(value) &&
+      value.length <= key.length * 5 + 100 && tokens(key) === tokens(value);
+  }
+  function resetCopy() {
+    copy?.controller.abort();
+    clearTimeout(copy?.timer);
+    const cacheKey = "alertgap-ui-v1:" + current.code;
+    copy = {cacheKey, controller:new AbortController(), cache:Object.create(null),
+      queue:new Set(), attempted:new Set(), busy:false};
+    missing.clear();
+    if (current.code === "en") return;
+    try {
+      const saved = JSON.parse(localStorage.getItem(cacheKey) || "{}");
+      for (const [key,value] of Object.entries(saved)) {
+        if (validLabel(key,value)) copy.cache[key] = value;
+      }
+    } catch { /* Translation also works without storage. */ }
+  }
+  function requestLabel(key) {
+    if (!publicKeys.has(key) || copy.attempted.has(key) || !/[a-z]/i.test(key)) return;
+    copy.attempted.add(key);
+    copy.queue.add(key);
+    if (!copy.busy && !copy.timer) copy.timer = setTimeout(fetchLabels,80);
+  }
+  async function fetchLabels() {
+    const state = copy;
+    state.timer = null;
+    state.busy = true;
+    const keys = [...state.queue].filter(key => !words[current.code][key]);
+    state.queue.clear();
+    try {
+      // Only one batch per page runs at once. Ignore replies for a previous language.
+      const entries = await AlertGapTranslation.translateLabels(keys,current.code,state.controller.signal);
+      if (copy !== state) return;
+      let changed = false;
+      for (const [key,value] of entries) {
+        if (!validLabel(key,value) || key.toLowerCase() === value.toLowerCase()) continue;
+        state.cache[key] = value;
+        missing.delete(key);
+        changed = true;
+      }
+      if (changed) {
+        try { localStorage.setItem(state.cacheKey,JSON.stringify(state.cache)); } catch { /* Not saved. */ }
+        apply();
+        updateNotice();
+        // Updating labels is not a language change. Leave forms and practice answers intact.
+        window.dispatchEvent(new Event("alertgap:copy"));
+      }
+    } catch { /* The marked English fallback stays readable on failure. */ }
+    finally {
+      state.busy = false;
+      if (copy === state && state.queue.size) state.timer = setTimeout(fetchLabels,80);
+    }
+  }
+  window.addEventListener("online", () => {
+    copy.attempted.clear();
+    for (const key of missing) requestLabel(key);
+  });
+  function labelFor(key) {
+    return words[current.code][key] || words[current.base]?.[key] || copy.cache[key];
   }
   // Shows a notice when some text has no translation and appears in English
   function updateNotice() {
     if (!notice) return;
     let message = "";
-    if (missing.size) message = ({ilo:"Dadduma a paset ti website ket iti Ingles.", es:"Algunas partes de esta página están en inglés.", ar:"بعض أجزاء هذه الصفحة معروضة بالإنجليزية.", fr:"Certains éléments de cette page sont en anglais."})[current.code] || "";
+    const fallback = "Some text is in English.";
+    if (missing.size || selected !== current.name) message = ({ilo:"Dadduma a paset ti website ket iti Ingles.", es:"Algunas partes de esta página están en inglés.", ar:"بعض أجزاء هذه الصفحة معروضة بالإنجليزية.", fr:"Certains éléments de cette page sont en anglais."})[current.code] || labelFor(fallback) || fallback;
+    notice.lang = message === fallback ? "en" : current.code;
     if (notice.textContent !== message) notice.textContent = message;
     notice.hidden = !message;
   }
   // Translates one piece of interface text into the site language and fills in values
   function t(key, params = {}) {
     let text = key;
-    if (current.code !== "en") {
-      text = words[current.code][key] || key;
-      if (!words[current.code][key] && key) {
+    if (current.code !== "en" && current.base !== "en") {
+      const translated = labelFor(key);
+      text = translated || key;
+      if (!translated && key) {
+        const first = !missing.size;
         missing.add(key);
-        updateNotice();
+        requestLabel(key);
+        if (first) updateNotice();
       }
     }
     return text.replace(/\{([a-zA-Z0-9_]+)\}/g, (placeholder, name) =>
@@ -81,6 +168,7 @@ window.AlertLocale = (() => {
   function apply(root = document) {
     // Translates one marked element and remembers its English so it can switch back
     function translateElement(el) {
+      if (el.closest("details[data-reference]:not([open]) > div")) return;
       const initial = pendingOriginals.get(el) || {};
       // The English text to translate
       const getKey = (marker, initialText) => {
@@ -92,7 +180,7 @@ window.AlertLocale = (() => {
         if (el.tagName === "OPTION" && !el.hasAttribute("value")) el.value = key;
         const text = t(key, el.dataset.i18nVars ? JSON.parse(el.dataset.i18nVars) : {});
         if (el.textContent !== text) el.textContent = text;
-        if (current.code !== "en" && !words[current.code][key]) el.lang = "en";
+        if (current.code !== "en" && current.base !== "en" && !labelFor(key)) el.lang = "en";
         else if (el.lang === "en") el.removeAttribute("lang");
       }
       for (const [marker, attr] of attrs) {
@@ -103,11 +191,19 @@ window.AlertLocale = (() => {
     if (root.matches?.(selector)) translateElement(root);
     root.querySelectorAll(selector).forEach(translateElement);
   }
+  // Register only published templates. The parameters, such as names and locations, stay local.
+  function registerTemplates(root) {
+    root.querySelectorAll(selector).forEach(el => {
+      if (el.hasAttribute("data-i18n")) publicKeys.add(el.dataset.i18n || el.textContent.trim().replace(/\s+/g," "));
+      for (const [marker] of attrs) if (el.hasAttribute(marker)) publicKeys.add(el.getAttribute(marker));
+    });
+  }
   // Rebuilds the site language menu
   function refreshPicker() {
     if (!picker) return;
     picker.replaceChildren(...locales.map(l => new Option(l.label, l.name)));
-    picker.value = current.name;
+    if (!locales.some(l => l.name === selected)) picker.add(new Option(current.name === selected ? current.label : selected,selected));
+    picker.value = selected;
     updateNotice();
   }
   // Changes the alert language only. Pages listen for "alertgap:language" and redraw their alerts.
@@ -118,24 +214,22 @@ window.AlertLocale = (() => {
     setSelected(name);
     if (persist) try {
       const saved = JSON.parse(localStorage.getItem(settingsKey) || "{}");
-      localStorage.setItem(settingsKey, JSON.stringify({...saved, language:selected}));
+      if (saved?.language !== selected) localStorage.setItem(settingsKey, JSON.stringify({...saved, language:selected}));
     } catch { /* The current page still uses the selected language. */ }
     if (previous === selected) return;
+    setCurrent(selected);
+    if (navigator.userActivation?.isActive && current.code !== "en") window.AlertGapTranslation?.prepare("en",current.code);
+    refreshPicker();
+    apply();
+    updateNotice();
     window.dispatchEvent(new CustomEvent("alertgap:language", {detail:{language:selected, code:current.code, source}}));
   }
   // Changes the site language only (the header menu). Redraws all marked text, then tells pages to
   // redraw text they build themselves.
   // Changes only the site language and redraws all marked text
   function setInterface(name, persist = true, source = "local") {
-    const previous = current.code;
-    setCurrent(name);
-    if (persist) try { localStorage.setItem(standaloneKey, current.name); } catch { /* Not saved. */ }
-    if (previous === current.code) return;
-    missing.clear();
-    refreshPicker();
-    apply();
-    updateNotice();
-    window.dispatchEvent(new CustomEvent("alertgap:language", {detail:{language:selected, code:current.code, source}}));
+    // Both pickers now use the same preference and trigger a single redraw.
+    setLanguage(name,persist,source);
   }
   // Adds the site language menu to the header and translates the page
   function mount() {
@@ -144,6 +238,12 @@ window.AlertLocale = (() => {
     let host = document.querySelector("[data-language-picker]");
     if (!host) { host = document.createElement("div"); header.append(host); }
     host.classList.add("site-locale");
+    // Only the templates supplied by the site are eligible for remote translation.
+    registerTemplates(document);
+    // Translate long reference sections on demand to save data on a phone.
+    document.querySelectorAll("details[data-reference]").forEach(details => {
+      details.addEventListener("toggle", () => { if (details.open) apply(details); });
+    });
     const label = document.createElement("label");
     label.htmlFor = "site-language";
     label.dataset.i18n = "Site language";
@@ -163,6 +263,7 @@ window.AlertLocale = (() => {
   addRows(window.AlertGapSiteCopy);
   add({fr: window.AlertGapFrenchCopy});
   add({fr:{
+    "Detailed limitations":"Limites détaillées", "Pilot and outreach plans":"Projets pilotes et sensibilisation",
     "Home":"Accueil", "Live alerts":"Alertes en cours", "All tools":"Tous les outils",
     "Saved county":"Comté enregistré", "Alert language":"Langue des alertes",
     "Skip to content":"Aller au contenu", "Site language":"Langue du site"
@@ -201,18 +302,18 @@ window.AlertLocale = (() => {
     "About":["Maipapan iti AlertGap","Acerca de AlertGap","عن AlertGap"],
     "Practice alert":["Pagwadan a ballaag","Alerta de práctica","تنبيه تجريبي"],
     "Gap brief":["Ababa a report","Informe de cobertura","ملخص فجوة التغطية"],
+    "Detailed limitations":["Dagiti limitasion","Limitaciones en detalle","تفاصيل القيود"],
+    "Pilot and outreach plans":["Dagiti plano para iti panangpadas ken panagtrabaho iti komunidad","Planes de prueba y trabajo comunitario","خطط التجربة والتواصل المجتمعي"],
     "Detailed limitations (English)":["Dagiti limitasion (iti Ingles)","Limitaciones en detalle (en inglés)","تفاصيل القيود (بالإنجليزية)"],
     "Pilot and outreach plans (English)":["Dagiti plano para iti panangpadas ken panagtrabaho iti komunidad (iti Ingles)","Planes de prueba y trabajo comunitario (en inglés)","خطط التجربة والتواصل المجتمعي (بالإنجليزية)"],
     "Main":["Kangrunaan","Principal","القائمة الرئيسية"]
   });
   setSelected(restore());
-  setCurrent(restoreInterface());
+  setCurrent(selected);
   // Follows language changes made in another tab or by the back button
   function followSavedLanguage() {
     const saved = restore();
     if (saved !== selected) setLanguage(saved, false, "restore");
-    const ui = restoreInterface();
-    if ((lookup(ui) || locales[0]).code !== current.code) setInterface(ui, false, "restore");
   }
   window.addEventListener("storage", event => {
     if (event.key === settingsKey || event.key === standaloneKey || event.key === null) followSavedLanguage();
@@ -225,10 +326,10 @@ window.AlertLocale = (() => {
   else queueMicrotask(mount);
   function inLanguage(code, key, params = {}) {
     const catalog = lookup(code || "");
-    if (!catalog) return t(key, params);
+    if (!catalog || catalog.code === current.code) return t(key, params);
     const value = words[catalog.code]?.[key] || key;
     return value.replace(/\{([a-zA-Z0-9_]+)\}/g, (placeholder, name) =>
       Object.hasOwn(params, name) ? String(params[name]) : placeholder);
   }
-  return { t, inLanguage, add, addRows, apply, setLanguage, setInterface, language: () => selected, code: () => current.code };
+  return { languages:locales, registerTemplates, languageCode, t, inLanguage, add, addRows, apply, setLanguage, setInterface, language: () => selected, code: () => current.code };
 })();

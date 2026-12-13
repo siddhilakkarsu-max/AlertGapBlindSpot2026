@@ -21,7 +21,6 @@
     "Done": ["Nalpas","Listo","تم","Terminé"],
     "Choose one answer for each question.": ["Pilien ti maysa a sungbat iti tunggal saludsod.","Elige una respuesta por pregunta.","اختر إجابة واحدة لكل سؤال.","Choisissez une réponse à chaque question."],
     "{right} of {total} correct.": ["{right} iti {total} ti umno.","{right} de {total} correctas.","الإجابات الصحيحة: {right} من {total}.","{right} bonnes réponses sur {total}."],
-    "On this device, {right} of {total} checks got every answer right.": ["Iti daytoy a dispositivo, {right} iti {total} ti nakasungbat a nasayaat iti amin.","En este dispositivo, {right} de {total} pruebas tuvieron todas las respuestas correctas.","على هذا الجهاز، كانت جميع الإجابات صحيحة في {right} من أصل {total} اختبارات.","Sur cet appareil, toutes les réponses étaient correctes dans {right} tests sur {total}."],
     "This device could not save the result.": ["Saan a naidulin ti resulta iti daytoy a dispositivo.","Este dispositivo no pudo guardar el resultado.","تعذر حفظ النتيجة على هذا الجهاز.","Cet appareil n’a pas pu enregistrer le résultat."],
     "Could not load the practice alert.": ["Saan a nailukat ti pagwadan a ballaag.","No se pudo cargar la alerta de práctica.","تعذر تحميل التنبيه التجريبي.","Impossible de charger l’alerte d’exercice."],
     "Print or save as PDF": ["Iimprenta wenno idulin a PDF","Imprimir o guardar como PDF","طباعة أو حفظ بصيغة PDF","Imprimer ou enregistrer en PDF"],

@@ -46,6 +46,7 @@ async function checkConcurrentAreas(browser, base) {
     await second.locator("#save-area").click();
     await first.locator('[data-county="51001"]').filter({hasText:"Arabic"}).waitFor();
     assert.equal(await first.locator("#save-lang").inputValue(),"Hmong","A save in another tab preserves the current language draft.");
+    assert.equal(await first.locator("#site-language").inputValue(),"Hmong");
     await first.locator("#save-area").click();
     await second.locator('[data-county="17001"]').filter({hasText:"Hmong"}).waitFor();
   } finally { await context.close(); }
@@ -101,6 +102,8 @@ async function checkResidentJourney(browser, base) {
     assert.equal(await saved.getByRole("button").count(), 0, "A preview stays unsaved.");
     await options.getByRole("option",{name:"Spanish",exact:true}).click();
     assert.equal(await language.inputValue(), "Spanish");
+    assert.equal(await page.locator("#site-language").inputValue(), "Spanish");
+    assert.equal(await page.locator("html").getAttribute("lang"), "es");
     assert.equal(await options.isVisible(), false);
     // Opening a county bookmark is a preview. Returning to the site restores the
     // resident's own choice, even before they add it to their saved areas.
@@ -116,7 +119,9 @@ async function checkResidentJourney(browser, base) {
     await savedAdams.waitFor();
     await page.locator("#add-area").click();
     await choose(accomack);
-    await status.filter({hasText:/no active/i}).waitFor();
+    // The status switches to the selected language along with the rest of the page.
+    await page.locator('#resident-status[data-state="clear"]').waitFor();
+    assert.equal(await status.innerText(),await page.evaluate(county => AlertLocale.t("No active weather alerts found for {county}.",{county}),accomack));
     assert.match(await page.locator("#current-area").innerText(),/Accomack/);
     assert.equal(await page.locator("#resident-list article").count(),0);
     assert.equal(await saved.getByRole("button").count(), 1);
@@ -129,20 +134,22 @@ async function checkResidentJourney(browser, base) {
     await page.locator("#save-area").click();
     await savedAccomack.waitFor();
     await page.reload();
-    await status.filter({hasText:/no active/i}).waitFor();
+    await page.locator('#resident-status[data-state="clear"]').waitFor();
     assert.ok(areasRequested.includes("IL") && areasRequested.includes("VA"));
     assert.ok(areasRequested.every(area => area === "IL" || area === "VA"));
     assert.match(await page.locator("#current-area").innerText(),/Accomack/);
     assert.equal(await language.inputValue(), "Ilocano");
     assert.equal(await saved.getByRole("button").count(), 2);
-    await savedAdams.filter({hasText:"Active alerts: 1"}).waitFor();
-    await savedAccomack.filter({hasText:"Active alerts: 0"}).waitFor();
+    const counts = await page.evaluate(() => [0,1].map(count => AlertLocale.t("Active alerts: {count}",{count})));
+    await savedAdams.filter({hasText:counts[1]}).waitFor();
+    await savedAccomack.filter({hasText:counts[0]}).waitFor();
     await page.setViewportSize({width:1280,height:800});
     const resultBox = await page.locator("#local-alerts").boundingBox();
     const areasBox = await page.locator("#saved-areas").boundingBox();
     assert.ok(areasBox.x >= resultBox.x + resultBox.width - 1, "Saved areas sit beside the results on desktop.");
     await page.setViewportSize({width:320,height:750});
     await savedAdams.click();
+    assert.equal(await page.locator("#site-language").inputValue(),"Spanish");
     await page.locator("#resident-list article").getByText("ES fixture: Adams fixture instruction",{exact:true}).waitFor();
     assert.equal(await page.locator("#resident-list article").getByText("Adams fixture instruction",{exact:true}).count(),0);
     assert.equal(await language.inputValue(), "Spanish");
@@ -154,11 +161,11 @@ async function checkResidentJourney(browser, base) {
     await savedAdams.click();
     assert.equal(await language.inputValue(), "Siksiká");
     await savedAccomack.click();
-    await status.filter({hasText:/no active/i}).waitFor();
+    await page.locator('#resident-status[data-state="clear"]').waitFor();
     available = false;
     await page.locator("#refresh-live").click();
-    await status.filter({hasText:/unavailable|unknown|could not|couldn.t/i}).waitFor();
-    assert.doesNotMatch(await status.innerText(),/no active/i);
+    await page.locator('#resident-status[data-state="unavailable"]').waitFor();
+    assert.equal(await status.innerText(),await page.evaluate(() => AlertLocale.t("Feed unavailable. Current warnings are unknown.")));
 
     await page.locator("html").evaluate(el => { el.style.fontSize = "200%"; });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),true);
