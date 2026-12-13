@@ -129,24 +129,33 @@ def county_record(fips, get_c, get_r, names):
                 "groups": [[x["code"], x["e"], x["m"]] for x in groups if x["class"] == cls]}
 
     documented, possible, covered = total("uncovered"), total("mixed"), total("covered")
-    score = num(get_r("RISK_SCORE")) or 0.0
-    hazards = {label: round(num(get_r(code + "_RISKS")) or 0, 1) for code, label in SHOWN.items()}
-    top = sorted(((label, round(num(get_r(code + "_RISKS")) or 0, 1))
-                  for code, label in ALL_HAZARDS.items()), key=lambda kv: -kv[1])[:3]
+    rating = (get_r("RISK_RATNG") or "").strip()
+    score = num(get_r("RISK_SCORE"))
+    # FEMA rates some areas (all of Puerto Rico in v1.20) "Insufficient Data".
+    # Missing is not zero: keep it as null so it is never shown or ranked as low risk.
+    has_risk = score is not None and rating not in ("", "Insufficient Data")
+    if has_risk:
+        hazards = {label: round(num(get_r(code + "_RISKS")) or 0, 1) for code, label in SHOWN.items()}
+        top = sorted(((label, round(num(get_r(code + "_RISKS")) or 0, 1))
+                      for code, label in ALL_HAZARDS.items()), key=lambda kv: -kv[1])[:3]
+    else:
+        hazards, top = None, []
     pop = num(get_c("E001"))
     return {
         "fips": fips,
-        "name": names.get(fips, "Puerto Rico" if fips.startswith("72") else fips),
+        # The bundled map has no Puerto Rico shapes or names; label municipios by FIPS code.
+        "name": names.get(fips, f"Puerto Rico municipio {fips}" if fips.startswith("72") else fips),
         "pop5": round(pop) if pop is not None else None,
         "documented": documented,
         "possible": possible,
         "covered_e": covered["e"],
-        "risk_score": round(score, 1),
-        "risk_rating": get_r("RISK_RATNG") or "",
+        "risk_score": round(score, 1) if has_risk else None,
+        "risk_rating": rating if has_risk else "Insufficient Data",
         "hazards": hazards,
         "top_hazards": [[h, s] for h, s in top if s > 0],
         # Outreach priority: documented gap weighted by relative FEMA risk.
-        "priority": round(documented["e"] * score / 100),
+        # Null when FEMA has no rating: such counties are listed separately, not ranked.
+        "priority": round(documented["e"] * score / 100) if has_risk else None,
     }
 
 
@@ -160,8 +169,10 @@ def county_names():
             kind = " Parish"
         elif st in ("Alaska", "District of Columbia"):
             kind = ""
-        elif st == "Virginia" and int(fips[2:]) >= 500:
-            kind = " city"
+        elif (st == "Virginia" and int(fips[2:]) >= 500) or fips in ("24510", "29510"):
+            kind = " city"           # independent cities: VA, Baltimore, St. Louis
+        elif fips == "32510":
+            kind = ""                # Carson City, Nevada
         else:
             kind = " County"
         names[fips] = f'{g["properties"]["name"]}{kind}, {st}'
@@ -174,7 +185,7 @@ def county_names():
 
 
 def write(counties):
-    counties.sort(key=lambda c: -c["priority"])
+    counties.sort(key=lambda c: (c["priority"] is None, -(c["priority"] or 0), -c["documented"]["e"]))
     out = {
         "source": {
             "census": "US Census Bureau, ACS 2020-2024 5-year, table C16001 (summary file)",

@@ -39,6 +39,9 @@ detail to counties.
 
 **Outreach priority** = documented gap × FEMA risk score ÷ 100. It ranks where to start; it does
 not count people who will miss a future alert.
+Where FEMA has no rating ("Insufficient Data", which covers all 78 Puerto Rico municipios in
+v1.20), risk and priority are left empty and shown as "No FEMA data". Those places are listed
+after the ranked counties, never ranked as low risk.
 
 ## Run it
 
