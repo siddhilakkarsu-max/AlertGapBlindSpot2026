@@ -112,3 +112,9 @@ button.link { margin: 0; padding: 0; background: none; color: #1f3a5f; text-deco
 .checklist li button { margin: 0 0 0 auto; }
 .badge.none { background: #eef1f5; color: #4a5563; }
 button.small { padding: 4px 10px; font-size: 13px; }
+.placeholder-hint { margin: 6px 0 4px; font-size: 14px; }
+.placeholder-hint .ph-label { color: #4a5563; margin-right: 4px; }
+.ph { display: inline-block; padding: 2px 8px; border-radius: 10px; margin: 0 4px 4px 0; font-size: 13px; }
+.ph.ok { background: #e6f4ea; color: #1e5631; }
+.ph.missing { background: #fdecea; color: #8a1c1c; }
+.ph-problems { margin: 4px 0 0; padding-left: 18px; color: #8a1c1c; }
