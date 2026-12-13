@@ -26,6 +26,7 @@ Promise.all([d3.json("data/counties.json"), d3.json(COUNTY_SHAPES)])
 function draw(data, us) {
   GROUP_INFO = data.groups;
   const byFips = new Map(data.counties.map(c => [c.fips, c]));
+  BY_FIPS = byFips;
   // The highest priority score sets the dark end of the color scale.
   const maxPriority = d3.max(data.counties, c => c.priority) || 1;
 
@@ -65,6 +66,11 @@ function draw(data, us) {
   loadLive(byFips);
   fillSearch(data.counties, byFips);
   fillTable(data.counties.slice(0, 25));
+
+  // Open the saved place's card, if there is one. Local evidence loads separately, so wait for it
+  // briefly so the card's language suggestions are complete.
+  const saved = loadPrefs();
+  if (saved && byFips.has(saved.fips)) localReady.then(() => showCounty(byFips.get(saved.fips)));
 }
 
 // Returns " ±1,234" for an estimate's margin of error, or nothing if there is none.
@@ -167,7 +173,7 @@ let GROUP_INFO = {};   // group code -> {name, class, note}, from counties.json
 let LOCAL = {};        // county fips -> named-language evidence, from local_evidence.json
 
 // Load named languages from local sources (e.g. Ilocano in Maui). If the file fails, cards just skip that box.
-fetch("data/local_evidence.json").then(r => r.json()).then(d => { LOCAL = d.counties; }).catch(() => {});
+const localReady = fetch("data/local_evidence.json").then(r => r.json()).then(d => { LOCAL = d.counties; }).catch(() => {});
 
 // Example languages inside each census group (national examples, not county counts).
 // Spellings match the language list in the translation library.
@@ -224,6 +230,7 @@ function groupList(groups) {
 
 // Which county card is showing now, so the same card isn't redrawn.
 let shownFips = null;
+let BY_FIPS = new Map();   // county fips -> county, set once the data loads
 // Writes the county card on the right side of the map page.
 function showCounty(c) {
   // Redrawing the same county would swallow a click on its links (search box blur fires "change").
@@ -260,8 +267,38 @@ function showCounty(c) {
     <p><a class="brief-link" href="practice.html?${new URLSearchParams({ county: c.fips, ...((LOCAL[c.fips] || [])[0] ? { lang: LOCAL[c.fips][0].language } : {}) })}">See a practice alert for this county →</a><br>
       <a class="brief-link" href="brief.html?county=${c.fips}">Printable gap brief for this county →</a></p>
     ${translateLinks(c)}
+    ${saveForm(c)}
   `;
 }
+
+// "Save as my place": remembers this county and a preferred language in this browser.
+// Suggested languages: ones named locally, then examples from this county's census groups.
+function saveForm(c) {
+  const saved = loadPrefs();
+  const named = (LOCAL[c.fips] || []).map(x => x.language);
+  const examples = c.documented.groups.concat(c.possible.groups)
+    .filter(([code, e]) => e > 0 && GROUP_EXAMPLES[code]).flatMap(([code]) => GROUP_EXAMPLES[code]);
+  const options = [...new Set(named.concat(examples))];
+  const current = saved && saved.fips === c.fips ? saved.lang : (named[0] || "");
+  return `<form class="save-place" id="save-place">
+      <h4>${saved && saved.fips === c.fips ? "This is your saved place" : "Save as my place"}</h4>
+      <label for="save-lang">My language</label>
+      <input id="save-lang" list="save-lang-list" value="${escapeText(current || "")}" placeholder="e.g. Ilocano, English, Spanish">
+      <datalist id="save-lang-list">${options.map(l => `<option value="${escapeText(l)}">`).join("")}</datalist>
+      <button type="submit" class="secondary">Save my place and language</button>
+      <p class="note">Saved only in this browser. The practice alert and translation library open on it.</p>
+    </form>`;
+}
+
+// Saving from the county card (one listener for whichever card is showing).
+document.getElementById("details").addEventListener("submit", e => {
+  if (e.target.id !== "save-place") return;
+  e.preventDefault();
+  const c = BY_FIPS.get(shownFips);
+  if (!c) return;
+  savePrefs({ fips: c.fips, name: c.name, lang: document.getElementById("save-lang").value.trim() });
+  e.target.querySelector("h4").textContent = "Saved as your place";
+});
 
 // Fills the search box suggestions with every county name; picking one opens its card.
 function fillSearch(counties, byFips) {

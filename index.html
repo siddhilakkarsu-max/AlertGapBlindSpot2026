@@ -19,6 +19,7 @@
       <a href="about.html">About</a>
     </nav>
   </header>
+  <div id="my-place" class="my-place" hidden></div>
 
   <!-- Gap map page. app.js draws the map into #map, the county card into #details,
        the live alerts into #live-table and the top 25 into #top-table. -->
@@ -91,6 +92,7 @@
   </main>
 
   <!-- d3 and topojson-client draw the map; they are copied into vendor/ so nothing loads from other sites. -->
+  <script src="prefs.js"></script>
   <script src="vendor/d3.min.js"></script>
   <script src="vendor/topojson-client.min.js"></script>
   <script src="app.js"></script>

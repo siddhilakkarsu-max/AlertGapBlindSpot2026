@@ -165,3 +165,10 @@ button.small { padding: 4px 10px; font-size: 13px; }
 .phone-english { font-size: 14px; color: #4a5563; }
 .alert-status { margin-top: 12px; }
 @media (max-width: 760px) { .practice { grid-template-columns: 1fr; } }
+
+/* ---- "My place" bar under the header, and the save form on a county card ---- */
+.my-place { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 8px 24px; background: #f1f5fa; font-size: 14px; border-bottom: 1px solid #e3e7ee; }
+.my-place[hidden] { display: none; }
+.my-place button.link { color: #4a5563; }
+.save-place { border-top: 1px solid #e6e9ed; margin-top: 16px; padding-top: 8px; }
+@media print { .my-place { display: none !important; } }

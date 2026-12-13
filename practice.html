@@ -19,6 +19,7 @@
       <a href="about.html">About</a>
     </nav>
   </header>
+  <div id="my-place" class="my-place" hidden></div>
 
   <!-- Practice alert page. practice.js fills the dropdowns, the alert text (#alert-text)
        and the note under it (#alert-status). -->
@@ -57,6 +58,7 @@
   </main>
 
   <!-- records.js must load first: practice.js uses its approval rules. -->
+  <script src="prefs.js"></script>
   <script src="records.js"></script>
   <script src="practice.js"></script>
 </body>
