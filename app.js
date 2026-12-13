@@ -20,6 +20,7 @@ Promise.all([d3.json("data/counties.json"), d3.json(COUNTY_SHAPES)])
   });
 
 function draw(data, us) {
+  GROUP_INFO = data.groups;
   const byFips = new Map(data.counties.map(c => [c.fips, c]));
   const maxPriority = d3.max(data.counties, c => c.priority) || 1;
 
@@ -45,7 +46,7 @@ function draw(data, us) {
     .append("title")
     .text(d => {
       const c = byFips.get(d.id);
-      return c ? `${c.name}: ${fmt(c.uncovered_lep)} people not covered` : "No data";
+      return c ? `${c.name}: ${fmt(c.documented.e)} documented gap` : "No data";
     });
 
   // State borders on top, for orientation.
@@ -59,26 +60,50 @@ function draw(data, us) {
   fillTable(data.counties.slice(0, 25));
 }
 
+function moe(x) {
+  return x.m ? ` <span class="moe">±${fmt(x.m)}</span>` : "";
+}
+
+function reliability(x) {
+  // Census guidance: a margin of error larger than half the estimate means low reliability.
+  return x.e > 0 && x.m > x.e / 2 ? ' <span class="flag">low reliability</span>' : "";
+}
+
+let GROUP_INFO = {};   // group code -> {name, class, note}, from counties.json
+
+function groupList(groups) {
+  const rows = groups.map(([code, e, m]) => ({ ...GROUP_INFO[code], e, m })).filter(g => g.e > 0);
+  if (!rows.length) return "<li>None reported</li>";
+  return rows.map(g => `<li><strong>${g.name}</strong>: ${fmt(g.e)}${moe(g)}${reliability(g)}
+    ${g.note ? `<br><span class="note">${g.note}</span>` : ""}</li>`).join("");
+}
+
 function showCounty(c) {
   if (!c) {
     detailsEl.innerHTML = "<p>No data for this county.</p>";
     return;
   }
-  const langs = c.top_uncovered.length
-    ? c.top_uncovered.map(([g, n]) => `<li>${g}: ${fmt(n)}</li>`).join("")
-    : "<li>None found</li>";
-  const hazards = c.top_hazards.length
-    ? c.top_hazards.map(([h, s]) => `<li>${h} (risk ${s})</li>`).join("")
-    : "<li>No major hazards listed</li>";
+  const hz = Object.entries(c.hazards)
+    .map(([h, s]) => `<li>${h}: <strong>${s}</strong></li>`).join("");
+  const top = c.top_hazards.length
+    ? c.top_hazards.map(([h, s]) => `${h} (${s})`).join(", ") : "none listed";
 
   detailsEl.innerHTML = `
     <h3>${c.name}</h3>
-    <p class="big">~${fmt(c.uncovered_lep)}</p>
-    <p>people speak a language the 2028 alerts won't cover and speak English less than "very well".</p>
-    <h4>Top uncovered languages (estimated)</h4><ul>${langs}</ul>
-    <h4>Biggest disaster risks</h4><ul>${hazards}</ul>
-    <p>Overall FEMA risk: <strong>${c.risk_score}</strong> / 100 ${c.risk_rating ? `(${c.risk_rating})` : ""}</p>
-    <p><a href="translate.html">Help translate alerts for these languages →</a></p>
+    <p class="big">${fmt(c.documented.e)}${moe(c.documented)}</p>
+    <p>residents (age 5+) speak English less than "very well" and speak a language
+      <strong>no</strong> 2028 FCC alert template covers.${reliability(c.documented)}</p>
+    <ul>${groupList(c.documented.groups)}</ul>
+
+    <h4>Possible gap: ${fmt(c.possible.e)}${moe(c.possible)}</h4>
+    <p class="note">These groups mix covered and uncovered languages. The census doesn't say how they split.</p>
+    <ul>${groupList(c.possible.groups)}</ul>
+
+    <h4>Disaster risk (FEMA, 0–100, relative to other counties)</h4>
+    <p>Overall: <strong>${c.risk_score}</strong>${c.risk_rating ? ` (${c.risk_rating})` : ""}</p>
+    <ul>${hz}</ul>
+    <p class="note">Highest of all 18 FEMA hazards: ${top}</p>
+    <p><a href="translate.html">Help translate alerts →</a></p>
   `;
 }
 
@@ -102,8 +127,8 @@ function fillTable(rows) {
     <tr>
       <td>${i + 1}</td>
       <td>${c.name}</td>
-      <td>${fmt(c.uncovered_lep)}</td>
-      <td>${c.top_uncovered.slice(0, 3).map(([g]) => g).join("; ")}</td>
+      <td>${fmt(c.documented.e)} <span class="moe">±${fmt(c.documented.m)}</span></td>
+      <td>${fmt(c.possible.e)}</td>
       <td>${c.risk_score}</td>
     </tr>`).join("");
 }
@@ -111,7 +136,7 @@ function fillTable(rows) {
 function drawLegend(color, max) {
   const stops = [1, 10, 100, 1000, 10000, 100000].filter(v => v <= max);
   document.getElementById("legend").innerHTML =
-    "<span>Priority (people not covered × disaster risk):</span>" +
+    "<span>Outreach priority (documented gap × FEMA risk):</span>" +
     stops.map(v => `<span class="key"><i style="background:${color(v)}"></i>${fmt(v)}+</span>`).join("") +
     `<span class="key"><i style="background:#eeeeee"></i>none</span>`;
 }

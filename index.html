@@ -22,8 +22,9 @@
     <section class="intro">
       <p>
         By June 2028, US emergency phone alerts must support English plus 13 languages.
-        This map shows counties where many people speak a <strong>different</strong> language,
-        don't speak English very well, and face high disaster risk.
+        This map shows where residents who don't speak English very well use a language
+        those alerts <strong>won't</strong> cover, alongside each county's disaster risk.
+        Use it to decide where to start outreach and translation.
       </p>
     </section>
 
@@ -50,17 +51,19 @@
         <table id="top-table">
           <thead>
             <tr>
-              <th>#</th><th>County</th><th>People not covered*</th>
-              <th>Main uncovered languages</th><th>Disaster risk (0–100)</th>
+              <th>#</th><th>County</th><th>Documented gap*</th>
+              <th>Possible gap†</th><th>FEMA risk (0–100)</th>
             </tr>
           </thead>
           <tbody></tbody>
         </table>
       </div>
       <p class="note">
-        *Estimated residents who speak a language not covered by the FCC's 13 and speak
-        English less than "very well." Estimates; see About for the method.
-        Sources: US Census ACS 2019–2023 (tables C16001, B16001); FEMA National Risk Index v1.20.
+        *Residents age 5+ who speak English less than "very well" in a language group with no
+        FCC alert template, ± Census margin of error. †Groups that mix covered and uncovered
+        languages. Ranked by documented gap × FEMA risk score. This ranks outreach priorities;
+        it does not count who will miss a future alert.
+        Sources: US Census ACS 2020–2024, table C16001; FEMA National Risk Index v1.20.
       </p>
     </section>
   </main>

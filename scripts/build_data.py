@@ -2,22 +2,23 @@
 Build data/counties.json for the AlertGap map.
 
 Data (all free, no API key needed):
-  1. US Census ACS 2019-2023 5-year table-based summary files
-     - C16001 (12 language groups x English ability) for every county
-     - B16001 (42 language groups x English ability) for every state
-  2. FEMA National Risk Index v1.20, county table (OpenFEMA)
-  3. County names: us-atlas county shapes (data/counties-albers-10m.json)
+  1. US Census ACS 2020-2024 5-year table-based summary file, table C16001
+     (language spoken at home x ability to speak English, ages 5+), every county,
+     with estimates (E) and margins of error (M).
+  2. FEMA National Risk Index v1.20 (December 2025), county table (OpenFEMA).
+  3. County names: us-atlas county shapes (data/counties-albers-10m.json).
 
-Method
-  The FCC's 2028 emergency alerts cover English + 13 languages. The census
-  county table only has 12 groups. Three of them ("Other Asian and Pacific Island",
-  "Other and unspecified", "Other Indo-European") plus parts of two others
-  ("Russian, Polish, or other Slavic", "German or other West Germanic") contain
-  languages the FCC does not cover. For each county we split those groups into
-  specific languages using that state's detailed (B16001) mix, then drop the
-  covered languages (German, Russian, Italian, Portuguese, Hindi). The result is
-  an ESTIMATE of residents who speak an uncovered language and speak English
-  less than "very well".
+Method (see About page)
+  The FCC's 2028 template alerts cover English + 13 languages. C16001 has 12
+  language groups. We count people who speak English less than "very well" and
+  label each group:
+    covered    - every language in the group gets an FCC template
+    uncovered  - no language in the group gets an FCC template
+    mixed      - the group contains both covered and uncovered languages
+  "Documented gap" = the uncovered groups. "Possible gap" = the mixed groups,
+  kept separate because the census does not say how they split. Margins of error
+  for sums use the Census approximation sqrt(sum of squared MOEs).
+  We do NOT assign state or regional language detail to counties.
 
 Run:  pip install requests
       python scripts/build_data.py
@@ -26,83 +27,132 @@ Run:  pip install requests
 import csv
 import io
 import json
+import math
 import os
+import sys
 import zipfile
 
-import requests
-
-SF = ("https://www2.census.gov/programs-surveys/acs/summary_file/2023/"
-      "table-based-SF/data/5YRData/acsdt5y2023-{}.dat")
+C16001_URL = ("https://www2.census.gov/programs-surveys/acs/summary_file/2024/"
+              "table-based-SF/data/5YRData/acsdt5y2024-c16001.dat")
 NRI_ZIP = ("https://www.fema.gov/about/reports-and-data/openfema/nri/v120/"
            "NRI_Table_Counties.zip")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "..", "data")
 
-# County group column (C16001, "speak English less than very well") -> the
-# detailed B16001 language groups inside it, with their B16001 column.
+# C16001 "speak English less than very well" columns, by group.
 GROUPS = {
-    "C16001_E011": {"German": "B16001_E020",
-                    "Yiddish, Pennsylvania Dutch or other West Germanic languages": "B16001_E023"},
-    "C16001_E014": {"Russian": "B16001_E029", "Polish": "B16001_E032",
-                    "Serbo-Croatian": "B16001_E035",
-                    "Ukrainian or other Slavic languages": "B16001_E038"},
-    "C16001_E017": {"Italian": "B16001_E014", "Portuguese": "B16001_E017",
-                    "Greek": "B16001_E026", "Armenian": "B16001_E041",
-                    "Persian (incl. Farsi, Dari)": "B16001_E044",
-                    "Gujarati": "B16001_E047", "Hindi": "B16001_E050",
-                    "Urdu": "B16001_E053", "Punjabi": "B16001_E056",
-                    "Bengali": "B16001_E059",
-                    "Nepali, Marathi, or other Indic languages": "B16001_E062",
-                    "Other Indo-European languages": "B16001_E065"},
-    "C16001_E032": {"Telugu": "B16001_E068", "Tamil": "B16001_E071",
-                    "Malayalam, Kannada, or other Dravidian languages": "B16001_E074",
-                    "Japanese": "B16001_E080", "Hmong": "B16001_E086",
-                    "Thai, Lao, or other Tai-Kadai languages": "B16001_E095",
-                    "Khmer": "B16001_E092",
-                    "Ilocano, Samoan, Hawaiian, or other Austronesian languages": "B16001_E104",
-                    "Other languages of Asia": "B16001_E098"},
-    "C16001_E038": {"Hebrew": "B16001_E110",
-                    "Amharic, Somali, or other Afro-Asiatic languages": "B16001_E113",
-                    "Navajo": "B16001_E122",
-                    "Other Native languages of North America": "B16001_E125",
-                    "Yoruba, Twi, Igbo, or other languages of Western Africa": "B16001_E116",
-                    "Swahili or other languages of Central, Eastern, and Southern Africa": "B16001_E119",
-                    "Other and unspecified languages": "B16001_E128"},
+    "005": ("Spanish", "covered", ""),
+    "008": ("French, Haitian, or Cajun", "covered", ""),
+    "011": ("German or other West Germanic languages", "mixed",
+            "German is covered; Yiddish, Pennsylvania Dutch and others are not"),
+    "014": ("Russian, Polish, or other Slavic languages", "mixed",
+            "Russian is covered; Polish, Ukrainian, Serbo-Croatian and others are not"),
+    "017": ("Other Indo-European languages", "mixed",
+            "Hindi, Italian and Portuguese are covered; Persian, Armenian, Punjabi, Urdu, "
+            "Bengali, Gujarati, Greek and others are not"),
+    "020": ("Korean", "covered", ""),
+    "023": ("Chinese (incl. Mandarin, Cantonese)", "covered", ""),
+    "026": ("Vietnamese", "covered", ""),
+    "029": ("Tagalog (incl. Filipino)", "covered", ""),
+    "032": ("Other Asian and Pacific Island languages", "uncovered",
+            "Includes Japanese, Hmong, Khmer, Thai, Lao, Ilocano, Samoan, Hawaiian, "
+            "Chamorro, Marshallese, Tamil, Telugu and others"),
+    "035": ("Arabic", "covered", ""),
+    "038": ("Other and unspecified languages", "uncovered",
+            "Includes Navajo and other Native languages, Somali, Amharic, Hebrew, "
+            "West African languages, Swahili and others"),
 }
-COVERED_HERE = {"German", "Russian", "Italian", "Portuguese", "Hindi"}
 
-HAZARDS = {
+# FEMA hazard columns: the five shown on each county card, then all 18 for "top risks".
+SHOWN = {"WFIR": "Wildfire", "HRCN": "Hurricane", "TRND": "Tornado",
+         "CFLD": "Coastal flooding", "IFLD": "Inland (river) flooding"}
+ALL_HAZARDS = {
     "AVLN": "Avalanche", "CFLD": "Coastal flooding", "CWAV": "Cold wave",
     "DRGT": "Drought", "ERQK": "Earthquake", "HAIL": "Hail", "HWAV": "Heat wave",
     "HRCN": "Hurricane", "ISTM": "Ice storm", "LNDS": "Landslide",
-    "LTNG": "Lightning", "IFLD": "Inland flooding", "SWND": "Strong wind",
+    "LTNG": "Lightning", "IFLD": "Inland (river) flooding", "SWND": "Strong wind",
     "TRND": "Tornado", "TSUN": "Tsunami", "VLCN": "Volcanic activity",
     "WFIR": "Wildfire", "WNTW": "Winter weather",
 }
 
 
-def read_sf(table, prefix):
-    """Yield (geo_id, {column: value}) rows for one geography level."""
-    text = requests.get(SF.format(table), timeout=600).text
-    lines = text.split("\n")
-    head = lines[0].split("|")
-    for line in lines[1:]:
-        if line.startswith(prefix):
-            yield line.split("|")[0], dict(zip(head, line.split("|")))
-
-
 def num(x):
+    """Census/FEMA value -> float, or None if missing/suppressed (negative codes)."""
     try:
-        return max(0.0, float(x))
+        v = float(x)
     except (TypeError, ValueError):
-        return 0.0
+        return None
+    return v if v >= 0 else None
+
+
+def moe_sum(moes):
+    return round(math.sqrt(sum((m or 0) ** 2 for m in moes)))
+
+
+# ---------------------------------------------------------------- download
+
+def download():
+    import requests
+    print("Census: C16001 (2020-2024) for all geographies...")
+    lines = requests.get(C16001_URL, timeout=600).text.split("\n")
+    head = lines[0].split("|")
+    census = {}
+    for line in lines:
+        if line.startswith("0500000US"):
+            row = dict(zip(head, line.split("|")))
+            census[row["GEO_ID"][9:]] = row
+
+    print("FEMA: National Risk Index v1.20 county table...")
+    z = zipfile.ZipFile(io.BytesIO(requests.get(NRI_ZIP, timeout=600).content))
+    name = next(n for n in z.namelist() if n.startswith("NRI_Table") and n.endswith(".csv"))
+    nri = {r["STCOFIPS"].zfill(5): r
+           for r in csv.DictReader(io.StringIO(z.read(name).decode("utf-8-sig")))}
+    return census, nri
+
+
+# ---------------------------------------------------------------- transform
+
+def county_record(fips, get_c, get_r, names):
+    """get_c(col) -> C16001 value (e.g. 'E032'); get_r(col) -> NRI value."""
+    groups = []
+    for code, (label, cls, note) in GROUPS.items():
+        e, m = num(get_c("E" + code)), num(get_c("M" + code))
+        groups.append({"code": code, "class": cls,
+                       "e": round(e) if e is not None else None,
+                       "m": round(m) if m is not None else None})
+
+    def total(cls):
+        g = [x for x in groups if x["class"] == cls and x["e"] is not None]
+        return {"e": sum(x["e"] for x in g), "m": moe_sum(x["m"] for x in g),
+                # [group code, estimate, margin of error]; names live in "groups" at the top
+                "groups": [[x["code"], x["e"], x["m"]] for x in groups if x["class"] == cls]}
+
+    documented, possible, covered = total("uncovered"), total("mixed"), total("covered")
+    score = num(get_r("RISK_SCORE")) or 0.0
+    hazards = {label: round(num(get_r(code + "_RISKS")) or 0, 1) for code, label in SHOWN.items()}
+    top = sorted(((label, round(num(get_r(code + "_RISKS")) or 0, 1))
+                  for code, label in ALL_HAZARDS.items()), key=lambda kv: -kv[1])[:3]
+    pop = num(get_c("E001"))
+    return {
+        "fips": fips,
+        "name": names.get(fips, "Puerto Rico" if fips.startswith("72") else fips),
+        "pop5": round(pop) if pop is not None else None,
+        "documented": documented,
+        "possible": possible,
+        "covered_e": covered["e"],
+        "risk_score": round(score, 1),
+        "risk_rating": get_r("RISK_RATNG") or "",
+        "hazards": hazards,
+        "top_hazards": [[h, s] for h, s in top if s > 0],
+        # Outreach priority: documented gap weighted by relative FEMA risk.
+        "priority": round(documented["e"] * score / 100),
+    }
 
 
 def county_names():
     topo = json.load(open(os.path.join(DATA, "counties-albers-10m.json")))
-    states = {g["id"]: g["properties"]["name"]
-              for g in topo["objects"]["states"]["geometries"]}
+    states = {g["id"]: g["properties"]["name"] for g in topo["objects"]["states"]["geometries"]}
     names = {}
     for g in topo["objects"]["counties"]["geometries"]:
         fips, st = g["id"], states.get(g["id"][:2], "")
@@ -115,8 +165,7 @@ def county_names():
         else:
             kind = " County"
         names[fips] = f'{g["properties"]["name"]}{kind}, {st}'
-    # Connecticut switched from counties to planning regions in 2022; the census
-    # uses the new region codes, which the county shapes file does not have.
+    # Connecticut planning regions (2022) and two newer Alaska areas are not in the shapes file.
     for fips in [f"09{n}" for n in range(110, 200, 10)]:
         names.setdefault(fips, f"Connecticut planning region {fips}")
     names.setdefault("02063", "Chugach Census Area, Alaska")
@@ -124,76 +173,53 @@ def county_names():
     return names
 
 
-def main():
-    print("Census: state detail (B16001)...")
-    state_mix = {}
-    for geo, row in read_sf("b16001", "0400000US"):
-        state_mix[geo[9:]] = {lang: num(row.get(col))
-                              for g in GROUPS.values() for lang, col in g.items()}
-
-    print("Census: county groups (C16001)...")
-    est = {}
-    for geo, row in read_sf("c16001", "0500000US"):
-        fips = geo[9:]
-        mix = state_mix.get(fips[:2])
-        if not mix:
-            continue
-        langs = {}
-        for gcol, members in GROUPS.items():
-            county_lep = num(row.get(gcol))
-            state_total = sum(mix[l] for l in members)
-            if not county_lep or not state_total:
-                continue
-            for lang in members:
-                if lang not in COVERED_HERE and mix[lang]:
-                    langs[lang] = langs.get(lang, 0) + county_lep * mix[lang] / state_total
-        est[fips] = langs
-
-    print("FEMA National Risk Index...")
-    z = zipfile.ZipFile(io.BytesIO(requests.get(NRI_ZIP, timeout=600).content))
-    name = next(n for n in z.namelist() if n.startswith("NRI_Table") and n.endswith(".csv"))
-    risk = {}
-    for row in csv.DictReader(io.StringIO(z.read(name).decode("utf-8-sig"))):
-        fips = row["STCOFIPS"].zfill(5)
-        hz = sorted(((HAZARDS[k], round(num(row.get(k + "_RISKS")), 1)) for k in HAZARDS),
-                    key=lambda kv: -kv[1])
-        risk[fips] = (round(num(row["RISK_SCORE"]), 1), row["RISK_RATNG"],
-                      [[h, s] for h, s in hz[:3] if s > 0])
-
-    write_json(est, risk)
-
-
-def write_json(est, risk):
-    names = county_names()
-    counties = []
-    for fips, langs in est.items():
-        score, rating, hz = risk.get(fips, (0, "", []))
-        total = round(sum(langs.values()))
-        top = sorted(langs.items(), key=lambda kv: -kv[1])[:3]
-        counties.append({
-            "fips": fips,
-            "name": names.get(fips, "Puerto Rico" if fips.startswith("72") else fips),
-            "uncovered_lep": total,
-            "top_uncovered": [[l, round(v)] for l, v in top if round(v) > 0],
-            "risk_score": score,
-            "risk_rating": rating,
-            "top_hazards": hz,
-            "priority": round(total * score / 100),
-        })
+def write(counties):
     counties.sort(key=lambda c: -c["priority"])
     out = {
         "source": {
-            "census": "ACS 2019-2023 5-year summary files: C16001 (county), B16001 (state)",
+            "census": "US Census Bureau, ACS 2020-2024 5-year, table C16001 (summary file)",
             "risk": "FEMA National Risk Index v1.20 (December 2025), county table",
-            "method": "County 'other' language groups split by each state's detailed mix; estimate",
+            "fcc": "FCC multilingual WEA templates: English + 13 languages, required by June 12, 2028",
         },
+        "groups": {code: {"name": n, "class": c, "note": note} for code, (n, c, note) in GROUPS.items()},
         "counties": counties,
     }
     with open(os.path.join(DATA, "counties.json"), "w", encoding="utf-8") as f:
         json.dump(out, f, separators=(",", ":"))
-    print(f"Wrote {len(counties)} counties. Top 10:")
+    print(f"Wrote {len(counties)} counties. Top 10 by outreach priority:")
     for c in counties[:10]:
-        print(f"  {c['name']}: ~{c['uncovered_lep']:,} people, risk {c['risk_score']}")
+        d = c["documented"]
+        print(f"  {c['name']}: {d['e']:,} ±{d['m']:,} documented, risk {c['risk_score']}")
+
+
+def from_combined_csv(path):
+    """Build from a combined CSV (fips, C16001 E/M columns, FEMA fields)."""
+    names = county_names()
+    keys = ["CFLD", "HRCN", "IFLD", "TRND", "WFIR"]
+    counties = []
+    for row in csv.DictReader(open(path, encoding="utf-8")):
+        all18 = (row.get("all18") or "").split(";")
+        risk = {"RISK_SCORE": row["risk_score"], "RISK_RATNG": row["risk_rating"]}
+        for k in keys:
+            risk[k + "_RISKS"] = row[k.lower()]
+        nri_cols = ["AVLN", "CFLD", "CWAV", "DRGT", "ERQK", "HAIL", "HWAV", "HRCN", "ISTM",
+                    "LNDS", "LTNG", "IFLD", "SWND", "TRND", "TSUN", "VLCN", "WFIR", "WNTW"]
+        for k, v in zip(nri_cols, all18):
+            risk[k + "_RISKS"] = v
+        counties.append(county_record(row["fips"], lambda c: row.get(c), lambda c: risk.get(c), names))
+    write(counties)
+
+
+def main():
+    if len(sys.argv) > 1:
+        from_combined_csv(sys.argv[1])
+        return
+    census, nri = download()
+    names = county_names()
+    counties = [county_record(f, lambda c, r=r: r.get("C16001_" + c),
+                              lambda c, f=f: nri.get(f, {}).get(c), names)
+                for f, r in census.items()]
+    write(counties)
 
 
 if __name__ == "__main__":
