@@ -125,7 +125,7 @@ function escapeText(s) {
   return String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 }
 
-function liveAlerts(fips) {
+function liveAlerts(fips, name) {
   const list = LIVE[fips];
   if (!list || !list.length) return "";
   const items = list.map(a => {
@@ -133,7 +133,7 @@ function liveAlerts(fips) {
     return `<li><strong>${escapeText(a.event)}</strong> · ${escapeText(a.senderName || "")}
       ${a.expires ? `· until ${escapeText(new Date(a.expires).toLocaleString())}` : ""}
       · language: ${escapeText(a.language || "not stated")}
-      ${tpl ? `<br><a href="translate.html">FCC template "${escapeText(tpl)}" exists → see community translations</a>`
+      ${tpl ? `<br><a href="translate.html?${new URLSearchParams({ county: fips, name: name || fips, template: tpl })}">FCC template "${escapeText(tpl)}" exists → see or add translations</a>`
             : `<br><span class="note">No FCC multilingual template for this alert type.</span>`}</li>`;
   }).join("");
   return `<div class="live-box"><h4>Active NWS alerts now</h4><ul>${items}</ul></div>`;
@@ -143,6 +143,38 @@ let GROUP_INFO = {};   // group code -> {name, class, note}, from counties.json
 let LOCAL = {};        // county fips -> named-language evidence, from local_evidence.json
 
 fetch("data/local_evidence.json").then(r => r.json()).then(d => { LOCAL = d.counties; }).catch(() => {});
+
+// Example languages inside each census group (national examples, not county counts).
+// Spellings match the language list in the translation library.
+const GROUP_EXAMPLES = {
+  "032": ["Japanese", "Hmong", "Khmer", "Thai", "Lao", "Ilocano", "Samoan", "Hawaiian",
+          "Chamorro", "Marshallese", "Tamil", "Telugu"],
+  "038": ["Navajo", "Somali", "Amharic", "Tigrinya", "Hebrew", "Yoruba", "Swahili"],
+  "017": ["Persian (Farsi)", "Armenian", "Punjabi", "Urdu", "Bengali", "Gujarati", "Greek"],
+  "014": ["Polish", "Ukrainian", "Serbo-Croatian"],
+  "011": ["Yiddish", "Pennsylvania Dutch"],
+};
+
+function translateLink(c, lang) {
+  const q = new URLSearchParams({ county: c.fips, name: c.name, lang });
+  return `<a class="lang-chip" href="translate.html?${q}">${escapeText(lang)}</a>`;
+}
+
+function translateLinks(c) {
+  // Named local evidence first, then example languages from groups with people in this county.
+  const named = (LOCAL[c.fips] || []).map(x => x.language);
+  const fromGroups = c.documented.groups.concat(c.possible.groups)
+    .filter(([code, e]) => e > 0 && GROUP_EXAMPLES[code])
+    .flatMap(([code]) => GROUP_EXAMPLES[code]);
+  const langs = [...new Set(named.concat(fromGroups))];
+  if (!langs.length) return `<p><a href="translate.html">Help translate alerts →</a></p>`;
+  return `<h4>Help translate alerts for ${escapeText(c.name)}</h4>
+    <p class="note">${named.length ? "Named locally: " + named.map(escapeText).join(", ") + ". " : ""}
+      Other suggestions are examples of languages in this county's census groups, not county counts.
+      Pick the language your community actually speaks.</p>
+    <p>${langs.map(l => translateLink(c, l)).join(" ")}
+      <a class="lang-chip other" href="translate.html?${new URLSearchParams({ county: c.fips, name: c.name })}">Another language…</a></p>`;
+}
 
 function localEvidence(fips) {
   const items = LOCAL[fips];
@@ -160,7 +192,11 @@ function groupList(groups) {
     ${g.note ? `<br><span class="note">${g.note}</span>` : ""}</li>`).join("");
 }
 
+let shownFips = null;
 function showCounty(c) {
+  // Redrawing the same county would swallow a click on its links (search box blur fires "change").
+  if (c && c.fips === shownFips) return;
+  shownFips = c ? c.fips : null;
   if (!c) {
     detailsEl.innerHTML = "<p>No data for this county.</p>";
     return;
@@ -172,7 +208,7 @@ function showCounty(c) {
 
   detailsEl.innerHTML = `
     <h3>${c.name}</h3>
-    ${liveAlerts(c.fips)}
+    ${liveAlerts(c.fips, c.name)}
     <p class="big">${fmt(c.documented.e)}${moe(c.documented)}</p>
     <p>residents (age 5+) speak English less than "very well" and speak a language
       <strong>no</strong> 2028 FCC alert template covers.${reliability(c.documented)}</p>
@@ -187,7 +223,7 @@ function showCounty(c) {
     <p>Overall: <strong>${c.risk_score}</strong>${c.risk_rating ? ` (${c.risk_rating})` : ""}</p>
     <ul>${hz}</ul>
     <p class="note">Highest of all 18 FEMA hazards: ${top}</p>
-    <p><a href="translate.html">Help translate alerts →</a></p>
+    ${translateLinks(c)}
   `;
 }
 

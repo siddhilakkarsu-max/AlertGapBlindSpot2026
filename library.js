@@ -26,6 +26,11 @@ const SUGGESTED_LANGUAGES = [
 ];
 
 let templates = [];          // the 18 official FCC templates, from data/fcc_templates.json
+
+// Arriving from a county on the map: ?county=15009&name=Maui%20County,%20Hawaii&lang=Ilocano
+const params = new URLSearchParams(location.search);
+const fromCounty = params.get("county") ? { fips: params.get("county"), name: params.get("name") || params.get("county") } : null;
+let startLang = (params.get("lang") || "").trim();
 let items = load();
 
 // ---------------------------------------------------------------- storage
@@ -87,7 +92,10 @@ fetch("data/fcc_templates.json")
   .then(d => {
     templates = d.templates;
     templates.forEach(t => typeSelect.add(new Option(t.type, t.type)));
+    // Arriving from a live alert: pre-select its FCC template.
+    if (templates.some(t => t.type === params.get("template"))) typeSelect.value = params.get("template");
     showTemplate();
+    render();
   })
   .catch(() => { englishBox.value = "Could not load the FCC templates."; });
 
@@ -200,21 +208,39 @@ $("import").addEventListener("change", async e => {
 
 // ---------------------------------------------------------------- render
 
-$("filter").addEventListener("change", render);
+$("filter").addEventListener("change", () => { $("filter").dataset.touched = "1"; render(); });
+
+// The 18 FCC templates for one language: what's approved, in review, flagged or not started.
+function checklist(lang) {
+  if (!templates.length) return "";
+  const mine = items.filter(i => i.language.toLowerCase() === lang.toLowerCase());
+  const rank = { approved: 3, pending: 2, flagged: 1 };
+  const rows = templates.map(t => {
+    const best = mine.filter(i => i.type === t.type)
+      .sort((a, b) => rank[status(b)] - rank[status(a)])[0];
+    const st = best ? status(best) : "none";
+    const label = { approved: "Approved", pending: "In review", flagged: "Needs fixing", none: "Not started" }[st];
+    return { type: t.type, st, label };
+  });
+  const done = rows.filter(r => r.st === "approved").length;
+  return `<p><strong>${escapeHtml(lang)}: ${done} of ${templates.length} alerts approved</strong></p>
+    <ul class="checklist">${rows.map(r => `<li>
+      <span class="badge ${r.st}">${r.label}</span> ${escapeHtml(r.type)}
+      ${r.st !== "approved" ? `<button type="button" class="small secondary" data-type="${escapeHtml(r.type)}">${r.st === "none" ? "Translate" : "Work on it"}</button>` : ""}
+    </li>`).join("")}</ul>
+    ${done === templates.length ? "<p>All 18 alerts are approved for this language.</p>" : ""}`;
+}
 
 function render() {
   const filter = $("filter");
-  const chosen = filter.value;
-  const langs = [...new Set(items.map(i => i.language))].sort();
+  let chosen = filter.value;
+  // A language picked on the map (or typed in the form) leads, until the filter is changed.
+  if (startLang && !filter.dataset.touched) chosen = startLang;
+  const langs = [...new Set(items.map(i => i.language).concat(chosen ? [chosen] : []))].sort();
   filter.innerHTML = '<option value="">All languages</option>' +
     langs.map(l => `<option ${l === chosen ? "selected" : ""}>${escapeHtml(l)}</option>`).join("");
 
-  if (chosen) {
-    const done = new Set(items.filter(i => i.language === chosen && status(i) === "approved").map(i => i.type));
-    $("progress").innerHTML = `<p><strong>${escapeHtml(chosen)}: ${done.size} of 18 alerts approved</strong></p>`;
-  } else {
-    $("progress").innerHTML = "";
-  }
+  $("progress").innerHTML = chosen ? checklist(chosen) : "";
 
   const shown = items.filter(i => !chosen || i.language === chosen);
   if (!shown.length) {
@@ -268,4 +294,31 @@ function render() {
   }).join("");
 }
 
+function showContext() {
+  if (!fromCounty) return;
+  $("context").innerHTML = `<div class="context-box">
+      <p>Translating for <strong>${escapeHtml(fromCounty.name)}</strong>${startLang ? ` into <strong>${escapeHtml(startLang)}</strong>` : ""}.
+      <a href="index.html">Back to the map</a></p>
+    </div>`;
+  if (startLang) $("language").value = startLang;
+  else $("language").focus();
+}
+
+// Typing a language also shows its checklist.
+$("language").addEventListener("change", () => {
+  const l = $("language").value.trim();
+  if (l) { startLang = l; delete $("filter").dataset.touched; render(); }
+});
+
+// "Translate" buttons in the checklist pick that template in the form.
+$("progress").addEventListener("click", e => {
+  const b = e.target.closest("button[data-type]");
+  if (!b) return;
+  typeSelect.value = b.dataset.type;
+  showTemplate();
+  $("add-card").scrollIntoView({ behavior: "smooth" });
+  $("translation").focus();
+});
+
+showContext();
 render();
