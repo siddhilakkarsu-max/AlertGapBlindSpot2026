@@ -308,6 +308,8 @@ function render() {
           <summary>Evidence record</summary>
           <ul class="history">${history}</ul>
           <p class="note">Template: ${escapeHtml(i.templateVersion)}</p>
+          ${(() => { const c = checkSummary(i.type, i.language, i.version);
+            return c.total ? `<p class="note">Understanding checks of version ${i.version} (this browser): ${c.bothRight} of ${c.total} got both answers right.</p>` : ""; })()}
         </details>
       </article>`;
   }).join("");

@@ -172,3 +172,13 @@ button.small { padding: 4px 10px; font-size: 13px; }
 .my-place button.link { color: #4a5563; }
 .save-place { border-top: 1px solid #e6e9ed; margin-top: 16px; padding-top: 8px; }
 @media print { .my-place { display: none !important; } }
+
+/* ---- understanding check on the practice alert ---- */
+.check { border: 1px solid #e3e7ee; border-radius: 8px; padding: 8px 12px; margin-top: 8px; }
+.check-q { border: none; padding: 0; margin: 8px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.check-q legend { font-weight: 600; margin-bottom: 4px; }
+.pic { display: flex; align-items: center; gap: 8px; border: 1px solid #d5dae1; border-radius: 8px; padding: 6px 8px; margin: 0; font-weight: 400; cursor: pointer; }
+.pic input { margin: 0; width: auto; }
+.pic-icon { font-size: 26px; line-height: 1; }
+.pic-label { font-size: 12px; color: #4a5563; }
+.pic:has(input:checked) { border-color: #1f3a5f; background: #f1f5fa; }

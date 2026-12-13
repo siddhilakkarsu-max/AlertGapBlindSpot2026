@@ -136,7 +136,7 @@ function show() {
   if (!tpl) return;
   const lang = el("lang").value;
   const english = render(tpl.english);
-  let status = "", text = english, speakable = true;
+  let status = "", text = english, speakable = true, currentVersion = "official";
 
   if (lang === "English") {
     status = `<p><span class="badge approved">Official FCC wording</span></p>`;
@@ -150,6 +150,7 @@ function show() {
     const pending = mine.find(r => status_(r) === "pending");
     if (approved) {
       text = render(approved.translation);
+      currentVersion = approved.version;
       speakable = false;
       const by = approved.approvals.map(a => escP(a.name)).join(" and ");
       status = `<p><span class="badge approved">Community translation</span>
@@ -165,6 +166,11 @@ function show() {
     }
   }
 
+  // What is on screen now, so an understanding check knows what it tested.
+  CURRENT = { type: tpl.type, lang, version: currentVersion };
+  el("check").hidden = true;
+  showCheckSummary();
+
   el("alert-text").innerHTML = text;
   el("alert-status").innerHTML = status;
   el("listen").hidden = !speakable || !("speechSynthesis" in window);
@@ -178,3 +184,90 @@ el("listen").addEventListener("click", () => {
   u.lang = "en-US";
   speechSynthesis.speak(u);
 });
+
+// ---------------------------------------------------------------- understanding check
+// A tester who speaks the chosen language reads only the alert on the phone and answers two
+// questions by picture: what is the danger, and what should you do. Pictures carry the meaning,
+// so a tester who doesn't read English can still answer. Results are saved in this browser
+// (records.js) and shown here and on the record in the library.
+
+let CURRENT = null;
+
+const DANGERS = {
+  tornado: ["🌪️", "Tornado"], flood: ["🌧️", "Flooding"], storm: ["⛈️", "Storm or strong wind"],
+  hurricane: ["🌀", "Hurricane"], snow: ["❄️", "Snow and ice"], dust: ["🌫️", "Dust, can't see"],
+  tsunami: ["🌊", "Tsunami"], quake: ["🏚️", "Earthquake"], fire: ["🔥", "Fire"],
+  chemicals: ["☣️", "Dangerous chemicals"], water: ["🚰", "Unsafe tap water"],
+  phone: ["☎️", "911 not working"], avalanche: ["🏔️", "Avalanche"], test: ["✅", "Just a test"],
+};
+const ACTIONS = {
+  shelter: ["🏠", "Go inside a sturdy building, away from windows"],
+  notravel: ["🚫", "Don't travel or slow down"], pullover: ["🅿️", "Pull off the road and park"],
+  prepare: ["🎒", "Get supplies ready and follow officials"], highground: ["⛰️", "Move to high ground or inland"],
+  dropcover: ["🛡️", "Drop, cover and hold on"], leave: ["🏃", "Leave the area now"],
+  boil: ["♨️", "Boil water before using it"], calllocal: ["📞", "Call emergency services at their local number"],
+  nothing: ["👍", "Nothing, no action needed"],
+};
+// The right answers for each FCC template, taken from the template's own wording.
+const ANSWERS = {
+  "Tornado Emergency": ["tornado", "shelter"], "Tornado Warning": ["tornado", "shelter"],
+  "Flash Flood Emergency": ["flood", "notravel"], "Flash Flood Warning": ["flood", "notravel"],
+  "Severe Thunderstorm Warning": ["storm", "shelter"], "Snow Squall Warning": ["snow", "notravel"],
+  "Dust Storm Warning": ["dust", "pullover"], "Hurricane Warning": ["hurricane", "prepare"],
+  "Storm Surge Warning": ["flood", "prepare"], "Extreme Wind Warning": ["storm", "shelter"],
+  "Test Alert": ["test", "nothing"], "Tsunami Warning": ["tsunami", "highground"],
+  "Earthquake Warning": ["quake", "dropcover"], "Boil Water Advisory": ["water", "boil"],
+  "911 Outage Alert": ["phone", "calllocal"], "Avalanche Warning": ["avalanche", "leave"],
+  "Fire Warning": ["fire", "leave"], "Hazardous Materials Warning": ["chemicals", "leave"],
+};
+
+// The right answer plus three others, in random order.
+function choices(all, right) {
+  const others = Object.keys(all).filter(k => k !== right).sort(() => Math.random() - 0.5).slice(0, 3);
+  return [right, ...others].sort(() => Math.random() - 0.5);
+}
+
+function question(name, title, all, right) {
+  return `<fieldset class="check-q"><legend>${title}</legend>${choices(all, right).map(k => `
+      <label class="pic"><input type="radio" name="${name}" value="${k}">
+        <span class="pic-icon" aria-hidden="true">${all[k][0]}</span><span class="pic-label">${escP(all[k][1])}</span></label>`).join("")}
+    </fieldset>`;
+}
+
+el("check-start").addEventListener("click", () => {
+  const ans = ANSWERS[CURRENT.type];
+  if (!ans) return;
+  el("check").hidden = false;
+  el("check").innerHTML = `
+    <p class="note">Ask someone who speaks ${escP(CURRENT.lang)} to read only the alert above, without help,
+      then pick a picture for each question.</p>
+    ${question("danger", "What is the danger?", DANGERS, ans[0])}
+    ${question("action", "What should you do?", ACTIONS, ans[1])}
+    <button type="button" id="check-done">Done</button>
+    <p id="check-result" role="status"></p>`;
+  el("check-done").addEventListener("click", finishCheck);
+});
+
+function finishCheck() {
+  const pick = n => (document.querySelector(`input[name="${n}"]:checked`) || {}).value;
+  const d = pick("danger"), a = pick("action");
+  if (!d || !a) { el("check-result").textContent = "Pick one picture for each question."; return; }
+  const ans = ANSWERS[CURRENT.type];
+  const result = { type: CURRENT.type, lang: CURRENT.lang, version: CURRENT.version,
+                   danger: d === ans[0], action: a === ans[1], at: new Date().toISOString() };
+  saveCheck(result);
+  el("check").innerHTML = `<p><strong>${result.danger && result.action ? "Understood: both answers right."
+      : result.danger || result.action ? "Partly understood: one answer right." : "Not understood: both answers wrong."}</strong>
+    The alert says: ${DANGERS[ans[0]][0]} ${escP(DANGERS[ans[0]][1])}, ${ACTIONS[ans[1]][0]} ${escP(ACTIONS[ans[1]][1])}.</p>`;
+  showCheckSummary();
+}
+
+// "Understanding checks for this version, in this browser: 3 of 4 got both answers right."
+function showCheckSummary() {
+  if (!CURRENT) return;
+  const s = checkSummary(CURRENT.type, CURRENT.lang, CURRENT.version);
+  const what = CURRENT.version === "official" ? `the ${CURRENT.lang === "English" ? "English" : "English shown for " + CURRENT.lang}`
+    : `${CURRENT.lang} version ${CURRENT.version}`;
+  el("check-summary").textContent = s.total
+    ? `Understanding checks of ${what}, in this browser: ${s.bothRight} of ${s.total} got both answers right.` : "";
+}

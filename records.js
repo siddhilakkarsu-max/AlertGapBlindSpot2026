@@ -81,3 +81,27 @@ function status(item) {
   if (item.flags.length || itemProblems(item).length) return "flagged";
   return item.approvals.length >= APPROVALS_NEEDED ? "approved" : "pending";
 }
+
+// ------------------------------------------------------- understanding checks
+// Results of the picture-based understanding check on the practice alert. Each result:
+// {type, lang, version, danger: true/false, action: true/false, at}. "version" is the
+// translation version tested, or "official" for the FCC's English. Saved in this browser.
+
+const CHECKS_KEY = "alertgap-understanding";
+
+function loadChecks() {
+  try { return JSON.parse(localStorage.getItem(CHECKS_KEY)) || []; } catch (e) { return []; }
+}
+
+function saveCheck(result) {
+  const all = loadChecks();
+  all.push(result);
+  try { localStorage.setItem(CHECKS_KEY, JSON.stringify(all)); } catch (e) { /* storage blocked */ }
+}
+
+// Summary for one alert, language and version: how many checks, and how many got both questions right.
+function checkSummary(type, lang, version) {
+  const mine = loadChecks().filter(c => c.type === type && c.lang.toLowerCase() === lang.toLowerCase()
+    && String(c.version) === String(version));
+  return { total: mine.length, bothRight: mine.filter(c => c.danger && c.action).length };
+}
