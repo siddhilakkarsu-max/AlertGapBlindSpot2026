@@ -18,13 +18,13 @@
   <script src="home-copy.js"></script>
 </head>
 <body>
+  <a class="skip-main" href="#main" data-i18n>Skip to content</a>
   <header>
     <a class="site-brand" href="index.html"><span class="signal-mark" aria-hidden="true"></span>AlertGap</a>
     <nav aria-label="Main" data-i18n-label="Main">
-      <a href="index.html" data-i18n>Home</a>
-      <a href="practice.html" data-i18n>See an alert</a>
-      <a href="check.html" data-i18n>Check a translation</a>
-      <a href="translate.html" class="active" aria-current="page" data-i18n>Translate</a>
+      <a href="index.html" data-i18n>Live alerts</a>
+      <a href="map.html" data-i18n>Gap map</a>
+      <a href="welcome.html" data-i18n>All tools</a>
       <a href="about.html" data-i18n>About</a>
     </nav>
     <div data-language-picker></div>
@@ -32,22 +32,23 @@
   <div id="my-place" class="my-place" hidden></div>
 
   <p data-language-notice hidden></p>
-  <main>
+  <main id="main" tabindex="-1">
+    <section class="intro">
+      <h1 data-i18n>Translation library</h1>
+      <p data-i18n>Translate a warning or check someone’s wording. Community translations need two independent reviews.</p>
+      <a href="#browse" data-i18n>Browse translations</a>
+    </section>
 
     <!-- Short help for first-time users; collapsible. -->
-    <details class="howto" open>
+    <details class="howto">
       <summary data-i18n>How to use this page</summary>
       <ol>
         <li data-i18n>Choose the warning and type the language you're translating into.</li>
         <li data-i18n>Write your translation. Copy the parts in [BRACKETS] exactly, in English.</li>
         <li data-i18n>Type your name and press Submit for review.</li>
-        <li data-i18n>Two other people then check it in the Library on the right: each types their own name and presses Approve. You can't approve your own translation.</li>
+        <li data-i18n>Two other speakers must each review and approve the wording in the library.</li>
       </ol>
     </details>
-    <section class="intro">
-      <h1 data-i18n>Translation library</h1>
-      <p data-i18n>Translate a warning or check someone’s wording. Community translations need two independent reviews.</p>
-    </section>
 
     <div id="context"></div>
 
@@ -57,7 +58,9 @@
         <h2 data-i18n>Add a translation</h2>
         <form id="add-form">
           <label for="alert-type" data-i18n>Alert type</label>
-          <select id="alert-type" required></select>
+          <select id="alert-type" required disabled></select>
+          <p id="template-error" role="status" hidden data-i18n>Could not load the FCC templates.</p>
+          <button type="button" class="secondary" id="retry-templates" hidden data-i18n>Try again</button>
 
           <label for="language" data-i18n>Language you're translating into</label>
           <input id="language" required list="language-list" placeholder="e.g. Ilocano, Hmong, Somali" data-i18n-placeholder="e.g. Ilocano, Hmong, Somali">
@@ -80,8 +83,8 @@
           <label for="submitter" data-i18n>Your name</label>
           <input id="submitter" required>
 
-          <button type="submit" data-i18n>Submit for review</button>
-          <button type="button" class="secondary" id="submit-github" data-i18n>Submit to the shared library (GitHub)</button>
+          <button type="submit" id="submit-local" disabled data-i18n>Submit for review</button>
+          <button type="button" class="secondary" id="submit-github" disabled data-i18n>Submit to the shared library (GitHub)</button>
           <p id="shared-note" class="note" data-i18n>Submitting for review saves a draft in this browser. The shared library on GitHub is public.</p>
           <p id="add-msg" role="status"></p>
           <a id="back-check" href="check.html" hidden data-i18n>Check this translation in a demo alert</a>
@@ -90,7 +93,7 @@
 
       <!-- Right: language filter, 18-alert checklist, export/import, and every record with its review box. -->
       <section class="card grow">
-        <h2 data-i18n>Library</h2>
+        <h2 id="browse" tabindex="-1" data-i18n>Library</h2>
         <label for="filter" data-i18n>Show language</label>
         <select id="filter"><option value="" data-i18n>All languages</option></select>
         <div id="progress"></div>

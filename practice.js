@@ -135,9 +135,8 @@
     }
     if (lang !== "English" && translated) {
       el("alert-status").insertAdjacentHTML("beforeend",'<details><summary>'+esc(t("English original"))+'</summary><p lang="en" dir="ltr">'+esc(english)+'</p></details>');
-    } else if (!translated) {
-      const q = new URLSearchParams({country:"US",lang,template:tpl.type});
-      if (county) q.set("county",county.fips);
+    } else if (!translated && county) {
+      const q = new URLSearchParams({country:"US",lang,template:tpl.type,county:county.fips});
       const link = document.createElement("a");
       link.href = "check.html?"+q;
       link.textContent = t("Check a translation");

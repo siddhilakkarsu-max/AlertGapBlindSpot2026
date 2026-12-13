@@ -16,7 +16,10 @@ window.ResidentAlerts = (() => {
   function selection() {
     const settings = read("alertgap-check-preferences") || {};
     const saved = loadPrefs();
-    return {country:settings.country || "US", county:saved?.fips,
+    const previousCheck = read(cacheKey);
+    const name = saved?.fips && saved.name === saved.fips && previousCheck?.county === saved.fips
+      ? previousCheck.name || saved.name : saved?.name;
+    return {country:settings.country || "US", county:saved?.fips, name,
       language:settings.language || saved?.lang || AlertLocale.language()};
   }
   // The language code for a language name, used to match an agency's own translation.
@@ -43,7 +46,7 @@ window.ResidentAlerts = (() => {
     const content = document.createElement("div");
     content.lang = lang;
     content.dir = "auto";
-    for (const key of ["headline","description","instruction"]) {
+    for (const key of ["headline","instruction","description"]) {
       if (a[key]) text(content, key === "instruction" ? "strong" : "p", a[key]);
     }
     box.append(content);
@@ -151,25 +154,23 @@ window.ResidentAlerts = (() => {
     if (url) text(article,"a",t("National Weather Service")).href = url;
     return article;
   }
-  // Draws "Warnings right now for your county" from the latest feed, or the last saved copy if offline.
-  function render(counties, snapshot, checked, failed) {
-    const p = selection(), t = AlertLocale.t;
+  // Shows this county's warnings and labels the last saved result if the feed is unavailable.
+  function render(p, snapshot, checked, failed) {
+    const t = AlertLocale.t;
     const list = document.getElementById("resident-list"), note = document.getElementById("resident-status");
     const cache = read(cacheKey);
     const saved = cache?.county === p.county && Array.isArray(cache?.alerts) ? cache : null;
     let alerts = [], time = null, status;
     if (p.country !== "US") status = t("Live weather coverage is currently US only.");
-    else if (!p.county) status = t("Pick a county, then save your place and language.");
+    else if (!p.county) status = "";
     else {
       alerts = (checked ? snapshot.get(p.county) || [] : saved?.alerts || []).filter(a => AlertGapLive.active(a));
       time = checked || saved?.time;
-      const legacy = loadPrefs();
-      const name = counties.get(p.county)?.name || saved?.name || (legacy?.fips === p.county && legacy.name) || p.county;
-      status = name + " · " + p.language + ". ";
-      if (failed) status += t("Feed unavailable. Current warnings are unknown.");
-      else if (!checked) status += t("Checking the National Weather Service...");
-      else if (!alerts.length) status += t("No active NWS alerts matched this county.");
-      if (time) status += " " + t("Last checked {time}.", {time:formatTime(time)});
+      const name = p.name && p.name !== p.county ? p.name : saved?.name || p.county;
+      if (failed) status = t("Feed unavailable. Current warnings are unknown.");
+      else if (!checked) status = t("Checking the National Weather Service...");
+      else status = t(alerts.length ? "Active weather alerts for {county}." : "No active weather alerts found for {county}.", {county:name});
+      if (alerts.length && (failed || !checked)) status += " " + t("Showing warnings from the last check.");
       if (checked && !failed && (saved?.time !== checked || saved?.name !== name)) {
         const translations = {};
         for (const a of alerts) {
@@ -181,6 +182,7 @@ window.ResidentAlerts = (() => {
     }
     note.removeAttribute("data-i18n");
     if (note.textContent !== status) note.textContent = status;
+    document.getElementById("last-checked").textContent = time ? t("Last checked {time}.", {time:formatTime(time)}) : "";
     const signature = JSON.stringify([p,AlertLocale.code(),alerts]);
     if (signature !== previous) {
       previous = signature;
