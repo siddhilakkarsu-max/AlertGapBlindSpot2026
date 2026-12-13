@@ -4,6 +4,53 @@ const { chromium } = require('playwright');
 const templates = require('../data/fcc_templates.json').templates;
 const base = process.env.ALERTGAP_URL || 'http://127.0.0.1:8000/';
 
+async function checkApprovalUpdates(browser) {
+  const context = await browser.newContext({serviceWorkers:'block'});
+  try {
+    const library = await context.newPage();
+    const practice = await context.newPage();
+    const checker = await context.newPage();
+    const lang = 'Test language';
+    const type = 'Fire Warning';
+    const query = new URLSearchParams({county:'15009', lang, template:type, type});
+    await library.goto(new URL('translate.html?' + query, base).href);
+    const slots = templates.find(t => t.type === type).english.match(/\[[^\]]+\]/g).join(' ');
+    await library.locator('#submitter').fill('Writer');
+    await library.locator('#translation').fill('Review fixture ' + slots);
+    await library.locator('#submit-local').click();
+    const entry = library.locator('.entry').filter({hasText:'Review fixture'});
+    const approve = async name => {
+      await entry.locator('summary').first().click();
+      await entry.locator('input[id^="rv-name-"]').fill(name);
+      await entry.locator('button[data-kind="approve"]').click();
+    };
+    await approve('Reviewer One');
+    await practice.goto(new URL('practice.html?' + query, base).href);
+    await practice.locator('#alert-text').filter({hasText:'FIRE WARNING'}).waitFor();
+    assert.equal(await practice.locator('#check-start').isDisabled(),true);
+    await checker.goto(new URL('check.html?' + query, base).href);
+    await checker.locator('#translation-status').filter({hasText:'Draft'}).waitFor();
+    await approve('Reviewer Two');
+    await practice.locator('#alert-text').filter({hasText:'Review fixture'}).waitFor({timeout:4000});
+    assert.equal(await practice.locator('#check-start').isEnabled(),true);
+    await checker.locator('#translation-status').filter({hasText:'Community-reviewed'}).waitFor({timeout:4000});
+    await checker.locator('#report').click();
+    await checker.locator('#correction').fill('Feedback on version one');
+    await entry.locator('summary').first().click();
+    await entry.locator('input[id^="rv-name-"]').fill('Editor');
+    await entry.locator('textarea[id^="rv-text-"]').fill('Edited fixture ' + slots);
+    await entry.locator('button[data-kind="revise"]').click();
+    await practice.locator('#alert-text').filter({hasText:'FIRE WARNING'}).waitFor();
+    assert.equal(await practice.locator('#check-start').isDisabled(),true);
+    assert.equal(await checker.locator('#correction').inputValue(), 'Feedback on version one');
+    await checker.locator('#save-report').click();
+    await checker.locator('#review-status').filter({hasText:'wording has changed'}).waitFor();
+    await checker.locator('#cancel-review').click();
+    await checker.locator('#translated-text').filter({hasText:'Edited fixture'}).waitFor();
+    assert.match(await checker.locator('#translation-status').innerText(), /Draft/);
+  } finally { await context.close(); }
+}
+
 async function checkPracticeLayout(page) {
   for (const [width, direction, textSize] of [[1280, 'ltr', '100%'], [1280, 'rtl', '100%'], [320, 'ltr', '200%']]) {
     await page.setViewportSize({width, height: 720});
@@ -28,6 +75,7 @@ async function checkPracticeLayout(page) {
 (async () => {
   const browser = await chromium.launch({channel: process.env.BROWSER_CHANNEL || undefined});
   try {
+    await checkApprovalUpdates(browser);
     const page = await browser.newPage({viewport:{width:320,height:720}});
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));

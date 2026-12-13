@@ -508,6 +508,25 @@ async function checkLibraryRules(page) {
   await entry.locator('.approved').waitFor();
 }
 
+async function checkColdStartRetry(browser) {
+  const page = await browser.newPage({serviceWorkers:'block'});
+  let firstLoad = true;
+  for (const file of ['counties.json', 'fcc_translation_wording.json', 'translations.json']) {
+    await page.route('**/data/' + file, route => firstLoad
+      ? route.fulfill({status:503, body:'Temporarily unavailable'}) : route.continue());
+  }
+  try {
+    await page.goto(new URL('check.html?county=06085&lang=French&template=Boil+Water+Advisory',site).href);
+    await page.locator('#retry').waitFor();
+    firstLoad = false;
+    await page.locator('#retry').click();
+    await page.locator('#translated-text').filter({hasText:/EAU/i}).waitFor({timeout:4000});
+    assert.equal(await page.locator('#example-title').textContent(), 'Boil water advisory');
+    assert.equal(await page.locator('#wording-load-note').isVisible(), false);
+    assert.equal(await page.locator('#shared-load-note').isVisible(), false);
+  } finally { await page.close(); }
+}
+
 // Starts a phone sized browser and runs every check
 async function main() {
   const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || undefined });
@@ -526,6 +545,7 @@ async function main() {
         event: 'Flood Warning', language: 'en-US', senderName: 'Mock feed for browser test',
       } }] },
     }));
+    await checkColdStartRetry(browser);
     await exercise(page);
     await checkCountyWithoutCity(page);
     await checkSlowCountyLoad(browser);

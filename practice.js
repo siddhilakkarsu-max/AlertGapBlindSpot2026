@@ -7,7 +7,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const params = new URLSearchParams(location.search);
   const catalog = AlertTemplates;
-  let templates = [], counties = [], localEvidence = {}, records = [], county = null, search, current;
+  let templates = [], counties = [], localEvidence = {}, sharedRecords = [], records = [], county = null, search, current;
   let chosenLanguage = "", placeValid = true, officialUnavailable = false;
   const speechCodes = {English:"en",Arabic:"ar",French:"fr",German:"de",Hindi:"hi",Italian:"it",Korean:"ko",
     "Haitian Creole":"ht",Portuguese:"pt",Russian:"ru",Spanish:"es",Tagalog:"fil",Vietnamese:"vi",
@@ -51,7 +51,8 @@
       catalog.load().catch(() => { officialUnavailable = true; })
     ]);
     templates = library.templates; counties = geography.counties; localEvidence = evidence.counties;
-    records = shared.concat(load());
+    sharedRecords = shared;
+    records = sharedRecords.concat(load());
     const saved = loadPrefs();
     let settings = {};
     try { settings = JSON.parse(localStorage.getItem("alertgap-check-preferences")) || {}; } catch { /* Browser storage optional. */ }
@@ -99,6 +100,30 @@
     el("lang").value = AlertLocale.language();
   });
 
+  function reviewedFor(tpl, lang) {
+    return records.filter(r => (r.country || "US") === "US" && r.type === tpl.type && r.english === tpl.english &&
+      r.templateVersion === TEMPLATE_VERSION && catalog.canonicalLanguage(r.language).toLowerCase() === lang.toLowerCase() && status(r) === "approved")
+      .sort((a,b) => Number(!!b.shared)-Number(!!a.shared) || b.version-a.version)[0];
+  }
+
+  function refreshLocalReviews() {
+    if (!search) return;
+    records = sharedRecords.concat(load());
+    suggestions();
+    if (!current || current.lang === "English" || catalog.translation(current.type,current.lang)?.kind === "official") return;
+    const template = templates.find(t => t.type === current.type);
+    const reviewed = reviewedFor(template,current.lang);
+    if ((reviewed?.id ?? null) !== current.recordId ||
+        (reviewed && (reviewed.version !== current.version || catalog.render(reviewed.translation,current.place) !== el("alert-text").textContent))) show();
+  }
+  window.addEventListener("storage", event => {
+    if (event.key === STORE_KEY || event.key === null) refreshLocalReviews();
+    if (event.key === CHECKS_KEY || event.key === null) showCheckSummary();
+  });
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) { refreshLocalReviews(); showCheckSummary(); }
+  });
+
   // Shows the alert in the chosen language using official wording or an approved community
   // translation or English
   function show() {
@@ -114,9 +139,7 @@
     const lang = chosenLanguage, place = county?.name.split(",")[0] || "Demo County";
     const english = catalog.render(tpl.english,place);
     const official = catalog.translation(tpl.type,lang);
-    const reviewed = records.filter(r => (r.country || "US") === "US" && r.type === tpl.type && r.english === tpl.english &&
-      r.templateVersion === TEMPLATE_VERSION && catalog.canonicalLanguage(r.language).toLowerCase() === lang.toLowerCase() && status(r) === "approved")
-      .sort((a,b) => Number(!!b.shared)-Number(!!a.shared) || b.version-a.version)[0];
+    const reviewed = reviewedFor(tpl,lang);
     let wording = tpl.english, source = "Official FCC wording", version = "official", recordId = null, translated = true;
     if (lang !== "English") {
       if (official?.kind === "official") {

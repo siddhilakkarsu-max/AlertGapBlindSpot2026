@@ -2,9 +2,23 @@
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 
+async function isolateTranslation(context) {
+  await context.route("https://api.mymemory.translated.net/**", route => route.fulfill({status:503, body:"Test service unavailable"}));
+  await context.addInitScript(() => {
+    Object.defineProperty(window,"Translator",{configurable:true,value:{
+      availability:async ({targetLanguage}) => targetLanguage === "es" ? "available" : "unavailable",
+      create:async ({targetLanguage}) => {
+        if (targetLanguage !== "es") throw new Error("Fixture language pack unavailable");
+        return {translate:async value => "ES fixture: " + value, destroy(){}};
+      }
+    }});
+  });
+}
+
 async function checkConcurrentAreas(browser, base) {
   const context = await browser.newContext({serviceWorkers:"block"});
   try {
+    await isolateTranslation(context);
     await context.route("https://api.weather.gov/**",route => route.fulfill({json:{features:[]}}));
     const first = await context.newPage(), second = await context.newPage();
     const url = new URL("alerts.html",base).href;
@@ -41,6 +55,7 @@ async function checkConcurrentAreas(browser, base) {
 async function checkResidentJourney(browser, base) {
   const page = await browser.newPage({viewport:{width:320,height:750}});
   try {
+    await isolateTranslation(page.context());
     const adams = "Adams County, Illinois", accomack = "Accomack County, Virginia";
     let release;
     const delayed = new Promise(resolve => {release = resolve;});
@@ -128,7 +143,8 @@ async function checkResidentJourney(browser, base) {
     assert.ok(areasBox.x >= resultBox.x + resultBox.width - 1, "Saved areas sit beside the results on desktop.");
     await page.setViewportSize({width:320,height:750});
     await savedAdams.click();
-    await page.locator("#resident-list article").getByText("Adams fixture instruction",{exact:true}).waitFor();
+    await page.locator("#resident-list article").getByText("ES fixture: Adams fixture instruction",{exact:true}).waitFor();
+    assert.equal(await page.locator("#resident-list article").getByText("Adams fixture instruction",{exact:true}).count(),0);
     assert.equal(await language.inputValue(), "Spanish");
     await language.fill("Siksiká");
     await language.press("Enter");
@@ -157,7 +173,9 @@ async function checkResidentJourney(browser, base) {
     await page.locator("html").evaluate(el => { el.style.fontSize = "200%"; });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),true);
     await page.locator("#county-live-link").click();
-    await page.locator("#resident-list article").getByText("Adams fixture instruction",{exact:true}).waitFor();
+    await page.locator("#resident-list article").getByRole("link").waitFor();
+    await page.locator("#resident-list article").getByText(/translation unavailable.*Siksiká/i).waitFor();
+    assert.equal(await page.locator("#resident-list article").getByText("Adams fixture instruction",{exact:true}).count(),0);
     assert.match(await page.locator("#current-area").innerText(),/Adams/);
     await savedAdams.click();
     // Warm the offline shell, then reopen Home and follow its primary action offline.
@@ -181,9 +199,11 @@ async function checkResidentJourney(browser, base) {
 }
 
 (async () => {
-  const browser = await chromium.launch({channel:process.env.BROWSER_CHANNEL || undefined});
+  const browser = await chromium.launch({channel:process.env.BROWSER_CHANNEL || undefined,
+    args:["--host-resolver-rules=MAP api.mymemory.translated.net ~NOTFOUND, MAP api.weather.gov ~NOTFOUND"]});
   try {
     const page = await browser.newPage({viewport:{width:390,height:844}});
+    await isolateTranslation(page.context());
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
     const now = new Date("2026-01-01T00:00:00Z");
@@ -217,7 +237,8 @@ async function checkResidentJourney(browser, base) {
     const has = value => page.locator("#resident-list").getByText(value,{exact:true}).first().waitFor();
     await has("Ilocano fixture");
     assert.equal(await cards.count(),1);
-    await has("Fixture instruction");
+    await has("Instruction fixture");
+    assert.equal(await cards.getByText("Fixture instruction",{exact:true}).count(),0);
     await page.waitForFunction(() => document.querySelector("#resident-status").textContent.includes("Maui"));
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
     offline = true;
@@ -227,7 +248,11 @@ async function checkResidentJourney(browser, base) {
     offline = false;
     data = [original, update];
     await page.clock.fastForward(61000);
-    await has("Revised fixture");
+    const missingIlocano = await page.evaluate(() =>
+      AlertLocale.inLanguage("ilo","Translation unavailable in {language}.",{language:"Ilocano"}));
+    await has(missingIlocano);
+    assert.equal(await cards.getByText("Ilocano fixture",{exact:true}).count(),0);
+    assert.equal(await cards.getByText("Revised fixture",{exact:true}).count(),0);
     assert.equal(await cards.count(),1);
     await page.evaluate(() => {
       // Stands in for a language pack installed on the device
@@ -238,17 +263,19 @@ async function checkResidentJourney(browser, base) {
       AlertLocale.setLanguage("French");
     });
     await has("Translated fixture: Revised fixture");
-    await has("Revised fixture");
+    assert.equal(await cards.getByText("Revised fixture",{exact:true}).count(),0);
     await page.evaluate(() => AlertLocale.setLanguage("Ilocano"));
     offline = true;
     await page.reload();
-    await has("Revised fixture");
+    await has(missingIlocano);
+    assert.equal(await cards.getByText("Revised fixture",{exact:true}).count(),0);
     await page.waitForFunction(() => document.querySelector("#resident-status").textContent.includes("Saan a maala"));
     offline = false;
     data = [original,update,make("cancel",{messageType:"Cancel",references:[{identifier:update.id}]})];
     await page.clock.fastForward(61000);
     await page.waitForFunction(() => !document.querySelector("#resident-list article"));
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("alertgap-last-local-alerts-v1")).alerts.length),0);
+    await page.evaluate(() => AlertLocale.setLanguage("English"));
     data = [make("expiring",{expires:"2026-01-01T00:03:00Z"})];
     await page.clock.fastForward(31000);
     await page.locator("#refresh-live").click();
@@ -257,6 +284,7 @@ async function checkResidentJourney(browser, base) {
     await page.clock.fastForward(61000);
     await page.waitForFunction(() => !document.querySelector("#resident-list article"));
     await page.evaluate(() => {
+      localStorage.removeItem("alertgap-last-live-area-v1");
       localStorage.setItem("alertgap-check-preferences",JSON.stringify({country:"CA",language:"English"}));
       localStorage.setItem("alertgap-interface-language","English");
     });

@@ -223,5 +223,12 @@ window.AlertLocale = (() => {
   });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount, {once:true});
   else queueMicrotask(mount);
-  return { t, add, addRows, apply, setLanguage, setInterface, language: () => selected, code: () => current.code };
+  function inLanguage(code, key, params = {}) {
+    const catalog = lookup(code || "");
+    if (!catalog) return t(key, params);
+    const value = words[catalog.code]?.[key] || key;
+    return value.replace(/\{([a-zA-Z0-9_]+)\}/g, (placeholder, name) =>
+      Object.hasOwn(params, name) ? String(params[name]) : placeholder);
+  }
+  return { t, inLanguage, add, addRows, apply, setLanguage, setInterface, language: () => selected, code: () => current.code };
 })();
