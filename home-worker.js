@@ -1,10 +1,10 @@
 // Only cache public files needed to reopen the homepage and read the saved
 // county result. Feed responses, reviews and personal data stay out of here.
 const scope = self.registration.scope;
-const cacheName = "alertgap-home-v1:" + scope;
+const cacheName = "alertgap-home-v2:" + scope;
 const home = new URL("index.html", scope).href;
 const assets = new Set([
-  "index.html", "style.css", "locale.css", "shell.css", "interior.css", "site-copy.js", "french-copy.js", "locale.js",
+  "index.html", "style.css", "locale.css", "shell.css", "interior.css", "site-copy.js", "french-copy.js", "locale.js", "home-copy.js",
   "welcome.html", "welcome.css", "welcome-copy.js",
   "prefs.js", "county-search.js",
   "live-feed.js", "resident-alerts.js", "app.js", "offline-shell.js"

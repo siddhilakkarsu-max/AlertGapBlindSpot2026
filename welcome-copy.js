@@ -24,7 +24,7 @@
   };
   window.AlertGapSiteCopy = rows;
   window.AlertGapFrenchCopy = {
-    Main: "Navigation principale", Language: "Langue", "Gap map": "Carte de couverture",
+    Main: "Navigation principale", Language: "Langue", "Site language": "Langue du site", "Gap map": "Carte de couverture",
     "Translation library": "Bibliothèque de traductions", About: "À propos",
     "Check a translation": "Vérifier une traduction", "Gap brief": "Rapport de couverture",
     "Practice alert": "Alerte d’exercice",

@@ -12,6 +12,7 @@
   <script src="site-copy.js"></script>
   <script src="french-copy.js"></script>
   <script src="locale.js"></script>
+  <script src="home-copy.js"></script>
   <script src="practice-copy.js"></script>
   <style>
     .brief { min-width: 0; overflow-wrap: anywhere; }
@@ -30,12 +31,10 @@
   <header class="no-print">
     <a class="site-brand" href="welcome.html"><span class="signal-mark" aria-hidden="true"></span>AlertGap</a>
     <nav aria-label="Main" data-i18n-label="Main">
-      <a href="index.html" data-i18n>Gap map</a>
-      <a href="index.html#local-alerts" data-i18n>Live alerts for my area</a>
+      <a href="index.html" data-i18n>Home</a>
+      <a href="practice.html" data-i18n>See an alert</a>
       <a href="check.html" data-i18n>Check a translation</a>
-      <a href="practice.html" data-i18n>Practice alert</a>
-      <a href="translate.html" data-i18n>Translation library</a>
-      <a href="brief.html" class="active" aria-current="page" data-i18n>Gap brief</a>
+      <a href="translate.html" data-i18n>Translate</a>
       <a href="about.html" data-i18n>About</a>
     </nav>
     <div data-language-picker></div>
@@ -44,6 +43,16 @@
   <p data-language-notice hidden></p>
   <main class="narrow brief">
     <h1 class="no-print" data-i18n>Gap brief</h1>
+
+    <!-- Short help for first-time users; collapsible. -->
+    <details class="howto" open>
+      <summary data-i18n>How to use this page</summary>
+      <ol>
+        <li data-i18n>This page sums up one county for its emergency manager: who the alerts will miss, local languages and disaster risk.</li>
+        <li data-i18n>Press “Print or save as PDF” to print it or attach it to an email.</li>
+        <li data-i18n>Without a county, it shows the national picture and a draft comment you can send to the FCC.</li>
+      </ol>
+    </details>
     <p class="no-print toolbar">
       <button type="button" id="print" disabled data-i18n>Print or save as PDF</button>
       <a href="index.html" data-i18n>Back to the map</a>

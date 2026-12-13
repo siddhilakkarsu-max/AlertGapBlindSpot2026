@@ -96,9 +96,9 @@
       panel.setAttribute("aria-hidden", "true");
     }
   }
+  // The alert language as chosen on this page (the header menu is only the site's own language).
   function displayLanguage() {
-    const nativeName = $("site-language")?.selectedOptions[0]?.textContent;
-    return nativeName || language;
+    return language;
   }
   function applySettings(type, editingArea = false) {
     const country = area.country();
@@ -198,7 +198,7 @@
       try {
         return {record: reviews.ensureDraft({key, country: locationChoice.country,
           templateVersion: template.version, type: template.type, language: name,
-          english: template.english, translation: reference.text, submitter: "AlertGap draft", sourceUrl: reference.url})};
+          english: template.english, translation: reference.text, submitter: "AI draft (needs speaker review)", sourceUrl: reference.url})};
       } catch {
         // Keep the bundled draft readable when the device can't save a copy.
         return {reference, key};
