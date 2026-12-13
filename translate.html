@@ -13,6 +13,7 @@
     <h1>AlertGap</h1>
     <nav>
       <a href="index.html">Gap map</a>
+      <a href="check.html">Check an alert translation</a>
       <a href="translate.html" class="active">Translation library</a>
       <a href="about.html">About</a>
     </nav>
@@ -57,6 +58,8 @@
           <input id="submitter" required>
 
           <button type="submit">Submit for review</button>
+          <p id="add-msg" role="status"></p>
+          <a id="back-check" href="check.html" hidden>Check this translation in a demo alert</a>
         </form>
       </section>
 
@@ -98,11 +101,12 @@
       (January 8, 2025). The FCC already provides official versions in its 13 covered languages.
     </p>
     <p class="note">
-      Demo note: records are saved in this browser. Use Export and Import to share them with
-      other reviewers. The next step is a shared database.
+      Reviews are saved in this browser. Use Export and Import to share library records.
+      Reviewers enter their own names. This demo does not verify their identity or language skills.
     </p>
   </main>
 
+  <script src="review-store.js"></script>
   <script src="library.js"></script>
 </body>
 </html>

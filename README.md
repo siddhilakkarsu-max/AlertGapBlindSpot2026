@@ -42,6 +42,22 @@ not count people who will miss a future alert.
 
 ## Run it
 
+The **Check an alert translation** button opens `check.html`. Select a US county and a language.
+Locally relevant templates are ranked using FEMA National Risk Index scores from the AlertGap source catalog.
+The checker creates fictional examples on the device. Live NWS alerts use a separate feed.
+
+The checker includes 18 English templates and 237 imported wordings across 14 language/script
+options from [FCC order DA 25-12, Appendix D](https://docs.fcc.gov/public/attachments/DA-25-12A1.pdf#page=29).
+The importer skips rows with mismatched fields and two Spanish warning rows with a severity discrepancy.
+See `scripts/import_fcc_translations.py` to reproduce the import. Two Ilocano examples (fire and earthquake)
+start as AI drafts. They need fluent-speaker review. County census data suggests language groups;
+the resident chooses their language. International areas currently have no connected risk/template dataset.
+
+Reports are saved in the current browser. A reviewer can download a report or open a GitHub issue draft
+to send it to the team. Community approvals use distinct self-entered names. A wording edit starts a
+new review version. To run the phone regression test against a running app with Playwright available,
+set `ALERTGAP_URL` to its local address and run `node scripts/check_review_flow.cjs`.
+
 ```bash
 python -m http.server 8000        # then open http://localhost:8000
 ```
@@ -84,6 +100,8 @@ templates cover from those they don't, set beside FEMA risk, plus an open two-re
 translating those exact 18 templates.
 
 ## AI tools used
+
+OpenAI Codex implemented and tested the translation checker and drafted the two Ilocano examples.
 
 Claude (Anthropic) was used for research on the problem and data sources, and to help
 write the code. All data comes from the public sources above.

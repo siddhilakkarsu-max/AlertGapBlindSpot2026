@@ -12,9 +12,9 @@
 //
 // Saved in this browser (localStorage). Export / Import moves records between browsers.
 
-const STORE_KEY = "alertgap-translations";
+const store = window.AlertGapReviews;
+const status = store.status;
 const APPROVALS_NEEDED = 2;
-const TEMPLATE_VERSION = "FCC Required Multilingual WEA Templates, January 8, 2025";
 
 // Suggested languages: ones the FCC's 2028 alerts don't cover.
 const SUGGESTED_LANGUAGES = [
@@ -31,39 +31,12 @@ let templates = [];          // the 18 official FCC templates, from data/fcc_tem
 const params = new URLSearchParams(location.search);
 const fromCounty = params.get("county") ? { fips: params.get("county"), name: params.get("name") || params.get("county") } : null;
 let startLang = (params.get("lang") || "").trim();
-let items = load();
-
-// ---------------------------------------------------------------- storage
-
-function upgrade(i) {
-  // Older records (before evidence fields) still load.
-  return {
-    version: 1, dialect: "", sourceUrl: "", templateVersion: TEMPLATE_VERSION,
-    history: [{ at: new Date(i.id).toISOString(), by: i.submitter, action: "submitted" }],
-    ...i,
-  };
+let items = [];
+function reload() {
+  try { items = store.list(); }
+  catch { document.getElementById("io-msg").textContent = "This browser could not load your saved translations."; }
 }
-
-function load() {
-  try {
-    return (JSON.parse(localStorage.getItem(STORE_KEY)) || []).map(upgrade);
-  } catch (e) {
-    return [];
-  }
-}
-
-function save() {
-  try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(items));
-  } catch (e) {
-    /* storage unavailable - keep working in memory */
-  }
-}
-
-function status(item) {
-  if (item.flags.length) return "flagged";
-  return item.approvals.length >= APPROVALS_NEEDED ? "approved" : "pending";
-}
+reload();
 
 const now = () => new Date().toISOString();
 const $ = id => document.getElementById(id);
@@ -102,24 +75,20 @@ fetch("data/fcc_templates.json")
 $("add-form").addEventListener("submit", e => {
   e.preventDefault();
   const submitter = $("submitter").value.trim();
-  items.push({
-    id: Date.now(),
-    type: typeSelect.value,
-    templateVersion: TEMPLATE_VERSION,
-    english: englishBox.value,
-    language: $("language").value.trim(),
-    dialect: $("dialect").value.trim(),
-    translation: $("translation").value.trim(),
-    sourceUrl: $("source-url").value.trim(),
-    submitter,
-    version: 1,
-    approvals: [],
-    flags: [],
-    history: [{ at: now(), by: submitter, action: "submitted" }],
-  });
-  save();
-  $("translation").value = "";
-  render();
+  const message = $("add-msg");
+  try {
+    const item = store.submit({type: typeSelect.value, english: englishBox.value,
+      language: $("language").value, dialect: $("dialect").value, translation: $("translation").value,
+      sourceUrl: $("source-url").value, submitter});
+    reload();
+    $("translation").value = "";
+    message.textContent = "Saved in this browser for review.";
+    const query = new URLSearchParams({lang: item.language, template: item.type, record: String(item.id)});
+    if (fromCounty) query.set("county", fromCounty.fips);
+    $("back-check").href = "check.html?" + query;
+    $("back-check").hidden = false;
+    render();
+  } catch (error) { message.textContent = error.message; }
 });
 
 // ---------------------------------------------------------------- reviews
@@ -135,38 +104,14 @@ function review(item, kind) {
   const msg = $("rv-msg-" + item.id);
   const name = reviewerName(item);
   if (!name) return;
-  const lower = name.toLowerCase();
-
-  if (kind === "revise") {
-    const text = $("rv-text-" + item.id).value.trim();
-    if (!text || text === item.translation) { msg.textContent = "Change the wording in the box first."; return; }
-    item.translation = text;
-    item.version += 1;
-    item.approvals = [];
-    item.flags = [];
-    item.history.push({ at: now(), by: name, action: `revised to version ${item.version}; reviews reset` });
-    save(); render();
-    return;
-  }
-
-  if (lower === item.submitter.toLowerCase()) {
-    msg.textContent = "The translator can't review their own translation.";
-    return;
-  }
-  if (item.approvals.concat(item.flags).some(r => r.name.toLowerCase() === lower)) {
-    msg.textContent = "You already reviewed this version.";
-    return;
-  }
-  if (kind === "approve") {
-    item.approvals.push({ name, at: now() });
-    item.history.push({ at: now(), by: name, action: `approved version ${item.version}` });
-  } else {
-    const reason = $("rv-reason-" + item.id).value.trim();
-    if (!reason) { msg.textContent = "Say what's wrong so the translator can fix it."; return; }
-    item.flags.push({ name, reason, at: now() });
-    item.history.push({ at: now(), by: name, action: `flagged version ${item.version}: ${reason}` });
-  }
-  save(); render();
+  try {
+    const options = {id: item.id, version: item.version, name, kind, county: fromCounty?.fips || ""};
+    if (kind === "revise") store.revise({...options, translation: $("rv-text-" + item.id).value});
+    else store.review({...options, reason: $("rv-reason-" + item.id).value});
+    reload();
+    render();
+    $("io-msg").textContent = kind === "revise" ? "Revised wording saved. It needs two new reviews." : "Review saved in this browser.";
+  } catch (error) { msg.textContent = error.message; }
 }
 
 $("library").addEventListener("click", e => {
@@ -191,15 +136,11 @@ $("import").addEventListener("change", async e => {
   const file = e.target.files[0];
   if (!file) return;
   try {
-    const records = JSON.parse(await file.text()).records || [];
-    let added = 0, updated = 0;
-    for (const r of records.map(upgrade)) {
-      const mine = items.find(i => i.id === r.id);
-      if (!mine) { items.push(r); added++; }
-      else if (r.history.length > mine.history.length) { Object.assign(mine, r); updated++; }
-    }
-    save(); render();
-    $("io-msg").textContent = `Imported: ${added} new, ${updated} updated.`;
+    const {added, updated, conflicts} = store.importRecords(JSON.parse(await file.text()).records);
+    reload();
+    render();
+    $("io-msg").textContent = `Imported: ${added} new, ${updated} updated.` +
+      (conflicts ? ` Kept the local copy of ${conflicts} conflicting record(s). Compare the versions before importing again.` : "");
   } catch (err) {
     $("io-msg").textContent = "That file isn't an AlertGap export.";
   }
@@ -256,11 +197,15 @@ function render() {
       flagged: "Flagged: needs fixing",
     }[st];
     const lang = escapeHtml(i.language) + (i.dialect ? ` (${escapeHtml(i.dialect)})` : "");
-    const flags = i.flags.map(f => `<li>${escapeHtml(f.name)}: ${escapeHtml(f.reason)}</li>`).join("");
+    const flags = i.flags.map(f => {
+      const phrase = f.phrase ? ` · “${escapeHtml(f.phrase)}”` : "";
+      const correction = f.correction ? ` · Suggested wording: ${escapeHtml(f.correction)}` : "";
+      return `<li>${escapeHtml(f.name)}${phrase}: ${escapeHtml(f.reason)}${correction}</li>`;
+    }).join("");
     const history = i.history.map(h =>
       `<li>${escapeHtml(h.at.slice(0, 16).replace("T", " "))} UTC · ${escapeHtml(h.by)} ${escapeHtml(h.action)}</li>`).join("");
     return `
-      <article class="entry ${st}">
+      <article class="entry ${st}" id="translation-${i.id}">
         <div class="entry-head">
           <strong>${escapeHtml(i.type)}</strong> · ${lang} · version ${i.version}
           <span class="badge ${st}">${label}</span>
@@ -320,5 +265,13 @@ $("progress").addEventListener("click", e => {
   $("translation").focus();
 });
 
+window.addEventListener("storage", event => {
+  if (event.key === "alertgap-translations" || event.key === null) {
+    // Leave any in-progress edits intact; store mutations always re-read the current version.
+    if (document.activeElement?.closest("#library input, #library textarea")) return;
+    reload();
+    render();
+  }
+});
 showContext();
 render();

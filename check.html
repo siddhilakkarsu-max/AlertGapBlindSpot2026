@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Check an alert translation · AlertGap</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="check.css">
+</head>
+<body class="checker">
+  <a class="skip" href="#main">Skip to translation checker</a>
+  <header>
+    <a class="brand" href="index.html">AlertGap</a>
+    <nav aria-label="Main">
+      <a href="index.html">Gap map</a>
+      <a href="check.html" class="active" aria-current="page">Check a translation</a>
+      <a href="translate.html">Translation library</a>
+      <a href="about.html">About</a>
+    </nav>
+  </header>
+  <main id="main">
+    <div class="heading">
+      <h1>Check an alert translation</h1>
+      <p>Choose your area and language to compare a made-up warning with its original wording.</p>
+    </div>
+    <div class="check-layout">
+      <aside class="settings">
+        <form id="lookup">
+          <h2>Your area and language</h2>
+          <label for="country">Country</label>
+          <select id="country"><option value="US">United States</option><option value="other">Another country</option></select>
+          <p id="coverage" class="helper" hidden>County risk data and official templates are currently available for the United States.</p>
+          <fieldset id="us-fields">
+            <label for="county">County or county equivalent</label>
+            <input id="county" list="county-list" placeholder="Search by name, e.g. Maui" required autocomplete="off">
+            <datalist id="county-list"></datalist>
+            <label for="language">Language to check</label>
+            <input id="language" list="languages" placeholder="Type or choose a language" required maxlength="100" dir="auto">
+            <datalist id="languages"></datalist>
+            <p id="suggestions" class="helper"></p>
+            <button type="submit" id="show-templates" disabled>Show alert templates</button>
+          </fieldset>
+          <p class="helper" id="setup-status" role="status">Loading county data…</p>
+          <a id="retry" href="check.html" hidden>Try loading again</a>
+        </form>
+      </aside>
+      <div class="review-column">
+        <section id="empty-state" class="empty-state">
+          <h2>Compare a local example</h2>
+          <p>Pick a county to find relevant alert templates. You can check a single phrase or the whole translation.</p>
+        </section>
+        <section id="template-panel" hidden>
+          <h2>Choose an alert template</h2>
+          <p class="helper" id="rank-note"></p>
+          <label for="alert-type">Alert type</label><select id="alert-type"></select>
+          <p class="helper"><a id="template-source">Original government template</a> · <a href="https://www.fema.gov/flood-maps/products-tools/national-risk-index">FEMA county risk data</a></p>
+        </section>
+        <section id="comparison" hidden aria-labelledby="example-title">
+          <div class="example-head">
+            <strong class="demo-label">Demo only</strong>
+            <h2 id="example-title"></h2>
+            <p id="example-place"></p>
+          </div>
+          <div class="wording">
+            <h3>English original <small>· Demo only</small></h3>
+            <p id="original-text"></p>
+            <h3><span id="language-title"></span> <small>· Demo only</small></h3>
+            <p id="translation-status" class="status-label"></p>
+            <p id="translated-text" dir="auto"></p>
+            <a id="translation-source" hidden>Translation source</a>
+            <p id="library-row"><a id="library-link">Submit a translation</a></p>
+          </div>
+        </section>
+        <section id="review-panel" hidden>
+          <h2>Does the translation mean the same thing?</h2>
+          <p class="helper">Reviews are saved in this browser. Two other speakers must check the whole message to approve community wording.</p>
+          <form id="review-form">
+            <label for="reviewer">Your reviewer name</label>
+            <input id="reviewer" required maxlength="100" autocomplete="off">
+            <label for="scope">Part you checked</label>
+            <select id="scope"><option value="whole">Whole message</option><option value="phrase">A word or phrase</option></select>
+            <div id="phrase-fields" hidden>
+              <label for="phrase">Exact words from the translation</label>
+              <textarea id="phrase" rows="2" dir="auto" aria-describedby="phrase-help"></textarea>
+              <p id="phrase-help" class="helper">Copy the words here, or highlight them in the translation above.</p>
+            </div>
+            <div class="actions">
+              <button id="match" type="button">The meaning matches</button>
+              <button id="report" type="button" class="secondary" aria-expanded="false" aria-controls="issue">Report a problem</button>
+            </div>
+            <div id="issue" hidden>
+              <label for="reason">What changes the meaning?</label>
+              <textarea id="reason" maxlength="2000" rows="2" dir="auto"></textarea>
+              <label for="correction">Suggested correction (optional)</label>
+              <textarea id="correction" maxlength="4000" rows="2" dir="auto"></textarea>
+              <button id="save-report" type="submit">Save problem report</button>
+            </div>
+          </form>
+          <p id="review-status" role="status"></p>
+          <h3>Feedback for this version</h3>
+          <ul id="feedback"></ul>
+        </section>
+      </div>
+    </div>
+  </main>
+  <script src="county-search.js"></script>
+  <script src="review-store.js"></script>
+  <script src="template-data.js"></script>
+  <script src="check.js"></script>
+</body>
+</html>

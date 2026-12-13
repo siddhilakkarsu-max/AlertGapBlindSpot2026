@@ -89,8 +89,12 @@ const FCC_MATCH = {
 function loadLive(byFips) {
   const statusEl2 = document.getElementById("live-status");
   fetch(NWS_URL, { headers: { Accept: "application/geo+json" } })
-    .then(r => r.json())
+    .then(r => {
+      if (!r.ok) throw Error("NWS unavailable");
+      return r.json();
+    })
     .then(j => {
+      if (!Array.isArray(j.features)) throw Error("Missing live alert data");
       LIVE = {};
       for (const f of j.features || []) {
         const a = f.properties;
@@ -146,14 +150,7 @@ fetch("data/local_evidence.json").then(r => r.json()).then(d => { LOCAL = d.coun
 
 // Example languages inside each census group (national examples, not county counts).
 // Spellings match the language list in the translation library.
-const GROUP_EXAMPLES = {
-  "032": ["Japanese", "Hmong", "Khmer", "Thai", "Lao", "Ilocano", "Samoan", "Hawaiian",
-          "Chamorro", "Marshallese", "Tamil", "Telugu"],
-  "038": ["Navajo", "Somali", "Amharic", "Tigrinya", "Hebrew", "Yoruba", "Swahili"],
-  "017": ["Persian (Farsi)", "Armenian", "Punjabi", "Urdu", "Bengali", "Gujarati", "Greek"],
-  "014": ["Polish", "Ukrainian", "Serbo-Croatian"],
-  "011": ["Yiddish", "Pennsylvania Dutch"],
-};
+const GROUP_EXAMPLES = AlertGapCounties.examples;
 
 function translateLink(c, lang) {
   const q = new URLSearchParams({ county: c.fips, name: c.name, lang });
@@ -208,6 +205,7 @@ function showCounty(c) {
 
   detailsEl.innerHTML = `
     <h3>${c.name}</h3>
+    <p><a class="check-link" href="check.html?county=${encodeURIComponent(c.fips)}">Check an alert translation</a></p>
     ${liveAlerts(c.fips, c.name)}
     <p class="big">${fmt(c.documented.e)}${moe(c.documented)}</p>
     <p>residents (age 5+) speak English less than "very well" and speak a language
@@ -227,17 +225,11 @@ function showCounty(c) {
   `;
 }
 
-function fillSearch(counties, byFips) {
+function fillSearch(counties) {
   const list = document.getElementById("county-list");
-  const byName = new Map();
-  counties.forEach(c => {
-    byName.set(c.name.toLowerCase(), c);
-    const opt = document.createElement("option");
-    opt.value = c.name;
-    list.appendChild(opt);
-  });
+  const countySearch = AlertGapCounties.attach(searchEl, list, counties);
   searchEl.addEventListener("change", () => {
-    showCounty(byName.get(searchEl.value.trim().toLowerCase()));
+    showCounty(countySearch.resolve());
   });
 }
 
