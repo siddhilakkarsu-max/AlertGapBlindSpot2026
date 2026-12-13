@@ -201,10 +201,13 @@ function showCounty(c) {
     detailsEl.innerHTML = "<p>No data for this county.</p>";
     return;
   }
-  const hz = Object.entries(c.hazards)
-    .map(([h, s]) => `<li>${h}: <strong>${s}</strong></li>`).join("");
-  const top = c.top_hazards.length
-    ? c.top_hazards.map(([h, s]) => `${h} (${s})`).join(", ") : "none listed";
+  const riskHtml = c.risk_score == null
+    ? `<p><strong>No FEMA data.</strong> FEMA's National Risk Index rates this area
+        "Insufficient Data", so it is not ranked by outreach priority. Missing is not the same as low risk.</p>`
+    : `<p>Overall: <strong>${c.risk_score}</strong>${c.risk_rating ? ` (${c.risk_rating})` : ""}</p>
+       <ul>${Object.entries(c.hazards).map(([h, s]) => `<li>${h}: <strong>${s}</strong></li>`).join("")}</ul>
+       <p class="note">Highest of all 18 FEMA hazards: ${c.top_hazards.length
+         ? c.top_hazards.map(([h, s]) => `${h} (${s})`).join(", ") : "none listed"}</p>`;
 
   detailsEl.innerHTML = `
     <h3>${c.name}</h3>
@@ -220,9 +223,7 @@ function showCounty(c) {
     <ul>${groupList(c.possible.groups)}</ul>
 
     <h4>Disaster risk (FEMA, 0–100, relative to other counties)</h4>
-    <p>Overall: <strong>${c.risk_score}</strong>${c.risk_rating ? ` (${c.risk_rating})` : ""}</p>
-    <ul>${hz}</ul>
-    <p class="note">Highest of all 18 FEMA hazards: ${top}</p>
+    ${riskHtml}
     ${translateLinks(c)}
   `;
 }
@@ -249,7 +250,7 @@ function fillTable(rows) {
       <td>${c.name}</td>
       <td>${fmt(c.documented.e)} <span class="moe">±${fmt(c.documented.m)}</span></td>
       <td>${fmt(c.possible.e)}</td>
-      <td>${c.risk_score}</td>
+      <td>${c.risk_score == null ? "No FEMA data" : c.risk_score}</td>
     </tr>`).join("");
 }
 
