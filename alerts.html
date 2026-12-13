@@ -19,6 +19,7 @@
   <script defer src="county-search.js"></script>
   <script defer src="live-feed.js"></script>
   <script defer src="resident-alerts.js"></script>
+  <script defer src="resident-language.js"></script>
   <script defer src="resident-page.js"></script>
   <script defer src="offline-shell.js"></script>
 </head>
@@ -42,6 +43,7 @@
   <main class="resident-page">
     <h1 id="resident-heading" data-i18n>Live alerts for my area</h1>
     <p class="resident-intro" data-i18n>Find weather warnings from the U.S. National Weather Service.</p>
+    <a id="jump-to-saved" href="#saved-heading" hidden data-i18n>Go to saved areas</a>
     <section id="local-alerts" aria-labelledby="resident-heading">
       <div id="area-picker">
         <h2 data-i18n>Choose an area</h2>
@@ -72,8 +74,12 @@
         </div>
         <div class="resident-language">
           <label for="save-lang" data-i18n>Alert language</label>
-          <input id="save-lang" list="warning-languages" maxlength="100" autocomplete="off" dir="auto">
-          <datalist id="warning-languages"></datalist>
+          <div class="language-entry">
+            <input id="save-lang" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="warning-languages" aria-describedby="language-hint" maxlength="100" autocomplete="off" dir="auto">
+            <button type="button" id="toggle-languages" class="secondary" aria-label="Show languages" data-i18n-label="Show languages" aria-haspopup="listbox" aria-controls="warning-languages" aria-expanded="false"><span aria-hidden="true">▾</span></button>
+          </div>
+          <ul id="warning-languages" role="listbox" aria-label="Alert language" data-i18n-label="Alert language" hidden></ul>
+          <p id="language-hint" class="note" data-i18n>Pick a language or type your own.</p>
         </div>
       </div>
       <div id="result">
@@ -83,11 +89,18 @@
         <button id="refresh-live" type="button" class="secondary" hidden data-i18n>Refresh alerts</button>
       </div>
       <div id="place-memory" hidden>
-        <span id="memory-status"></span>
-        <button type="button" id="forget-place" class="link" data-i18n>Forget my place</button>
+        <p id="memory-status" role="status"></p>
+        <button type="button" id="save-area" data-i18n>Save area</button>
+        <button type="button" id="forget-place" class="link" hidden data-i18n>Remove saved area</button>
       </div>
       <noscript><p>Turn on JavaScript to choose your county, or visit the <a href="https://www.weather.gov/">National Weather Service</a>.</p></noscript>
     </section>
+    <aside id="saved-areas" aria-labelledby="saved-heading">
+      <h2 id="saved-heading" tabindex="-1" data-i18n>Saved areas</h2>
+      <p id="no-saved-areas" data-i18n>Choose an area and save it here.</p>
+      <ul id="saved-area-list"></ul>
+      <button id="add-area" type="button" class="secondary" data-i18n>Add an area</button>
+    </aside>
     <p class="resident-source"><a href="https://www.weather.gov/" data-i18n>National Weather Service</a>
       <span data-i18n>Local evacuation orders may come from a different agency.</span></p>
   </main>

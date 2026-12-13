@@ -1,7 +1,29 @@
 body main.resident-page {
-  max-width: 51rem;
+  max-width: 74rem;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(14rem, 1fr);
+  column-gap: clamp(1rem, 3vw, 2.5rem);
+  align-items: start;
   padding-block: clamp(1.8rem, 6vw, 5.4rem) 2rem;
 }
+.resident-page > h1, .resident-page > .resident-intro, .resident-page > .resident-source { grid-column: 1 / -1; }
+.resident-page #saved-areas {
+  padding: 1.15rem; border-radius: 1rem; background: #f2f3ec; color: #202922;
+}
+.resident-page #saved-areas h2 { margin: 0 0 .5rem; font-size: 1.35rem; }
+.resident-page #saved-areas p { margin: .4rem 0; }
+.resident-page #saved-area-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.resident-page #saved-area-list button {
+  display: grid; gap: .15rem; width: 100%; margin: 0; padding: .65rem .8rem; text-align: start;
+  border: 1px solid #a1a898; border-radius: .6rem; background: #fff; color: #283427;
+  overflow-wrap: anywhere; line-height: 1.35;
+}
+.resident-page #saved-area-list button[aria-current="true"] {
+  background: #e5edde; border-color: #436044; box-shadow: inset 0 0 0 1px #436044;
+}
+.resident-page #saved-area-list small { color: #435240; font-size: .94rem; font-weight: 450; }
+.resident-page #add-area { min-block-size: 2.75rem; margin-block: .65rem 0; }
+.resident-page #jump-to-saved { display: none; }
 .resident-page h1 {
   margin: 0;
   max-width: 20ch;
@@ -33,6 +55,20 @@ body main.resident-page {
 .resident-page .resident-selection { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1rem; }
 .resident-page #local-alerts .resident-selection h2 { margin: 0; flex: 1 1 15rem; }
 .resident-page .resident-language { max-width: 26rem; }
+.resident-language .language-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem; }
+.resident-language #toggle-languages { margin: 0; min-inline-size: 3rem; min-block-size: 3rem; font-size: 1.25rem; }
+.resident-language #language-hint { margin-block: .35rem; }
+.resident-language [role="listbox"] {
+  list-style: none; padding: .25rem; margin: .25rem 0; max-block-size: 15rem; overflow-y: auto;
+  border: 1px solid #67736a; border-radius: .5rem; background: white; color: #202922;
+}
+.resident-language [role="option"] {
+  box-sizing: border-box; min-block-size: 2.75rem; padding: .65rem .75rem; border-radius: .25rem;
+  font-size: 1.125rem; cursor: pointer; overflow-wrap: anywhere;
+}
+.resident-language [role="option"]:hover, .resident-language [role="option"][aria-selected="true"] {
+  background: #e3ede5; color: #14261c; outline: 2px solid #526b58; outline-offset: -2px;
+}
 .resident-page #resident-status:not(:empty) { margin: 1.4rem 0 .35rem; font-size: 1.19rem; font-weight: 650; }
 .resident-page #last-checked { margin: .25rem 0; }
 .resident-page p:empty { display: none; }
@@ -40,11 +76,15 @@ body main.resident-page {
   margin-block-start: 1.25rem; padding-block-start: .55rem; border-block-start: 1px solid #dfdfd5;
   font-size: .98rem; color: #4b534d;
 }
-.resident-page #place-memory button { margin-inline-start: .45rem; }
+.resident-page #place-memory p { margin: .4rem 0; }
+.resident-page #place-memory button { min-block-size: 2.75rem; margin-inline-end: .45rem; }
 .resident-source { display: flex; flex-wrap: wrap; gap: .2rem .7rem; color: #4b534d; font-size: .98rem; }
 .resident-page [hidden] { display: none !important; }
 .resident-skip { position:absolute; inset-inline-start:.7rem; inset-block-start:.5rem; z-index:5; padding:.6rem; background:#fff; }
 .resident-skip:not(:focus) { clip-path:inset(50%); inline-size:1px; block-size:1px; overflow:hidden; white-space:nowrap; }
-@media (max-width: 30rem) {
-  .resident-page #place-memory button { margin-inline-start:0; }
+@media (max-width: 48rem) {
+  body main.resident-page { grid-template-columns: minmax(0, 1fr); }
+  .resident-page #saved-areas { margin-block-start: 1rem; }
+  .resident-page #jump-to-saved { display: inline-flex; justify-self: start; align-items: center; min-height: 2.75rem; margin-block: -1rem .6rem; }
+  .resident-page #saved-area-list { grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); }
 }

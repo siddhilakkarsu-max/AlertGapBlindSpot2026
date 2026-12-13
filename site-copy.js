@@ -1,6 +1,10 @@
 // Interface copy only. Government messages and community submissions retain their original wording.
 // Entries are ordered Ilocano, Spanish, Arabic.
 window.AlertGapSiteCopy = {
+  "A printable report on where more warning translations are needed.": ["Maysa a report a mabalin nga imprentaen maipapan kadagiti lugar a kasapulan ti ad-adu a patarus dagiti ballaag.","Un informe para imprimir que muestra dónde hacen falta más traducciones de avisos.","تقرير قابل للطباعة يوضح أين تزداد الحاجة إلى ترجمة التحذيرات."],
+  "For a local report, pick a county on the map and open its brief.": ["Para iti lokal a report, piliem ti kondado iti mapa ken luktam ti reportna.","Para ver un informe local, elige un condado en el mapa y abre su informe.","للاطلاع على تقرير محلي، اختر مقاطعة على الخريطة وافتح تقريرها."],
+  "The national report includes a draft comment for the FCC.": ["Adda iti nailian a report ti burador ti komento para iti FCC.","El informe nacional incluye un borrador de comentario para la FCC.","يتضمن التقرير الوطني مسودة تعليق يمكن تقديمه إلى هيئة الاتصالات الفيدرالية الأمريكية."],
+  "The 2023 Maui wildfire showed why warnings need to reach people in their own language.": ["Ti uram idi 2023 idiay Maui ti nangipakita no apay a masapul a maawat dagiti tattao ti ballaag iti bukodda a pagsasao.","El incendio de Maui de 2023 mostró por qué los avisos deben llegar a las personas en su propio idioma.","أظهر حريق ماوي عام 2023 أهمية وصول التحذيرات إلى الناس بلغتهم."],
   "My place": ["Ti lugarko","Mi lugar","مكاني"],
   "Forget my place": ["Ikkaten ti naidulin a lugar","Borrar mi lugar","حذف مكاني المحفوظ"],
   "Zero priority": ["Ser-o a prioridad","Prioridad cero","درجة الأولوية صفر"],

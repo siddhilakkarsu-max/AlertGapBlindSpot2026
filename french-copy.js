@@ -1,5 +1,13 @@
 // French interface copy. Official alert text comes from its agency catalog.
 window.AlertGapFrenchCopy = {
+  "Find, add or review translations that people can reuse in future warnings.": "Trouvez, ajoutez ou relisez des traductions qui pourront servir dans de futures alertes.",
+  "Browse by language to find a translation to review.": "Choisissez une langue pour trouver une traduction à relire.",
+  "To add one, translate a warning and keep fields like [LOCATION] in English.": "Pour en ajouter une, traduisez une alerte et gardez en anglais les champs comme [LOCATION].",
+  "Check the wording in one demo alert": "Vérifier le texte d’une alerte de démonstration",
+  "A printable report on where more warning translations are needed.": "Un rapport imprimable sur les régions qui ont besoin de plus de traductions d’alertes.",
+  "For a local report, pick a county on the map and open its brief.": "Pour consulter un rapport local, choisissez un comté sur la carte et ouvrez son rapport.",
+  "The national report includes a draft comment for the FCC.": "Le rapport national contient un projet de commentaire à adresser à la FCC.",
+  "The 2023 Maui wildfire showed why warnings need to reach people in their own language.": "L’incendie de Maui en 2023 a montré l’importance de recevoir les alertes dans sa propre langue.",
   "Two other speakers must each review and approve the wording in the library.": "Deux autres personnes qui parlent la langue doivent chacune vérifier et approuver le texte dans la bibliothèque.",
   "Browse translations": "Parcourir les traductions",
   "My place": "Mon lieu",

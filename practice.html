@@ -48,15 +48,23 @@
     </details>
     <section class="practice-controls">
       <h1 data-i18n>Practice alert</h1>
-      <label for="place" data-i18n>Pick a county</label>
-      <input id="place" list="place-list" autocomplete="off" placeholder="Maui County, Hawaii">
-      <datalist id="place-list"></datalist>
-      <p id="place-status" role="status"></p>
-      <label for="type" data-i18n>Pick a warning</label>
-      <select id="type" disabled></select>
-      <label for="lang" data-i18n>Show it in this language</label>
-      <input id="lang" list="practice-languages" autocomplete="off" disabled>
-      <datalist id="practice-languages"></datalist>
+      <div class="practice-fields">
+        <div>
+          <label for="place" data-i18n>Pick a county</label>
+          <input id="place" list="place-list" autocomplete="off" placeholder="Maui County, Hawaii">
+          <datalist id="place-list"></datalist>
+          <p id="place-status" role="status"></p>
+        </div>
+        <div>
+          <label for="type" data-i18n>Pick a warning</label>
+          <select id="type" disabled></select>
+        </div>
+        <div>
+          <label for="lang" data-i18n>Show it in this language</label>
+          <input id="lang" list="practice-languages" autocomplete="off" disabled>
+          <datalist id="practice-languages"></datalist>
+        </div>
+      </div>
     </section>
     <section class="phone-wrap">
       <div class="phone">
@@ -68,7 +76,7 @@
       <div id="alert-status" class="alert-status" role="status"></div>
       <p><button type="button" id="listen" class="secondary" disabled data-i18n>Listen</button>
         <span id="audio-status" role="status"></span></p>
-      <button type="button" id="check-start" class="secondary" disabled data-i18n>Check understanding</button>
+      <button type="button" id="check-start" aria-controls="check" disabled data-i18n>Check understanding</button>
       <div id="check" class="check" hidden></div>
       <p id="check-summary" class="note"></p>
     </section>

@@ -1,6 +1,8 @@
 // Interface labels only. Alert messages retain their original agency wording.
 (() => {
   const rows = {
+    "Show languages":["Ipakita dagiti pagsasao","Mostrar idiomas","عرض اللغات","Afficher les langues"],
+    "Pick a language or type your own.":["Pumili iti pagsasao wenno i-type ti pagsasaom.","Elige un idioma o escribe el tuyo.","اختر لغة أو اكتب اسم لغتك.","Choisissez une langue ou saisissez la vôtre."],
     "Skip to live alerts":["Mapan kadagiti agdama a ballaag","Ir a las alertas actuales","انتقل إلى التنبيهات الحالية","Aller aux alertes en cours"],
     "Find weather warnings from the U.S. National Weather Service.":["Kitaen dagiti ballaag ti U.S. National Weather Service maipapan iti paniempo.","Consulta los avisos del Servicio Meteorológico Nacional de EE. UU.","اطّلع على تحذيرات هيئة الأرصاد الجوية الوطنية الأمريكية.","Consultez les alertes du service météorologique national des États-Unis."],
     "Choose an area":["Pumili iti lugar","Elige una zona","اختر منطقة","Choisissez un lieu"],
@@ -9,6 +11,18 @@
     "Loading counties…":["Mailuklukat dagiti kondado…","Cargando condados…","جارٍ تحميل المقاطعات…","Chargement des comtés…"],
     "Try again":["Padasen manen","Volver a intentar","حاول مجددًا","Réessayer"],
     "Change area":["Baliwan ti lugar","Cambiar zona","تغيير المنطقة","Changer de lieu"],
+    "Saved areas":["Dagiti naidulin a lugar","Zonas guardadas","المناطق المحفوظة","Lieux enregistrés"],
+    "Go to saved areas":["Mapan kadagiti naidulin a lugar","Ir a zonas guardadas","انتقل إلى المناطق المحفوظة","Aller aux lieux enregistrés"],
+    "Choose an area and save it here.":["Pumili iti lugar ket idulin ditoy.","Elige una zona y guárdala aquí.","اختر منطقة واحفظها هنا.","Choisissez un lieu et enregistrez-le ici."],
+    "Add an area":["Manginayon iti lugar","Añadir una zona","إضافة منطقة","Ajouter un lieu"],
+    "Save area":["Idulin ti lugar","Guardar zona","حفظ المنطقة","Enregistrer le lieu"],
+    "Remove saved area":["Ikkaten ti naidulin a lugar","Quitar zona guardada","إزالة المنطقة المحفوظة","Retirer le lieu enregistré"],
+    "Changes are unsaved.":["Saan pay a naidulin dagiti panagbalbaliw.","Hay cambios sin guardar.","لم تُحفظ التغييرات بعد.","Modifications à enregistrer."],
+    "Saved for this visit only.":["Naidulin para laeng iti daytoy a panagbisita.","Guardado solo para esta visita.","حُفظت لهذه الزيارة فقط.","Enregistré pour cette visite seulement."],
+    "Active alerts: {count}":["Dagiti agdama a ballaag: {count}","Alertas activas: {count}","التنبيهات السارية: {count}","Alertes en cours : {count}"],
+    "Checking alerts…":["Suksukimaten dagiti ballaag…","Consultando alertas…","جارٍ التحقق من التنبيهات…","Recherche d’alertes…"],
+    "Alerts unavailable":["Saan a magun-od dagiti ballaag","Alertas no disponibles","التنبيهات غير متاحة","Alertes indisponibles"],
+    "Could not remove this area. Try again.":["Saan a naikkat daytoy a lugar. Padasem manen.","No se pudo quitar esta zona. Inténtalo otra vez.","تعذرت إزالة هذه المنطقة. حاول مرة أخرى.","Impossible de retirer ce lieu. Réessayez."],
     "Keep current area":["Pagtalinaeden ti napili a lugar","Mantener la zona actual","الاحتفاظ بالمنطقة الحالية","Garder ce lieu"],
     "National Weather Service":["National Weather Service","Servicio Meteorológico Nacional","هيئة الأرصاد الجوية الوطنية الأمريكية","Service météorologique national des États-Unis"],
     "Local evacuation orders may come from a different agency.":["Mabalin nga aggapu iti sabali nga ahensia dagiti lokal a bilin nga agbakwit.","Las órdenes locales de evacuación pueden venir de otra autoridad.","قد تصدر أوامر الإخلاء المحلية من جهة أخرى.","Les ordres d’évacuation locaux peuvent venir d’une autre autorité."],
