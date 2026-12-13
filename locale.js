@@ -160,13 +160,14 @@ window.AlertLocale = (() => {
   addRows(window.AlertGapSiteCopy);
   add({fr: window.AlertGapFrenchCopy});
   add({fr:{
-    "Live alerts":"Alertes en cours", "All tools":"Tous les outils",
+    "Home":"Accueil", "Live alerts":"Alertes en cours", "All tools":"Tous les outils",
     "Saved county":"Comté enregistré", "Alert language":"Langue des alertes",
     "Skip to content":"Aller au contenu", "Site language":"Langue du site"
   }});
   addRows(window.AlertGapCheckCopy);
   addRows(window.AlertGapLibraryCopy);
   addRows({
+    "Home":["Umuna a panid","Inicio","الرئيسية"],
     "Live alerts":["Dagiti agdama a ballaag","Alertas actuales","التنبيهات الحالية"],
     "All tools":["Amin nga alikamen","Todas las herramientas","جميع الأدوات"],
     "Saved county":["Naidulin a kondado","Condado guardado","المقاطعة المحفوظة"],

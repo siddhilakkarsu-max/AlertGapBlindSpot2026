@@ -79,7 +79,7 @@ async function showMyPlace() {
   const label = key => esc(window.AlertLocale?.t(key) || key);
   box.innerHTML = `<span>${label("Saved county")}${countyName ? ` · <strong dir="auto">${esc(countyName)}</strong>` : ""}</span>
     ${p.lang ? `<span>${label("Alert language")} · <strong dir="auto">${esc(p.lang)}</strong></span>` : ""}
-    <a href="index.html?county=${encodeURIComponent(p.fips)}">${label("Live alerts")}</a>
+    <a href="alerts.html?county=${encodeURIComponent(p.fips)}">${label("Live alerts")}</a>
     <button type="button" class="link" id="forget-place">${label("Forget my place")}</button>`;
   document.getElementById("forget-place").addEventListener("click", clearPrefs);
 }

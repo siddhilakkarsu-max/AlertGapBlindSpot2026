@@ -21,9 +21,10 @@ needs to run Python.
 
 The main pages are:
 
-- index.html, resident-page.js and resident-alerts.js: county selection and live weather alerts
+- index.html: the welcome page, bilingual example, and links to the tools
+- alerts.html, resident-page.js and resident-alerts.js: county selection and live weather alerts
 - map.html and app.js: the gap map
-- welcome.html: the tool directory and bilingual example
+- welcome.html: a compatibility link to Home
 - check.html and check.js: the translation checker
 - practice.html and practice.js: the practice alert
 - translate.html and library.js: the translation library
@@ -101,7 +102,7 @@ independent cities in Virginia, Baltimore, St. Louis and Carson City, Connecticu
 regions, and Puerto Rico's municipios (named from the inset file).
 
 write() sorts by priority and saves the full county data, the resident county-name index
-and the national counts used on the All tools page.
+and the national counts used on Home.
 
 
 ## The gap map: map.html and app.js
@@ -283,12 +284,12 @@ to start with no translations, because records stay in the browser.
 Drafts saved in this browser have typed, unverified reviewer names; shared translations use GitHub accounts. The live
 alert table only uses the National Weather Service feed. Puerto Rico is an inset, not to scale. The full list of limits is on the About page.
 
-## Live alerts, the map and All tools
+## Home, live alerts and the gap map
 
-`index.html` opens the county picker and live weather warnings. Old map and tools
-bookmarks take readers to the matching page. On `map.html`, choosing a county
-opens its estimates and links to live alerts and translation review.
+`index.html` is the welcome page. Its first action opens live alerts at
+`alerts.html`. The bilingual example, national estimates and links to each tool
+also live on Home. Its line icons are bundled locally under `vendor/LICENSE-lucide.txt`.
 
-`welcome.html` is the All tools directory. It carries the bilingual example,
-national estimates and links to each tool. Its line icons are bundled locally.
-The license is in `vendor/LICENSE-lucide.txt`.
+The saved-county banner and map links open `alerts.html?county=…` directly.
+On `map.html`, selecting a county shows its estimates and links to the warnings
+and translation checker. The header also links directly to the checker on every page.
