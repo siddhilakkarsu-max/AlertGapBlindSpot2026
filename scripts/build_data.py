@@ -86,12 +86,15 @@ def num(x):
     return v if v >= 0 else None
 
 
+# Margin of error for a sum of estimates (Census approximation): square root of the sum of squares.
 def moe_sum(moes):
     return round(math.sqrt(sum((m or 0) ** 2 for m in moes)))
 
 
 # ---------------------------------------------------------------- download
 
+# Downloads Census table C16001 (one row per geography; we keep counties, whose GEO_ID starts with
+# 0500000US) and FEMA's county table. Returns two dictionaries keyed by 5-digit county code.
 def download():
     import requests
     print("Census: C16001 (2020-2024) for all geographies...")
@@ -122,12 +125,14 @@ def county_record(fips, get_c, get_r, names):
                        "e": round(e) if e is not None else None,
                        "m": round(m) if m is not None else None})
 
+    # Adds up the groups of one class, with a combined margin of error.
     def total(cls):
         g = [x for x in groups if x["class"] == cls and x["e"] is not None]
         return {"e": sum(x["e"] for x in g), "m": moe_sum(x["m"] for x in g),
                 # [group code, estimate, margin of error]; names live in "groups" at the top
                 "groups": [[x["code"], x["e"], x["m"]] for x in groups if x["class"] == cls]}
 
+    # Documented gap = uncovered groups; possible gap = mixed groups; covered kept for context.
     documented, possible, covered = total("uncovered"), total("mixed"), total("covered")
     rating = (get_r("RISK_RATNG") or "").strip()
     score = num(get_r("RISK_SCORE"))
@@ -159,6 +164,8 @@ def county_record(fips, get_c, get_r, names):
     }
 
 
+# Readable county names ("Maui County, Hawaii") from the map file, with fixes for places the
+# map file names differently or leaves out.
 def county_names():
     topo = json.load(open(os.path.join(DATA, "counties-albers-10m.json")))
     states = {g["id"]: g["properties"]["name"] for g in topo["objects"]["states"]["geometries"]}
@@ -184,6 +191,7 @@ def county_names():
     return names
 
 
+# Sorts counties by outreach priority (counties without FEMA data last) and saves data/counties.json.
 def write(counties):
     counties.sort(key=lambda c: (c["priority"] is None, -(c["priority"] or 0), -c["documented"]["e"]))
     out = {
@@ -221,6 +229,7 @@ def from_combined_csv(path):
     write(counties)
 
 
+# Entry point: rebuild from a saved CSV if one is given, otherwise download fresh data.
 def main():
     if len(sys.argv) > 1:
         from_combined_csv(sys.argv[1])

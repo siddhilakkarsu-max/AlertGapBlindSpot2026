@@ -2,6 +2,8 @@
 // Record rules (approval, fill-in check, storage format) live in records.js.
 // Export / Import moves records between browsers.
 
+// ---------------------------------------------------------------- setup
+
 // Suggested languages: ones the FCC's 2028 alerts don't cover.
 const SUGGESTED_LANGUAGES = [
   "Ilocano", "Samoan", "Hawaiian", "Chamorro", "Marshallese", "Japanese", "Hmong",
@@ -17,10 +19,13 @@ let templates = [];          // the 18 official FCC templates, from data/fcc_tem
 const params = new URLSearchParams(location.search);
 const fromCounty = params.get("county") ? { fips: params.get("county"), name: params.get("name") || params.get("county") } : null;
 let startLang = (params.get("lang") || "").trim();
+// All translation records saved in this browser (see records.js).
 let items = load();
 
 // ---------------------------------------------------------------- storage
 
+// Saves all records to this browser. If saving isn't allowed (some private modes), the page keeps working
+// but records are lost on reload.
 function save() {
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify(items));
@@ -29,9 +34,11 @@ function save() {
   }
 }
 
+// Small helpers: the current time as text, and a short way to find an element by its id.
 const now = () => new Date().toISOString();
 const $ = id => document.getElementById(id);
 
+// Makes text typed by people safe to put into the page.
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, ch => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -43,8 +50,10 @@ function escapeHtml(s) {
 const typeSelect = $("alert-type");
 const englishBox = $("english");
 
+// Suggestions that appear as you type in the language box.
 SUGGESTED_LANGUAGES.forEach(l => $("language-list").appendChild(new Option(l)));
 
+// Shows the official English for the alert type picked in the form.
 function showTemplate() {
   const t = templates.find(t => t.type === typeSelect.value);
   englishBox.value = t ? t.english : "";
@@ -64,6 +73,7 @@ function showPlaceholderHint() {
 }
 $("translation").addEventListener("input", showPlaceholderHint);
 
+// Load the 18 FCC templates into the alert-type dropdown, then draw the page.
 fetch("data/fcc_templates.json")
   .then(r => r.json())
   .then(d => {
@@ -77,6 +87,7 @@ fetch("data/fcc_templates.json")
   })
   .catch(() => { englishBox.value = "Could not load the FCC templates."; });
 
+// "Submit for review": checks the fill-in parts, then saves a new record as version 1 with no reviews.
 $("add-form").addEventListener("submit", e => {
   e.preventDefault();
   const submitter = $("submitter").value.trim();
@@ -111,6 +122,7 @@ $("add-form").addEventListener("submit", e => {
 
 // ---------------------------------------------------------------- reviews
 
+// Reads the reviewer's name from a record's review box; asks for it if it's empty.
 function reviewerName(item) {
   const name = $("rv-name-" + item.id).value.trim();
   const msg = $("rv-msg-" + item.id);
@@ -118,6 +130,8 @@ function reviewerName(item) {
   return name;
 }
 
+// Handles the three review buttons on a record: "approve", "flag" and "revise" (save a new version).
+// Every action is added to the record's history.
 function review(item, kind) {
   const msg = $("rv-msg-" + item.id);
   const name = reviewerName(item);
@@ -162,6 +176,7 @@ function review(item, kind) {
   save(); render();
 }
 
+// One click handler for every review button in the list; finds which record and which button.
 $("library").addEventListener("click", e => {
   const btn = e.target.closest("button[data-kind]");
   if (!btn) return;
@@ -171,6 +186,7 @@ $("library").addEventListener("click", e => {
 
 // ---------------------------------------------------------------- export / import
 
+// "Export records": downloads every record in this browser as a JSON file.
 $("export").addEventListener("click", () => {
   const blob = new Blob([JSON.stringify({ exported: now(), records: items }, null, 1)],
                         { type: "application/json" });
@@ -180,6 +196,8 @@ $("export").addEventListener("click", () => {
   a.click();
 });
 
+// "Import records": reads an exported file. New records are added; for records that already exist,
+// the copy with the longer history wins.
 $("import").addEventListener("change", async e => {
   const file = e.target.files[0];
   if (!file) return;
@@ -201,6 +219,7 @@ $("import").addEventListener("change", async e => {
 
 // ---------------------------------------------------------------- render
 
+// Changing the language filter by hand stops the map's language from taking over.
 $("filter").addEventListener("change", () => { $("filter").dataset.touched = "1"; render(); });
 
 // The 18 FCC templates for one language: what's approved, in review, flagged or not started.
@@ -224,6 +243,7 @@ function checklist(lang) {
     ${done === templates.length ? "<p>All 18 alerts are approved for this language.</p>" : ""}`;
 }
 
+// Redraws the language filter, the 18-alert checklist and the list of records.
 function render() {
   const filter = $("filter");
   let chosen = filter.value;
@@ -289,6 +309,7 @@ function render() {
   }).join("");
 }
 
+// When opened from the map, shows "Translating for <county> into <language>" and fills in the language.
 function showContext() {
   if (!fromCounty) return;
   $("context").innerHTML = `<div class="context-box">

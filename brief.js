@@ -31,6 +31,7 @@ const LIMITS = `
   named languages come only from cited local sources. FEMA scores are relative to other counties, not
   predictions. Full limitations: AlertGap About page.</p>`;
 
+// Start here: load the data, then draw the county brief or the national brief depending on the address.
 Promise.all([
   fetch("data/counties.json").then(r => r.json()),
   fetch("data/local_evidence.json").then(r => r.json()).catch(() => ({ counties: {} })),
@@ -47,10 +48,12 @@ Promise.all([
   }
 }).catch(() => { $("brief").innerHTML = "<p>Could not load the data files.</p>"; });
 
+// "Print or save as PDF" opens the browser's print dialog; print styles hide the site navigation.
 $("print").addEventListener("click", () => window.print());
 
 // ---------------------------------------------------------------- county brief
 
+// Table rows for census language groups, with margins of error and reliability flags.
 function groupRows(groups, info) {
   const rows = groups.filter(([, e]) => e > 0).map(([code, e, m]) => ({ ...info[code], e, m }));
   if (!rows.length) return `<tr><td colspan="2">None reported</td></tr>`;
@@ -60,6 +63,7 @@ function groupRows(groups, info) {
     </tr>`).join("");
 }
 
+// The county brief: headline numbers, rank, census groups, named languages, FEMA risk, next steps.
 function countyBrief(c, data, evidence) {
   const ranked = data.counties.filter(x => x.priority != null);
   const rank = ranked.findIndex(x => x.fips === c.fips) + 1;
@@ -132,6 +136,7 @@ function countyBrief(c, data, evidence) {
 
 // ---------------------------------------------------------------- national brief
 
+// The national brief: totals across all counties, the top 10, named languages and the FCC draft.
 function nationalBrief(data, local) {
   const cs = data.counties;
   const total = { e: cs.reduce((a, c) => a + c.documented.e, 0), m: moeSum(cs.map(c => c.documented.m)) };
@@ -219,6 +224,7 @@ Respectfully submitted,
 [ORGANIZATION, CITY, STATE]`;
 }
 
+// Connects the "Copy text" and "Download as .txt" buttons under the FCC draft.
 function wireComment() {
   $("copy").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText($("comment").value); $("copy-msg").textContent = "Copied."; }

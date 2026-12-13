@@ -30,6 +30,7 @@ let records = load();
 // records.js names its approval function `status`; alias it so `status` can be a local below.
 const status_ = status;
 
+// Start here: load templates, counties and local evidence, then show the alert for the county in the address.
 Promise.all([
   fetch("data/fcc_templates.json").then(r => r.json()),
   fetch("data/counties.json").then(r => r.json()),
@@ -45,6 +46,7 @@ Promise.all([
 
 // ---------------------------------------------------------------- controls
 
+// Switches to a county (or none), picks its default alert, and redraws.
 function setCounty(c, type, lang) {
   county = c;
   el("place").value = c ? c.name : "";
@@ -59,6 +61,8 @@ function setCounty(c, type, lang) {
   show();
 }
 
+// Fills the "Change language" dropdown: English, the FCC's languages, then community languages
+// (named locally for this county, or present in the library).
 function fillLanguages(selected) {
   const community = [...new Set([
     ...(county ? (local[county.fips] || []).map(x => x.language) : []),
@@ -71,6 +75,7 @@ function fillLanguages(selected) {
     (community.length ? `<optgroup label="Not covered: community translations">${community.map(opt).join("")}</optgroup>` : "");
 }
 
+// Picking a county, alert or language redraws the alert and updates the address.
 el("place").addEventListener("change", () => {
   const c = counties.find(x => x.name.toLowerCase() === el("place").value.trim().toLowerCase());
   if (c) { setCounty(c, null, el("lang").value); updateUrl(); }
@@ -78,6 +83,7 @@ el("place").addEventListener("change", () => {
 el("type").addEventListener("change", () => { show(); updateUrl(); });
 el("lang").addEventListener("change", () => { show(); updateUrl(); });
 
+// Keeps the address in sync so the current practice alert can be shared as a link.
 function updateUrl() {
   const q = new URLSearchParams();
   if (county) q.set("county", county.fips);
@@ -88,6 +94,7 @@ function updateUrl() {
 
 // ---------------------------------------------------------------- the alert
 
+// Practice values for the bracketed parts: who sends it, where, until when, and a link.
 function fillIns() {
   const end = new Date(Date.now() + 3 * 3600 * 1000);
   const place = county ? county.name.replace(/,\s*[^,]+$/, "") : "your area";
@@ -100,17 +107,20 @@ function fillIns() {
 }
 
 // Fill-in parts stay in English and are highlighted, the way officials' systems insert them.
+// Puts the practice values into a template or translation and highlights them.
 function render(text) {
   const vals = fillIns();
   return escP(text).replace(/\[[A-Z ]+\]/g, p => vals[p] ? `<mark>${escP(vals[p])}</mark>` : p);
 }
 
+// A button that opens the library on this county, language and alert.
 function libraryLink(lang, label) {
   const q = new URLSearchParams({ lang, template: el("type").value });
   if (county) { q.set("county", county.fips); q.set("name", county.name); }
   return `<a class="lang-chip" href="translate.html?${q}">${label}</a>`;
 }
 
+// Draws the alert and the note under it for the chosen language (see the top of this file).
 function show() {
   const tpl = templates.find(x => x.type === el("type").value);
   if (!tpl) return;
@@ -151,6 +161,7 @@ function show() {
 }
 
 
+// "Listen": reads the English alert aloud with the browser's built-in voice.
 el("listen").addEventListener("click", () => {
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(el("alert-text").textContent);

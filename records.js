@@ -18,6 +18,7 @@ const STORE_KEY = "alertgap-translations";
 const APPROVALS_NEEDED = 2;
 const TEMPLATE_VERSION = "FCC Required Multilingual WEA Templates, January 8, 2025";
 
+// Fills in fields that older records don't have, so they still work.
 function upgrade(i) {
   // Older records (before evidence fields) still load.
   return {
@@ -27,6 +28,7 @@ function upgrade(i) {
   };
 }
 
+// Reads all records saved in this browser. Returns an empty list if there are none or storage is blocked.
 function load() {
   try {
     return (JSON.parse(localStorage.getItem(STORE_KEY)) || []).map(upgrade);
@@ -42,12 +44,15 @@ function load() {
 // must appear in the translation, exactly as written, the same number of times,
 // and no other bracketed text is allowed.
 
+// Counts each bracketed part in a text, e.g. {"[LOCATION]": 2, "[TIME]": 1}.
 function countPlaceholders(text) {
   const counts = {};
   for (const m of String(text).match(/\[[^\]\n]*\]/g) || []) counts[m] = (counts[m] || 0) + 1;
   return counts;
 }
 
+// Compares the bracketed parts in the English and the translation. Returns a list of problems
+// in plain words; an empty list means the translation passes.
 function placeholderProblems(english, translation) {
   const want = countPlaceholders(english), have = countPlaceholders(translation);
   const problems = [];
@@ -66,10 +71,12 @@ function placeholderProblems(english, translation) {
   return problems;
 }
 
+// The fill-in check for a saved record.
 function itemProblems(item) {
   return placeholderProblems(item.english, item.translation);
 }
 
+// A record's state: "flagged" (needs fixing), "approved" or "pending" (in review).
 function status(item) {
   if (item.flags.length || itemProblems(item).length) return "flagged";
   return item.approvals.length >= APPROVALS_NEEDED ? "approved" : "pending";
