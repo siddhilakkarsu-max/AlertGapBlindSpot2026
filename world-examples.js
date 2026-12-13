@@ -71,7 +71,7 @@ window.AlertGapWorld = (() => {
     if (!value) return null;
     const original = value === "English";
     return {kind: original ? "example" : "draft", version: example.version, text: withArea(example.wording[value]),
-      source: original ? "AlertGap" : "AlertGap draft translation", url: example.url};
+      source: original ? "AlertGap" : "AI draft translation (needs speaker review)", url: example.url};
   }
 
   function render(text, area) {

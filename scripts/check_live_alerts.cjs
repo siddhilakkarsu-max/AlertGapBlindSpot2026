@@ -24,7 +24,11 @@ const { chromium } = require("playwright");
       body:'<alert><identifier>urn:test:one</identifier><info><language>ilo</language><description>Ilocano fixture</description><instruction>Instruction fixture</instruction></info></alert>'}));
     const base = process.env.ALERTGAP_URL || "http://127.0.0.1:8000/";
     await page.goto(base);
-    await page.evaluate(() => localStorage.setItem("alertgap-check-preferences",JSON.stringify({country:"US",county:"15009",language:"Ilocano"})));
+    await page.evaluate(() => {
+      localStorage.setItem("alertgap-check-preferences",JSON.stringify({country:"US",county:"15009",language:"Ilocano"}));
+      // The site language is its own setting now; choose Ilocano so the Ilocano status text is tested.
+      localStorage.setItem("alertgap-interface-language","Ilocano");
+    });
     await page.reload();
     const cards = page.locator("#resident-list article");
     const has = value => page.locator("#resident-list").getByText(value,{exact:true}).first().waitFor();
@@ -69,7 +73,10 @@ const { chromium } = require("playwright");
     offline = true;
     await page.clock.fastForward(61000);
     await page.waitForFunction(() => !document.querySelector("#resident-list article"));
-    await page.evaluate(() => localStorage.setItem("alertgap-check-preferences",JSON.stringify({country:"CA",language:"English"})));
+    await page.evaluate(() => {
+      localStorage.setItem("alertgap-check-preferences",JSON.stringify({country:"CA",language:"English"}));
+      localStorage.setItem("alertgap-interface-language","English");
+    });
     await page.reload();
     await page.getByText("Live weather coverage is currently US only.").waitFor();
     assert.equal(await cards.count(),0);

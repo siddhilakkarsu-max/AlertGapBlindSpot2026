@@ -197,3 +197,61 @@ button.small { padding: 4px 10px; font-size: 13px; }
 /* ---- shared (GitHub) vs this-browser records ---- */
 .badge.shared { background: #e0ecff; color: #1f3a5f; }
 .badge.local { background: #eef1f5; color: #4a5563; }
+
+/* ---- home page: intro, search, county card, tool cards, folded sections ---- */
+.logo { margin: 0; font-size: 22px; font-weight: 700; color: #9a3412; text-decoration: none; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+main.home { max-width: 960px; }
+.hero { text-align: center; padding: 28px 0 8px; }
+.hero h2 { font-size: 34px; margin: 0 0 10px; }
+.hero-lead { font-size: 18px; max-width: 680px; margin: 0 auto 18px; }
+#panel { max-width: 600px; margin: 0 auto; text-align: left; }
+.find { display: flex; gap: 8px; }
+.find input { flex: 1; font-size: 18px; padding: 12px 14px; margin: 0; }
+.find button { margin: 0; font-size: 18px; padding: 12px 22px; }
+.try { text-align: center; font-size: 15px; color: #4a5563; margin: 12px 0 4px; }
+.try button.link { font-size: 15px; margin-left: 4px; }
+#find-msg { text-align: center; }
+#lookup-place { text-align: center; }
+#lookup-place form { text-align: left; max-width: 420px; margin: 8px auto; }
+.county-card { border: 1px solid #e3e7ee; border-radius: 12px; padding: 20px 24px; margin: 24px 0; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
+.county-card h3 { margin: 0 0 6px; font-size: 24px; }
+.county-card .big { font-size: 36px; }
+.facts { padding-left: 20px; margin: 12px 0; }
+.facts li { margin: 4px 0; }
+.card-lang { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin: 12px 0; }
+.card-lang label { width: 100%; margin: 0; }
+.card-lang input { flex: 1; min-width: 180px; margin: 0; }
+.card-lang button { margin: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 8px; }
+.big-button { display: inline-block; background: #1f3a5f; color: #fff; text-decoration: none; font-weight: 600; font-size: 17px; padding: 12px 20px; border-radius: 8px; border: 1px solid #1f3a5f; margin: 0; cursor: pointer; }
+.big-button:hover { background: #16304f; color: #fff; }
+.big-button.secondary { background: #fff; color: #1f3a5f; }
+details.more { margin: 16px 0; }
+details.more > summary { font-weight: 600; padding: 6px 0; cursor: pointer; }
+.tools { margin: 36px 0 16px; }
+.tools h2 { margin-bottom: 4px; }
+.tool-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 12px; }
+.tool { display: flex; flex-direction: column; gap: 6px; border: 1px solid #e3e7ee; border-radius: 12px; padding: 16px; color: #1d2733; text-decoration: none; background: #fff; }
+.tool:hover { border-color: #1f3a5f; box-shadow: 0 2px 8px rgba(31,58,95,.12); }
+.tool strong { font-size: 17px; color: #1f3a5f; }
+.tool span:last-child { font-size: 14px; color: #4a5563; }
+.tool-icon { font-size: 26px; }
+.live-section { margin: 32px 0; padding: 16px 20px; border-radius: 12px; background: #f7f9fc; border: 1px solid #e3e7ee; }
+.live-section h2 { margin-top: 0; }
+.map-section { margin-top: 32px; }
+@media (max-width: 760px) {
+  .tool-grid { grid-template-columns: 1fr 1fr; }
+  .find { flex-direction: column; }
+  .hero h2 { font-size: 26px; }
+}
+@media (max-width: 480px) { .tool-grid { grid-template-columns: 1fr; } }
+
+/* ---- "How to use this page" box at the top of each tool ---- */
+.howto { background: #f7f9fc; border: 1px solid #e3e7ee; border-radius: 10px; padding: 8px 16px; margin: 0 0 16px; }
+.howto summary { font-weight: 600; cursor: pointer; padding: 4px 0; }
+.howto ol { margin: 6px 0 8px; padding-left: 22px; }
+.howto li { margin: 4px 0; }
+@media print { .howto { display: none; } }
+/* The help box spans the full width on pages laid out in columns (practice alert, checker). */
+main > .howto { grid-column: 1 / -1; }

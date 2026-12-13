@@ -13,17 +13,16 @@
   <script src="library-copy.js"></script>
   <script src="french-copy.js"></script>
   <script src="locale.js"></script>
+  <script src="home-copy.js"></script>
 </head>
 <body>
   <header>
-    <h1>AlertGap</h1>
+    <a class="logo" href="index.html">AlertGap</a>
     <nav>
-      <a href="index.html" data-i18n>Gap map</a>
-      <a href="index.html#local-alerts" data-i18n>Live alerts for my area</a>
+      <a href="index.html" data-i18n>Home</a>
+      <a href="practice.html" data-i18n>See an alert</a>
       <a href="check.html" data-i18n>Check a translation</a>
-      <a href="practice.html" data-i18n>Practice alert</a>
-      <a href="translate.html" class="active" data-i18n>Translation library</a>
-      <a href="brief.html" data-i18n>Gap brief</a>
+      <a href="translate.html" class="active" aria-current="page" data-i18n>Translate</a>
       <a href="about.html" data-i18n>About</a>
     </nav>
     <div data-language-picker></div>
@@ -32,6 +31,17 @@
 
   <p data-language-notice hidden></p>
   <main>
+
+    <!-- Short help for first-time users; collapsible. -->
+    <details class="howto" open>
+      <summary data-i18n>How to use this page</summary>
+      <ol>
+        <li data-i18n>Choose the warning and type the language you're translating into.</li>
+        <li data-i18n>Write your translation. Copy the parts in [BRACKETS] exactly, in English.</li>
+        <li data-i18n>Type your name and press Submit for review.</li>
+        <li data-i18n>Two other people then check it in the Library on the right: each types their own name and presses Approve. You can't approve your own translation.</li>
+      </ol>
+    </details>
     <section class="intro">
       <p data-i18n>Translate a warning or check someone’s wording. Community translations need two independent reviews.</p>
     </section>
@@ -46,7 +56,7 @@
           <label for="alert-type" data-i18n>Alert type</label>
           <select id="alert-type" required></select>
 
-          <label for="language" data-i18n>Language</label>
+          <label for="language" data-i18n>Language you're translating into</label>
           <input id="language" required list="language-list" placeholder="e.g. Ilocano, Hmong, Somali" data-i18n-placeholder="e.g. Ilocano, Hmong, Somali">
           <datalist id="language-list"></datalist>
 

@@ -87,7 +87,7 @@ window.AlertTemplates = (() => {
       "SENDING AGENCY": "AlertGap Demo Office",
       LOCATION: city,
       TIME: "18:00 (demo day)",
-      URL: "example.invalid/demo"
+      URL: "ready.gov"   // a real public preparedness site, so the practice link doesn't look broken
     };
     return text.replace(/\[(SENDING AGENCY|LOCATION|TIME|URL)\]/g, (_, slot) => fill[slot]);
   }
