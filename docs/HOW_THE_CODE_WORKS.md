@@ -161,6 +161,34 @@ Chinese, Japanese and Korean keyboards type, are an error too. It returns a list
 problems in plain words, and an empty list means the translation passes.
 
 
+## The shared library on GitHub
+
+Shared translations live in GitHub issues, so they are the same for everyone and every reviewer
+is a signed-in GitHub account.
+
+.github/ISSUE_TEMPLATE/translation.yml is the form for a new translation: alert type, language,
+dialect, translation and source link. The library's "Submit to the shared library" button opens
+this form already filled in (githubSubmitUrl in records.js).
+
+Reviewers comment on the issue: /approve, /flag followed by what is wrong, or /revise with new
+wording on the lines below it.
+
+.github/workflows/translations.yml runs on every new or changed translation issue or comment. It
+runs scripts/build_translations.py, which reads the open issues whose title starts with
+"[Translation]" and their comments through the GitHub API and applies the same rules as
+records.js: no approving your own version, one review per account per version, a revision resets
+the reviews, two approvals means approved, and any flag or broken fill-in part means needs fixing.
+It writes data/translations.json and commits it if it changed. Never edit that file by hand.
+
+To test the script without GitHub: python scripts/build_translations.py --fixture
+tests/fixture_issues.json. That writes sample records into data/translations.json, so put the
+file back (git checkout data/translations.json) before committing.
+
+loadShared() in records.js fetches data/translations.json. The library and the practice alert show
+shared records next to this browser's drafts, with a "Shared · reviewed on GitHub" or "This browser
+only" badge.
+
+
 ## The translation library: translate.html and library.js
 
 The library page has a form on the left for adding a translation and the list of
@@ -267,5 +295,5 @@ to start with no translations, because records stay in the browser.
 
 ## Known limits in the code
 
-Translations live in one browser, and reviewer names are typed, not verified. The live
+Drafts saved in this browser have typed, unverified reviewer names; shared translations use GitHub accounts. The live
 alert table only uses the National Weather Service feed. Puerto Rico is an inset, not to scale. The full list of limits is on the About page.

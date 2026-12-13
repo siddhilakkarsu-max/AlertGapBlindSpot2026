@@ -50,6 +50,16 @@ Where FEMA has no rating ("Insufficient Data", which covers all 78 Puerto Rico m
 v1.20), risk and priority are left empty and shown as "No FEMA data". Those places are listed
 after the ranked counties, never ranked as low risk.
 
+## Shared translation library (how reviews work)
+
+Each shared translation is a GitHub issue made with the "Translation of an FCC alert" form. The
+library's "Submit to the shared library" button fills that form in. Reviewers comment `/approve`
+or `/flag <what is wrong>`; anyone can comment `/revise` with new wording below it, which starts a
+new version and clears the reviews. A translation is approved after two approvals of the current
+version from two GitHub accounts other than the people who wrote it, and only if its fill-in parts
+are intact. The workflow `.github/workflows/translations.yml` runs `scripts/build_translations.py`
+after every issue or comment and commits `data/translations.json`, which the site reads.
+
 ## Run it
 
 For how the code is organized, see docs/HOW_THE_CODE_WORKS.md.
@@ -74,8 +84,9 @@ python scripts/build_data.py
   Austronesian languages), so the map shows language **groups**, not single languages.
 - Census figures are survey estimates with margins of error.
 - Community translations are **not** official FCC wording, and are labeled that way.
-- The translation library saves to one browser in this demo, and reviewer names aren't
-  verified. Next step: a shared database with reviewer accounts.
+- The shared translation library runs on GitHub issues: reviewers are GitHub accounts, which
+  proves who they are but not that they speak the language, and needing an account is a barrier.
+  Drafts saved "in this browser" stay there.
 
 The full list is on the About page, under Limitations.
 

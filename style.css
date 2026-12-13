@@ -186,3 +186,7 @@ button.small { padding: 4px 10px; font-size: 13px; }
 /* ---- Puerto Rico inset on the map ---- */
 .inset-frame { fill: none; stroke: #b8bfc9; stroke-width: 0.6; }
 .inset-label { font-size: 8px; fill: #4a5563; }
+
+/* ---- shared (GitHub) vs this-browser records ---- */
+.badge.shared { background: #e0ecff; color: #1f3a5f; }
+.badge.local { background: #eef1f5; color: #4a5563; }
