@@ -188,3 +188,14 @@
 @media screen and (forced-colors: active) {
   main .phone-title, main .demo-label, main .badge { border: 1px solid CanvasText; }
 }
+
+/* Home page buttons, tool cards and help boxes use the same colors as the rest of the interface. */
+@media screen {
+  .big-button { background: var(--tool-accent); border-color: var(--tool-accent); }
+  .big-button:hover { background: #7a361f; }
+  .big-button.secondary { background: #fff; color: var(--tool-accent); }
+  .tool strong, details.more > summary, .howto summary { color: var(--tool-accent); }
+  .tool:hover { border-color: var(--tool-accent); box-shadow: 0 2px 8px rgba(145,64,37,.12); }
+  .tool, .county-card, .howto, .live-section { border-color: var(--tool-line); }
+  .howto, .live-section { background: var(--tool-tint); }
+}

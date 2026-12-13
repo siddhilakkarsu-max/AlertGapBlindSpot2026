@@ -36,3 +36,38 @@
   });
   window.addEventListener("alertgap:language", showCountries);
 })();
+
+// Only fetch the national figures when someone asks about the language gap.
+(() => {
+  const details = document.getElementById("national-gap");
+  const result = document.getElementById("national-estimate");
+  let counts, loading = false, failed = false;
+  function render() {
+    if (failed) {
+      result.textContent = AlertLocale.t("Couldn’t load the estimates. Reopen this section to try again.");
+    } else if (counts) {
+      const format = new Intl.NumberFormat(AlertLocale.code(), {maximumFractionDigits: 0});
+      const rounded = n => format.format(Math.round(n / 1000) * 1000);
+      result.textContent = AlertLocale.t("About {total} U.S. residents speak limited English and use a language outside the planned templates. About {high} of them live in counties FEMA rates at relatively high or very high disaster risk.", {
+        total: rounded(counts.documented), high: rounded(counts.highRisk)
+      });
+    }
+  }
+  details.addEventListener("toggle", async () => {
+    if (!details.open || loading || counts) return;
+    loading = true;
+    failed = false;
+    result.textContent = "";
+    try {
+      const response = await fetch("data/national-counts.json");
+      if (!response.ok) throw Error();
+      counts = await response.json();
+    } catch {
+      failed = true;
+    } finally {
+      loading = false;
+      render();
+    }
+  });
+  window.addEventListener("alertgap:language", render);
+})();

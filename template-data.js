@@ -45,6 +45,7 @@ window.AlertTemplates = (() => {
 
   let official = {};
   let version;
+  // Loads the FCC's official translations of the 18 alerts.
   async function load() {
     const response = await fetch("data/fcc_translation_wording.json");
     if (!response.ok) throw new Error("Could not load the FCC translations.");
@@ -53,10 +54,12 @@ window.AlertTemplates = (() => {
     version = data.version;
   }
 
+  // The FCC page where an alert's official translations appear.
   function source(type) {
     return { agency, url: order + "#page=" + (page29.has(type) ? 29 : 30) };
   }
 
+  // The official FCC translation of an alert, the Ilocano AI draft for review, or null if neither exists.
   function translation(type, language) {
     const name = languageNames.get(normalize(language));
     if (official[name] && Object.hasOwn(official[name], type)) {
@@ -70,6 +73,7 @@ window.AlertTemplates = (() => {
     return null;
   }
 
+  // Ranks the 18 alerts by how risky the county is for each alert's hazard (FEMA scores).
   function ranks(county, templates) {
     const scores = new Map(Object.entries(county?.hazards || {}));
     for (const [hazard, score] of county?.top_hazards || []) scores.set(hazard, score);
@@ -82,6 +86,7 @@ window.AlertTemplates = (() => {
     }).sort((a, b) => (b.score || 0) - (a.score || 0));
   }
 
+  // Fills the bracketed parts of an alert with practice values for the given place.
   function render(text, city) {
     const fill = {
       "SENDING AGENCY": "AlertGap Demo Office",

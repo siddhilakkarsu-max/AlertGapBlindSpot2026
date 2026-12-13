@@ -37,7 +37,7 @@ FIELDS = {"Alert type": "type", "Language": "language", "Dialect or variety (opt
 FULL_WIDTH = re.compile("[［］【】〔〕「」]")
 
 
-# ---------------------------------------------------------------- GitHub API
+# GitHub API
 
 def api(path, token):
     """GET every page of a GitHub REST API list."""
@@ -62,7 +62,7 @@ def fetch_issues(repo, token):
     return issues
 
 
-# ---------------------------------------------------------------- rules
+# Review rules (the same as records.js)
 
 def parse_form(body):
     """Issue form bodies look like '### Alert type\\n\\nFire Warning\\n\\n### Language ...'."""
@@ -75,6 +75,7 @@ def parse_form(body):
     return fields
 
 
+# Counts each bracketed part in a text, e.g. {"[LOCATION]": 2}.
 def count_placeholders(text):
     counts = {}
     for m in re.findall(r"\[[^\]\n]*\]", text or ""):
@@ -101,6 +102,7 @@ def placeholder_problems(english, translation):
     return problems
 
 
+# A short code that ties a review to one exact wording, so editing the text later doesn't keep old approvals.
 def review_code(rec, revision):
     # Bind a review to this issue, wording, language and revision, even when a
     # GitHub user edits the issue or an existing revision comment in place.
@@ -164,6 +166,7 @@ def build_record(issue, templates):
     return rec
 
 
+# Reads the issues (or a test file), builds the shared records and saves data/translations.json if it changed.
 def main():
     templates = {t["type"]: t["english"]
                  for t in json.load(open(os.path.join(DATA, "fcc_templates.json"), encoding="utf-8"))["templates"]}

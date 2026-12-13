@@ -37,7 +37,8 @@ function load() {
   }
 }
 
-// ------------------------------------------------------- placeholder check
+// Placeholder check
+
 // Officials' alert tools fill [LOCATION], [TIME], [SENDING AGENCY] and [URL] in
 // automatically. If a translation drops, translates or mangles one, the sent
 // alert would be missing where, when or who. So each placeholder in the English
@@ -84,6 +85,7 @@ function status(item) {
 
 window.AlertGapRecordStatus = status;
 
+// Counts approvals from people who didn't write the current version (one per person).
 function approvalCount(item) {
   const identity = name => String(name || "").trim().normalize("NFKC").replace(/\s+/g," ").toLowerCase();
   const lastEdit = item.history?.slice().reverse().find(h => h.action?.startsWith("revised"));
@@ -92,13 +94,15 @@ function approvalCount(item) {
   return new Set(item.approvals.map(r => identity(r.name)).filter(name => !writers.has(name))).size;
 }
 
-// ------------------------------------------------------- understanding checks
+// Understanding checks
+
 // Results of the picture-based understanding check on the practice alert. Each result:
 // {type, lang, version, danger: true/false, action: true/false, at}. "version" is the
 // translation version tested, or "official" for the FCC's English. Saved in this browser.
 
 const CHECKS_KEY = "alertgap-understanding";
 
+// Reads this browser's understanding-check results.
 function loadChecks() {
   try {
     const rows = JSON.parse(localStorage.getItem(CHECKS_KEY));
@@ -106,6 +110,7 @@ function loadChecks() {
   } catch { return []; }
 }
 
+// Saves one understanding-check result in this browser. Returns false if it couldn't be saved.
 function saveCheck(result) {
   const all = loadChecks();
   all.push(result);
@@ -119,7 +124,8 @@ function checkSummary(type, lang, version, recordId = null) {
   return { total: mine.length, bothRight: mine.filter(c => c.danger && c.action && c.place !== false && c.deadline !== false).length };
 }
 
-// ------------------------------------------------------- shared library (GitHub)
+// Shared library (GitHub)
+
 // Shared translations are GitHub issues reviewed by GitHub accounts. A GitHub Action turns them
 // into data/translations.json (scripts/build_translations.py), which every visitor loads.
 // Shared records look like local ones, plus shared: true, githubUrl and a string id like "gh-12".

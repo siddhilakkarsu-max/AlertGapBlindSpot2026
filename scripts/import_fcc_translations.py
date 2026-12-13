@@ -17,16 +17,19 @@ DATA = Path(__file__).resolve().parents[1] / "data"
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
 
+# The text of one table cell in the FCC's Word file.
 def row_text(cell):
     paragraphs = ["".join(node.text or "" for node in p.iter(W + "t"))
                   for p in cell.findall(W + "p")]
     return " ".join(" ".join(paragraphs).split())
 
 
+# Counts the bracketed parts in an alert text.
 def slots(value):
     return Counter(re.findall(r"\[[^\]]+\]", value))
 
 
+# Reads the FCC's Word file and returns the official translation of each alert, skipping rows that don't match.
 def extract(path):
     templates = json.loads((DATA / "fcc_templates.json").read_text(encoding="utf-8"))
     english = {t["type"]: t["english"] for t in templates["templates"]}

@@ -10,6 +10,8 @@
     // Old links into the map should still open the same part of the map.
     if (["#gap-map","#map-section","#map","#panel","#details","#live","#top-table","#live-table","#rankings"].includes(location.hash)) {
       location.replace("map.html" + location.search + location.hash);
+    } else if (["#tools", "#tools-heading", "#tools-for"].includes(location.hash)) {
+      location.replace("welcome.html" + location.search + "#tools");
     }
   </script>
   <link rel="stylesheet" href="style.css">
@@ -31,7 +33,7 @@
 <body>
   <a class="resident-skip" href="#local-alerts" data-i18n>Skip to live alerts</a>
   <header>
-    <a class="site-brand" href="welcome.html"><span class="signal-mark" aria-hidden="true"></span>AlertGap</a>
+    <a class="site-brand" href="index.html"><span class="signal-mark" aria-hidden="true"></span>AlertGap</a>
     <nav aria-label="Main" data-i18n-label="Main">
       <a href="index.html" aria-current="page" data-i18n>Live alerts</a>
       <a href="map.html" data-i18n>Gap map</a>

@@ -91,7 +91,7 @@ def moe_sum(moes):
     return round(math.sqrt(sum((m or 0) ** 2 for m in moes)))
 
 
-# ---------------------------------------------------------------- download
+# Downloading the source data
 
 # Downloads Census table C16001 (one row per geography; we keep counties, whose GEO_ID starts with
 # 0500000US) and FEMA's county table. Returns two dictionaries keyed by 5-digit county code.
@@ -118,7 +118,7 @@ def download():
     return census, nri
 
 
-# ---------------------------------------------------------------- transform
+# Turning the source data into county records
 
 def county_record(fips, get_c, get_r, names):
     """get_c(col) -> C16001 value (e.g. 'E032'); get_r(col) -> NRI value."""
@@ -197,6 +197,7 @@ def county_names():
     return names
 
 
+# Sorts counties by outreach priority (counties without FEMA data last) and saves data/counties.json.
 def write(counties):
     counties.sort(key=lambda c: (c["priority"] is None, -(c["priority"] or 0), -c["documented"]["e"]))
     out = {
@@ -212,6 +213,13 @@ def write(counties):
         json.dump(out, f, separators=(",", ":"))
     with open(os.path.join(DATA, "county-names.json"), "w", encoding="utf-8") as f:
         json.dump({c["fips"]: c["name"] for c in counties}, f, sort_keys=True, separators=(",", ":"))
+    # The tools directory can show the national estimates without downloading the whole map.
+    counts = {
+        "documented": sum(c["documented"]["e"] for c in counties),
+        "highRisk": sum(c["documented"]["e"] for c in counties if c["risk_rating"] in ("Relatively High", "Very High")),
+    }
+    with open(os.path.join(DATA, "national-counts.json"), "w", encoding="utf-8") as f:
+        json.dump(counts, f, separators=(",", ":"))
     print(f"Wrote {len(counties)} counties. Top 10 by outreach priority:")
     for c in counties[:10]:
         d = c["documented"]

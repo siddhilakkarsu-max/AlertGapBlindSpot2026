@@ -1,3 +1,5 @@
+/* Styles for the "Check a translation" page (check.html): the area form, the warning reader,
+   the "Pick a warning" panel and the review form. */
 .checker { background: #f7f6f0; color: #172e31; --ink: #172e31; --accent: #185457; }
 .checker [hidden] { display: none !important; }
 .checker header { background: #fff; }

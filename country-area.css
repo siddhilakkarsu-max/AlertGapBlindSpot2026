@@ -1,3 +1,4 @@
+/* Styles for the country search box and its dropdown list on the check page. */
 .country-search {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

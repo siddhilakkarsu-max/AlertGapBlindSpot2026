@@ -100,41 +100,24 @@ county_names() builds readable names from the map files. It handles parishes in 
 independent cities in Virginia, Baltimore, St. Louis and Carson City, Connecticut's planning
 regions, and Puerto Rico's municipios (named from the inset file).
 
-write() sorts by priority and saves data/counties.json.
+write() sorts by priority and saves the full county data, the resident county-name index
+and the national counts used on the All tools page.
 
 
 ## The gap map: map.html and app.js
 
-When the page loads, app.js fetches counties.json, the county shapes and the Puerto Rico
-inset, then calls draw().
+The map loads county data first, so the county picker works while the shapes load.
+The shading shows outreach priority on a log scale. Gray identifies counties with
+missing FEMA ratings. Selecting a county by name, shape or table calls openCounty().
 
-draw() colors each county by its priority score using a log scale, because a few very large
-counties would otherwise make every other county look the same. Counties where FEMA has no
-rating get their own gray, so they don't look like "no gap". Clicking a county calls
-showCounty(). draw() also fills the search box (fillSearch), the top-25 table (fillTable)
-and the legend (drawLegend), and starts the live alert feed (loadLive).
+showCounty() displays the county's live-alert and translation-review links. Readers
+can open the survey estimates and ranges, FEMA risk comparisons and the county report.
+Browsing counties on the map preserves the resident's saved place.
 
-showCounty() writes the county card on the right. It shows the documented gap with its
-margin of error, the census groups (groupList), any named local language (localEvidence),
-the possible gap, FEMA risk or "No FEMA data", links to the practice alert and the gap
-brief, and language links into the translation library (translateLinks). It skips the
-redraw if the same county is already shown, because redrawing while someone clicks a link
-on the card would swallow the click.
-
-translateLinks() suggests languages to translate into. Languages named by a local source
-come first. After those come example languages from the census groups present in that
-county (the GROUP_EXAMPLES list). These are examples of what a group contains, not counts
-of who speaks what in the county, and the card says so.
-
-reliability() adds a "low reliability" flag when a margin of error is more than half the
-estimate, following Census guidance.
-
-loadLive() asks the National Weather Service for all active alerts
-(api.weather.gov/alerts/active). Each alert lists the counties it covers as SAME codes,
-which are a 0 followed by the county code, so the code drops the first character to match
-counties. It fills the "Live now" table with counties that have a documented gap and an
-active alert, biggest gap first. liveAlerts() adds those alerts to a county card, and
-FCC_MATCH says which NWS alert names have a matching FCC template.
+Opening the national weather table starts a National Weather Service request.
+The table lists counties with active warnings and a documented language gap.
+The resident page requests alerts for the chosen county's state and uses the
+warning's geographic codes to match the county.
 
 escapeText() makes text safe to put into the page. Use it on anything that comes from
 outside, like alert text from the weather service.
@@ -287,10 +270,9 @@ nav on every page.
 
 ## Testing
 
-There are no automated tests in the repo. We tested in a headless Chrome browser with
-Playwright scripts that clicked through each flow and checked for page errors. Before
-merging a change, at least open each page in a browser with the developer console open and
-check that nothing shows in red.
+With a local server running, set `ALERTGAP_URL` to its address. The four
+`scripts/check_*.cjs` Playwright scripts exercise live alerts, translation review,
+the shared library, practice warnings and printable reports. Run each with Node.
 
 For the library and practice alert, use a private window or clear site data when you want
 to start with no translations, because records stay in the browser.
@@ -300,3 +282,13 @@ to start with no translations, because records stay in the browser.
 
 Drafts saved in this browser have typed, unverified reviewer names; shared translations use GitHub accounts. The live
 alert table only uses the National Weather Service feed. Puerto Rico is an inset, not to scale. The full list of limits is on the About page.
+
+## Live alerts, the map and All tools
+
+`index.html` opens the county picker and live weather warnings. Old map and tools
+bookmarks take readers to the matching page. On `map.html`, choosing a county
+opens its estimates and links to live alerts and translation review.
+
+`welcome.html` is the All tools directory. It carries the bilingual example,
+national estimates and links to each tool. Its line icons are bundled locally.
+The license is in `vendor/LICENSE-lucide.txt`.
