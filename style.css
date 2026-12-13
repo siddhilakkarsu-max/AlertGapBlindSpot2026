@@ -140,3 +140,17 @@ button.small { padding: 4px 10px; font-size: 13px; }
   .comment { border: none; height: auto; resize: none; }
 }
 @page { margin: 14mm; }
+
+/* practice alert */
+.practice { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(300px, 380px); gap: 32px; align-items: start; }
+.practice-controls label { display: block; margin-top: 12px; font-weight: 600; }
+.practice-controls input, .practice-controls select { width: 100%; box-sizing: border-box; }
+.phone { background: #111827; border-radius: 28px; padding: 18px 14px 28px; }
+.phone-alert { background: #f3f4f6; border-radius: 14px; padding: 12px 14px; }
+.phone-title { margin: 0; font-weight: 700; }
+.phone-practice { margin: 2px 0 8px; font-size: 11px; letter-spacing: .05em; color: #9a3412; font-weight: 700; }
+.phone-text { margin: 0; font-size: 15px; line-height: 1.4; }
+.phone-text mark { background: #fde68a; padding: 0 2px; border-radius: 3px; }
+.phone-english { font-size: 14px; color: #4a5563; }
+.alert-status { margin-top: 12px; }
+@media (max-width: 760px) { .practice { grid-template-columns: 1fr; } }
