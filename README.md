@@ -51,6 +51,8 @@ after the ranked counties, never ranked as low risk.
 
 ## Run it
 
+For how the code is organized, see docs/HOW_THE_CODE_WORKS.md.
+
 ```bash
 python -m http.server 8000        # then open http://localhost:8000
 ```
