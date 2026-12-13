@@ -62,7 +62,8 @@ after every issue or comment and commits `data/translations.json`, which the sit
 
 ## Run it
 
-For how the code is organized, see docs/HOW_THE_CODE_WORKS.md.
+For how the code is organized, see docs/HOW_THE_CODE_WORKS.md. The planned one-county pilot
+(Maui County, Ilocano) is in docs/PILOT_MAUI.md.
 
 ```bash
 python -m http.server 8000        # then open http://localhost:8000
