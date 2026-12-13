@@ -160,7 +160,10 @@ translating those exact 18 templates.
 
 ## AI tools used
 
-OpenAI Codex implemented and tested the translation checker and drafted the two Ilocano examples.
+Claude (Anthropic) was used for research on the problem and data sources, and wrote most of the
+code, tests and documentation, directed and reviewed by the team. OpenAI Codex built and tested the
+translation checker and drafted the two Ilocano examples, which are labeled as AI drafts.
 
-Claude (Anthropic) was used for research on the problem and data sources, and to help
-write the code. All data comes from the public sources above.
+## Credits and licences
+
+Every outside library, data source, image and AI tool, with its licence, is listed in [CREDITS.md](CREDITS.md).
