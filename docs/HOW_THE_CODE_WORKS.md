@@ -298,3 +298,20 @@ to start with no translations, because records stay in the browser.
 
 Drafts saved in this browser have typed, unverified reviewer names; shared translations use GitHub accounts. The live
 alert table only uses the National Weather Service feed. Puerto Rico is an inset, not to scale. The full list of limits is on the About page.
+
+## The main page and its icons
+
+index.html is the one main page. The welcome page was merged into it, and welcome.html only forwards
+old links to index.html. From top to bottom, the main page shows:
+
+- the problem, with the county search, beside a sample warning in two languages;
+- three key facts, which fillFacts() in app.js works out from data/counties.json;
+- the county card;
+- the tools.
+
+Its layout is in home.css.
+
+The icons are Lucide line icons (ISC license, vendor/LICENSE-lucide.txt). They are copied into a
+hidden SVG sprite at the top of index.html, so nothing loads from another site. To use one, write
+<svg class="icon"><use href="#i-NAME"/></svg>, or icon("NAME") in app.js. To add an icon, copy its
+paths from the Lucide set into a new <symbol id="i-NAME"> in the sprite.

@@ -246,10 +246,12 @@ async function checkSlowCountyLoad(browser) {
   }
 }
 
-// The main walkthrough: welcome page, home page, checker, reviews, languages and the library.
+// The main walkthrough: the main page, checker, reviews, languages and the library.
 async function exercise(page) {
+  // The old welcome page now forwards to the main page.
   await page.goto(new URL('welcome.html', site).href);
-  await page.getByRole('link', {name:'View local alerts', exact:true}).click();
+  await page.waitForURL(/index\.html/);
+  await page.locator('#tool-live').click();
   await page.locator('#resident-heading').waitFor();
   // The home page opens the checker from its "Check a translation" tool card.
   await page.locator('#tool-check').click();

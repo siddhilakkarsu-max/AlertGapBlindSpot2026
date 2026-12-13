@@ -1,0 +1,96 @@
+/* Styles for the main page (index.html): the problem and search beside a sample warning, the key
+   facts, the tool cards and the line icons. Colors come from interior.css (--tool-accent and friends). */
+
+/* Icons: Lucide line icons drawn from the sprite at the top of index.html. */
+.icon-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.icon { width: 1.25rem; height: 1.25rem; flex: 0 0 auto; vertical-align: middle; }
+
+main.home { max-width: 72rem; }
+
+/* 1. The problem and the search, beside the sample warning */
+.hero-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  align-items: center;
+  padding: clamp(.5rem, 2vw, 1.5rem) 0 clamp(1rem, 2vw, 1.5rem);
+}
+.hero-copy h1 {
+  margin: 0;
+  font-size: clamp(2.4rem, 4.4vw, 3.9rem);
+  line-height: 1.04;
+  letter-spacing: -.05em;
+  font-weight: 660;
+}
+.hero-copy h1 span, .hero-copy h1 em { display: block; }
+.hero-copy h1 em { font-style: normal; color: var(--tool-accent, #914025); }
+.hero-copy .hero-lead { margin: 1rem 0 1.4rem; max-width: 40ch; font-size: 1.12rem; line-height: 1.55; color: var(--tool-muted, #55564f); text-align: left; }
+#panel { max-width: none; margin: 0; }
+.find-label { display: block; font-weight: 650; margin: 0 0 .4rem; }
+.find-row { display: flex; align-items: center; gap: .5rem; background: #fff; border: 1px solid var(--tool-line, #d8d6ce); border-radius: .8rem; padding: .3rem .3rem .3rem .8rem; }
+.find-row:focus-within { border-color: var(--tool-accent, #914025); box-shadow: 0 0 0 3px rgba(145, 64, 37, .15); }
+.find-icon { color: var(--tool-muted, #55564f); display: inline-flex; }
+.find-row input { flex: 1; min-width: 0; border: 0; margin: 0; padding: .6rem .2rem; font-size: 1.05rem; background: transparent; }
+.find-row input:focus { outline: none; }
+.find-row button { margin: 0; padding: .7rem 1.2rem; border-radius: .6rem; background: var(--tool-accent, #914025); border-color: var(--tool-accent, #914025); color: #fff; font-weight: 650; }
+.hero-copy .try, .hero-copy #find-msg, .hero-copy #lookup-place { text-align: left; }
+.hero-copy .try { margin: .8rem 0 .2rem; }
+
+/* The sample warning card (photo and the same warning in English and Spanish) */
+.warning-scene { overflow: hidden; margin: 0; background: #fffefb; border: 1px solid #d8d9d0; border-radius: 1.2rem; }
+.warning-scene picture { display: block; height: clamp(9rem, 15vw, 13rem); background: #dae3d9; }
+.warning-scene picture img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 26%; }
+.warning-sheet { padding: clamp(.9rem, 2vw, 1.4rem); }
+#scene-title { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; padding-bottom: .7rem; border-bottom: 1px solid #deded7; }
+#scene-title strong { font-size: 1.15rem; }
+.example-label { padding: .15rem .55rem; color: #763515; background: #f7e7d7; font-size: .8rem; font-weight: 690; border-radius: 1rem; }
+.language-pair, .language-pair dd { margin: 0; }
+.language-pair > div { padding-top: .65rem; }
+.language-pair dt { color: #535b54; font-weight: 680; font-size: .85rem; margin-bottom: .15rem; }
+.language-pair dd { font-size: 1.05rem; line-height: 1.38; }
+.language-pair .example-translation { padding-left: .8rem; border-left: 3px solid #a54625; margin-top: .8rem; padding-top: 0; }
+.example-translation dt { color: #84381e; }
+
+/* 2. Key facts */
+.key-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: clamp(1rem, 3vw, 2rem) 0; padding: 1.1rem 0; border-top: 1px solid var(--tool-line, #d8d6ce); border-bottom: 1px solid var(--tool-line, #d8d6ce); }
+.fact { display: flex; gap: .8rem; align-items: flex-start; }
+.fact p { margin: 0; color: var(--tool-muted, #55564f); line-height: 1.45; }
+.fact strong { display: block; color: var(--tool-ink, #252522); font-size: 1.5rem; line-height: 1.2; }
+.fact-icon, .tool-icon {
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  width: 2.6rem; height: 2.6rem; border-radius: 50%;
+  background: var(--tool-tint, #f4eee8); color: var(--tool-accent, #914025);
+}
+
+/* 4. Tool cards: icon, title and one line of text, with an arrow */
+.tool-grid { gap: .8rem; }
+.tool { flex-direction: row; align-items: center; gap: .9rem; padding: 1rem 1.1rem; }
+.tool-text { display: flex; flex-direction: column; gap: .15rem; flex: 1; }
+.tool-text strong { font-size: 1.05rem; }
+.tool-text span { font-size: .93rem; color: var(--tool-muted, #55564f); line-height: 1.4; }
+.tool-arrow { width: 1.1rem; height: 1.1rem; color: var(--tool-accent, #914025); opacity: .55; }
+.tool:hover .tool-arrow { opacity: 1; }
+
+/* County card buttons get a small icon */
+.big-button .icon { width: 1.1rem; height: 1.1rem; margin-right: .45rem; vertical-align: -.2em; }
+
+[dir="rtl"] .tool-arrow { transform: scaleX(-1); }
+@media (max-width: 52rem) {
+  .hero-split { grid-template-columns: minmax(0, 1fr); }
+  .key-facts { grid-template-columns: 1fr; }
+}
+@media print { .hero-split figure, .key-facts, .tools { display: none; } }
+
+/* Overrides for rules in style.css and interior.css that are meant for other pages */
+main.home #panel { background: none; border: 0; padding: 0; }
+main.home .find { display: block; }
+main.home .find-row input { border: 0; box-shadow: none; width: auto; }
+main.home #resident-heading { font-size: clamp(1.4rem, 2.4vw, 1.9rem); letter-spacing: -.02em; }
+
+/* The two facts on a county card (local language, disaster risk), each with a small icon */
+.county-card .facts { list-style: none; padding: 0; margin: 12px 0; }
+.county-card .facts li { display: flex; align-items: flex-start; gap: .55rem; margin: .4rem 0; }
+.county-card .facts .icon { width: 1.15rem; height: 1.15rem; margin-top: .15rem; color: var(--tool-accent, #914025); }
+
+/* Less empty space above the main heading than the tool pages have. */
+body main.home { padding-top: clamp(.75rem, 2vw, 1.5rem); }
