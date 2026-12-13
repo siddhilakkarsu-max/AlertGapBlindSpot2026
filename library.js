@@ -17,8 +17,12 @@ let templates = [];          // the 18 official FCC templates, from data/fcc_tem
 
 // Arriving from a county on the map: ?county=15009&name=Maui%20County,%20Hawaii&lang=Ilocano
 const params = new URLSearchParams(location.search);
-const fromCounty = params.get("county") ? { fips: params.get("county"), name: params.get("name") || params.get("county") } : null;
-let startLang = (params.get("lang") || "").trim();
+// Opened with no county in the address: use the saved place and language, if any (prefs.js).
+const savedPlace = params.get("county") ? null : loadPrefs();
+const fromCounty = params.get("county") ? { fips: params.get("county"), name: params.get("name") || params.get("county") }
+  : savedPlace ? { fips: savedPlace.fips, name: savedPlace.name } : null;
+let startLang = (params.get("lang") || (savedPlace && savedPlace.lang) || "").trim();
+if (startLang.toLowerCase() === "english") startLang = "";   // nothing to translate into
 // All translation records saved in this browser (see records.js).
 let items = load();
 

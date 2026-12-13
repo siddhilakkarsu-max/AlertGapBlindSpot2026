@@ -41,7 +41,11 @@ Promise.all([
   local = l.counties;
   templates.forEach(x => el("type").add(new Option(x.type, x.type)));
   counties.forEach(x => el("place-list").appendChild(new Option(x.name)));
-  setCounty(counties.find(x => x.fips === params.get("county")) || null, params.get("type"), params.get("lang"));
+  // The county and language come from the address; if there is none, from the saved place.
+  const saved = loadPrefs();
+  const fips = params.get("county") || (saved && saved.fips);
+  const lang = params.get("lang") || (!params.get("county") && saved ? saved.lang : null);
+  setCounty(counties.find(x => x.fips === fips) || null, params.get("type"), lang);
   // Opened from a live alert on the map: say which real alert this template matches.
   if (params.get("live") && county) {
     el("live-note").innerHTML = `<p class="live-box">The National Weather Service has an active
