@@ -148,8 +148,7 @@ def county_record(fips, get_c, get_r, names):
     pop = num(get_c("E001"))
     return {
         "fips": fips,
-        # The bundled map has no Puerto Rico shapes or names; label municipios by FIPS code.
-        "name": names.get(fips, f"Puerto Rico municipio {fips}" if fips.startswith("72") else fips),
+        "name": names.get(fips, fips),
         "pop5": round(pop) if pop is not None else None,
         "documented": documented,
         "possible": possible,
@@ -176,6 +175,8 @@ def county_names():
             kind = " Parish"
         elif st in ("Alaska", "District of Columbia"):
             kind = ""
+        elif st == "Connecticut":
+            kind = " Planning Region"   # Connecticut's 2022 planning regions replaced its counties
         elif (st == "Virginia" and int(fips[2:]) >= 500) or fips in ("24510", "29510"):
             kind = " city"           # independent cities: VA, Baltimore, St. Louis
         elif fips == "32510":
@@ -183,15 +184,13 @@ def county_names():
         else:
             kind = " County"
         names[fips] = f'{g["properties"]["name"]}{kind}, {st}'
-    # Connecticut planning regions (2022) and two newer Alaska areas are not in the shapes file.
-    for fips in [f"09{n}" for n in range(110, 200, 10)]:
-        names.setdefault(fips, f"Connecticut planning region {fips}")
-    names.setdefault("02063", "Chugach Census Area, Alaska")
-    names.setdefault("02066", "Copper River Census Area, Alaska")
+    # Puerto Rico is not on the Albers USA map; its municipios come from the inset file.
+    pr = json.load(open(os.path.join(DATA, "pr-albers.json")))
+    for g in pr["objects"]["counties"]["geometries"]:
+        names[g["id"]] = f'{g["properties"]["name"]} Municipio, Puerto Rico'
     return names
 
 
-# Sorts counties by outreach priority (counties without FEMA data last) and saves data/counties.json.
 def write(counties):
     counties.sort(key=lambda c: (c["priority"] is None, -(c["priority"] or 0), -c["documented"]["e"]))
     out = {

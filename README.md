@@ -37,6 +37,7 @@ language and built a peer-reviewed way for those communities to translate alerts
 | Disaster risk by county (overall + 5 hazards) | FEMA National Risk Index v1.20 (December 2025) |
 | Languages covered by 2028 alerts | FCC multilingual WEA rule |
 | Official English wording of the 18 alerts | FCC Required Multilingual WEA Templates (Jan 8, 2025) → `data/fcc_templates.json` |
+| County shapes (incl. Connecticut planning regions; Puerto Rico as an inset) | US Census Bureau 2023 cartographic boundaries, via us-atlas-2023 → `data/counties-albers-10m.json`, `data/pr-albers.json` |
 
 **Method:** each of the 12 census language groups is labeled covered, uncovered or mixed.
 The **documented gap** is the uncovered groups; the **possible gap** is the mixed groups, kept
