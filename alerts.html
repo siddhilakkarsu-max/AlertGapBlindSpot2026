@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n>Live alerts for my area</title>
+  <meta name="description" content="Choose a U.S. county to see current National Weather Service warnings and available translations.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="locale.css">
+  <link rel="stylesheet" href="shell.css">
+  <link rel="stylesheet" href="interior.css">
+  <link rel="stylesheet" href="resident.css">
+  <script defer src="site-copy.js"></script>
+  <script defer src="french-copy.js"></script>
+  <script defer src="resident-copy.js"></script>
+  <script defer src="locale.js"></script>
+  <script defer src="prefs.js"></script>
+  <script defer src="county-search.js"></script>
+  <script defer src="live-feed.js"></script>
+  <script defer src="resident-alerts.js"></script>
+  <script defer src="resident-page.js"></script>
+  <script defer src="offline-shell.js"></script>
+</head>
+<body>
+  <a class="resident-skip" href="#local-alerts" data-i18n>Skip to live alerts</a>
+  <header>
+    <a class="site-brand" href="index.html"><span class="signal-mark" aria-hidden="true"></span>AlertGap</a>
+    <nav aria-label="Main" data-i18n-label="Main">
+      <a href="index.html" data-i18n>Home</a>
+      <a href="alerts.html" aria-current="page" data-i18n>Live alerts</a>
+      <a href="check.html" data-i18n>Check a translation</a>
+      <a href="map.html" data-i18n>Gap map</a>
+      <a href="translate.html" data-i18n>Translation library</a>
+      <a href="practice.html" data-i18n>Practice alert</a>
+      <a href="brief.html" data-i18n>Gap brief</a>
+      <a href="about.html" data-i18n>About</a>
+    </nav>
+    <div data-language-picker></div>
+  </header>
+  <p data-language-notice hidden></p>
+  <main class="resident-page">
+    <h1 id="resident-heading" data-i18n>Live alerts for my area</h1>
+    <p class="resident-intro" data-i18n>Find weather warnings from the U.S. National Weather Service.</p>
+    <section id="local-alerts" aria-labelledby="resident-heading">
+      <div id="area-picker">
+        <h2 data-i18n>Choose an area</h2>
+        <form id="find" autocomplete="off">
+          <label for="search" data-i18n>Type your county name</label>
+          <input id="search" type="search" placeholder="e.g. Adams County, Illinois" data-i18n-placeholder="e.g. Adams County, Illinois" dir="auto" disabled>
+        </form>
+        <p id="find-msg" class="note" role="status"></p>
+        <div id="county-matches" class="resident-matches"></div>
+        <button id="retry-counties" type="button" class="secondary" hidden data-i18n>Try again</button>
+        <details id="lookup-place">
+          <summary data-i18n>Find my county by town or ZIP</summary>
+          <form id="lookup-place-form">
+            <label for="town-or-zip" data-i18n>Town name or five-digit ZIP</label>
+            <input id="town-or-zip" type="text" autocomplete="off" required>
+            <button id="find-counties" type="submit" disabled data-i18n>Find counties</button>
+          </form>
+          <p id="place-match-status" class="note" role="status"></p>
+          <div id="place-matches" class="resident-matches"></div>
+        </details>
+        <button id="cancel-area" type="button" class="secondary" hidden data-i18n>Keep current area</button>
+      </div>
+
+      <div id="area-settings" hidden>
+        <div class="resident-selection">
+          <h2 tabindex="-1" id="current-area" dir="auto"></h2>
+          <button id="change-area" type="button" class="secondary" data-i18n>Change area</button>
+        </div>
+        <div class="resident-language">
+          <label for="save-lang" data-i18n>Alert language</label>
+          <input id="save-lang" list="warning-languages" maxlength="100" autocomplete="off" dir="auto">
+          <datalist id="warning-languages"></datalist>
+        </div>
+      </div>
+      <div id="result">
+        <p id="resident-status" role="status"></p>
+        <p id="last-checked" class="note"></p>
+        <div id="resident-list"></div>
+        <button id="refresh-live" type="button" class="secondary" hidden data-i18n>Refresh alerts</button>
+      </div>
+      <div id="place-memory" hidden>
+        <span id="memory-status"></span>
+        <button type="button" id="forget-place" class="link" data-i18n>Forget my place</button>
+      </div>
+      <noscript><p>Turn on JavaScript to choose your county, or visit the <a href="https://www.weather.gov/">National Weather Service</a>.</p></noscript>
+    </section>
+    <p class="resident-source"><a href="https://www.weather.gov/" data-i18n>National Weather Service</a>
+      <span data-i18n>Local evacuation orders may come from a different agency.</span></p>
+  </main>
+</body>
+</html>

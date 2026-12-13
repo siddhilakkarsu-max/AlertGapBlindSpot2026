@@ -27,8 +27,10 @@ async function checkResidentJourney(browser, base) {
     };
     const status = page.locator("#resident-status");
     await page.goto(base);
+    await page.getByRole("main").getByRole("link",{name:"View local alerts",exact:true}).click();
+    await page.waitForURL(url => url.pathname.endsWith("/alerts.html"));
     await page.locator("#resident-heading").waitFor();
-    assert.equal(await page.locator("main #map, a[href^='check.html']").count(),0);
+    assert.equal(await page.locator("main #map").count(),0);
     assert.deepEqual(areasRequested,[]);
     await choose(adams);
     await status.filter({hasText:/checking|loading/i}).waitFor();
@@ -53,10 +55,10 @@ async function checkResidentJourney(browser, base) {
     await page.locator("html").evaluate(el => { el.style.fontSize = "200%"; });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),true);
     await page.locator("header nav a[href='map.html']").click();
-    assert.equal(await page.locator("a[href^='check.html']:visible").count(),0);
+    assert.equal(await page.locator("#details a[href^='check.html']:visible").count(),0);
     await choose(adams);
     await page.locator("#county-live-link").waitFor();
-    assert.equal(await page.locator("a[href^='check.html']:visible").count(),1);
+    assert.equal(await page.locator("#details a[href^='check.html']:visible").count(),1);
     assert.equal(new URL(await page.locator("#county-check-link").getAttribute("href"),base).searchParams.get("county"),"17001");
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("alertgap-check-preferences")).county),"51001");
     available = true;
@@ -64,6 +66,14 @@ async function checkResidentJourney(browser, base) {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),true);
     await page.locator("#county-live-link").click();
     await page.locator("#resident-list article").getByText("Adams fixture instruction",{exact:true}).waitFor();
+    assert.match(await page.locator("#current-area").innerText(),/Adams/);
+    // Warm the offline shell, then reopen Home and follow its primary action offline.
+    await page.waitForFunction(() => !!navigator.serviceWorker?.controller);
+    available = false;
+    await page.context().setOffline(true);
+    await page.goto(base);
+    await page.getByRole("main").getByRole("link",{name:"View local alerts",exact:true}).click();
+    await status.filter({hasText:/unavailable|unknown/i}).waitFor();
     assert.match(await page.locator("#current-area").innerText(),/Adams/);
   } finally { await page.close(); }
 }
@@ -95,8 +105,9 @@ async function checkResidentJourney(browser, base) {
       // The site language is its own setting now; choose Ilocano so the Ilocano status text is tested.
       localStorage.setItem("alertgap-interface-language","Ilocano");
     });
-    // Reopen the entry point as a returning resident with a saved county.
+    // Home stays the entry point for a returning resident, too.
     await page.goto(base);
+    await page.locator("main a.primary-action[href='alerts.html']").click();
     const cards = page.locator("#resident-list article");
     const has = value => page.locator("#resident-list").getByText(value,{exact:true}).first().waitFor();
     await has("Ilocano fixture");
@@ -171,8 +182,7 @@ async function checkResidentJourney(browser, base) {
     await page.goto(new URL("map.html?county=15009",base).href);
     await page.locator("#map path.county").first().waitFor({state:"visible"});
     assert.equal((await page.locator("#map path.county").count()),3222);
-    await page.locator("header nav a[href='welcome.html']").click();
-    await page.locator("main a[href='practice.html']").click();
+    await page.locator("header nav a[href='practice.html']").click();
     await page.locator("#place").waitFor();
     await page.waitForFunction(() => document.getElementById("place")?.value.includes("Maui") &&
       document.getElementById("lang")?.value === "Spanish");

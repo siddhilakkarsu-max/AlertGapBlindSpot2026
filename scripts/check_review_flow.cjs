@@ -8,6 +8,7 @@ const site = new URL(process.env.ALERTGAP_URL || 'http://127.0.0.1:8000/');
 const county = 'Maui County, Hawaii';
 const city = 'Wailuku';
 const type = 'Fire Warning';
+const navigationPaths = ['index.html', 'alerts.html', 'check.html', 'map.html', 'translate.html', 'practice.html', 'brief.html', 'about.html'];
 
 // Opens "Pick a warning", chooses one, and checks the panel closes.
 async function pickWarning(page, warning) {
@@ -46,22 +47,47 @@ async function openDetails(page, id) {
 
 // Checks the main menu links are visible and fit on the screen.
 async function assertNavigation(page) {
-  for (const path of ['index.html', 'map.html', 'welcome.html', 'about.html']) {
+  const links = page.locator('header nav a');
+  assert.deepEqual(await links.evaluateAll(items => items.map(a => a.getAttribute('href'))), navigationPaths);
+  const current = new URL(page.url()).pathname.split('/').pop() || 'index.html';
+  assert.equal(await page.locator('header nav a[aria-current="page"]').getAttribute('href'), current);
+  for (const path of navigationPaths) {
     const link = page.locator('header nav a[href="' + path + '"]');
     await link.waitFor({state:'visible'});
     assert.ok((await link.innerText()).trim());
     const bounds = await link.boundingBox();
     assert.ok(bounds.x >= -1 && bounds.x + bounds.width <= page.viewportSize().width + 1);
   }
-  assert.equal(await page.locator('header nav a[href^="check.html"]').count(), 0);
+}
+
+// Bookmarks from either previous home page still reach the same tool or section.
+async function checkBookmarks(page) {
+  for (const [from, to] of [
+    ['welcome.html#tools', 'index.html#tools'],
+    ['index.html#local-alerts', 'alerts.html#local-alerts'],
+    ['index.html?county=17001', 'alerts.html?county=17001'],
+    ['index.html#rankings', 'map.html#rankings']
+  ]) {
+    await page.goto(new URL(from, site).href);
+    await page.waitForURL(new URL(to, site).href);
+    if (to.includes('county=17001')) {
+      await page.locator('#current-area').getByText(/Adams County, Illinois/).waitFor();
+    }
+  }
+  await page.getByRole('navigation').getByRole('link', {name:'Home', exact:true}).click();
+  await page.locator('#site-language').selectOption('Arabic');
+  await page.setViewportSize({width:320,height:750});
+  await page.locator('html').evaluate(el => { el.style.fontSize = '200%'; });
+  assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
+  await assertNavigation(page);
+  await verifyPhoneLayout(page);
 }
 
 // Checks each page's menu and heading switch to Ilocano and back when the site language changes.
 async function checkLocalizedPages(page) {
-  for (const path of ['index.html', 'map.html', 'welcome.html', 'translate.html', 'about.html', 'check.html']) {
-    if (path === 'translate.html') await page.locator('main a[href="translate.html"]').click();
-    else if (path === 'check.html') await page.goto(new URL('check.html', site).href);
-    else await page.locator('header nav a[href="' + path + '"]').click();
+  // Return to the checker last so the resident can continue the same review.
+  for (const path of [...navigationPaths.filter(route => route !== 'check.html'), 'check.html']) {
+    await page.locator('header nav a[href="' + path + '"]').click();
     await page.reload();
     await page.waitForFunction(() => document.documentElement.lang === 'ilo');
     assert.equal(await page.locator('#site-language').inputValue(), 'Ilocano');
@@ -75,7 +101,7 @@ async function checkLocalizedPages(page) {
     assert.equal(await heading.innerText(), localizedHeading);
     if (path === 'map.html') {
       await page.locator('#map-picture').waitFor();
-      // The top-25 table is folded under its heading on the simpler home page; its rows still load.
+      // Rankings are available on demand on the map.
       await openDetails(page, '#rankings');
       await page.locator('#top-table tbody tr').first().waitFor();
       await page.locator('#search').fill(county);
@@ -198,7 +224,7 @@ async function checkCanada(page) {
   await page.locator('#top-table tbody tr').first().waitFor();
   assert.equal(await page.locator('#map').isVisible(), false);
   assert.equal(await page.locator('#map-coverage').isVisible(), true);
-  for (const path of ['index.html','welcome.html','about.html','map.html']) {
+  for (const path of ['index.html','alerts.html','about.html','map.html']) {
     await page.locator('header nav a[href="' + path + '"]').click();
     await page.waitForURL(url => url.pathname.endsWith('/' + path));
     await assertNavigation(page);
@@ -253,14 +279,21 @@ async function checkSlowCountyLoad(browser) {
 
 // The main walkthrough: the main page, checker, reviews, languages and the library.
 async function exercise(page) {
-  // Follow the resident path from All tools to live alerts, then open the checker from a county.
-  await page.goto(new URL('welcome.html', site).href);
+  // Both first-time paths start at Home: open the checker directly, or see the county alerts.
+  await page.goto(site.href);
+  await assertNavigation(page);
+  assert.deepEqual(await page.locator('header nav a').allInnerTexts(), [
+    'Home', 'Live alerts', 'Check a translation', 'Gap map', 'Translation library', 'Practice alert', 'Gap brief', 'About'
+  ]);
+  await page.getByRole('navigation').getByRole('link', {name:'Check a translation', exact:true}).click();
+  await page.locator('#country').waitFor();
+  await page.getByRole('navigation').getByRole('link', {name:'Home', exact:true}).click();
   await page.getByRole('main').getByRole('link', {name:'View local alerts', exact:true}).click();
-  await page.waitForURL(url => url.pathname.endsWith('/index.html'));
+  await page.waitForURL(url => url.pathname.endsWith('/alerts.html'));
   await page.locator('#resident-heading').waitFor();
-  assert.equal(await page.locator('main #map, a[href^="check.html"]').count(), 0);
+  assert.equal(await page.locator('main #map').count(), 0);
   await page.locator('header nav a[href="map.html"]').click();
-  assert.equal(await page.locator('a[href^="check.html"]:visible').count(), 0);
+  assert.equal(await page.locator('#details a[href^="check.html"]:visible').count(), 0);
   await page.locator('#search').fill(county);
   await page.locator('#search').press('Enter');
   await page.locator('#details a[href^="check.html?"]').click();
@@ -412,7 +445,7 @@ async function exercise(page) {
   await checkLibraryRules(page);
   await checkCanada(page);
   await page.goto(new URL('map.html', site).href);
-  // The live table is folded under its heading on the simpler home page: open it first.
+  // The map's national warning table loads when opened.
   await page.locator('#live summary').click();
   await page.locator('#live-table tbody tr').first().waitFor();
   const live = await page.locator('#live-table tbody').innerText();
@@ -492,6 +525,8 @@ async function main() {
     await exercise(page);
     await checkCountyWithoutCity(page);
     await checkSlowCountyLoad(browser);
+    await page.locator('#site-language').selectOption('English');
+    await checkBookmarks(page);
     assert.deepEqual(errors, [], 'The browser reported an uncaught error');
     console.log('Passed: county-only and country-only demos, city overrides, country-specific reviews, map coverage, localized navigation, warning drawer, 200% text, and live-feed isolation.');
   } finally {
