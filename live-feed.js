@@ -61,7 +61,7 @@ window.AlertGapLive = (() => {
       if (!active(a) || (id && superseded.has(id))) continue;
       const bulletin = bulletinKey(id,feature,a), copy = copyKey(feature,a);
       let entry = byBulletin.get(bulletin) || byCopy.get(copy);
-      if (!entry) entry = {alert:{...a, ...(id ? {id} : {})}, counties:new Set()};
+      if (!entry) entry = {alert:{...a, geometry:feature.geometry ?? null, ...(id ? {id} : {})}, counties:new Set()};
       else if (byBulletin.has(bulletin)) attachVariant(entry,a);
       if (bulletin) byBulletin.set(bulletin,entry);
       if (copy) byCopy.set(copy,entry);

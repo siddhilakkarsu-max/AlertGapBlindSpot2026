@@ -95,7 +95,7 @@ async function checkResidentJourney(browser, base) {
     await status.filter({hasText:/checking|loading/i}).waitFor();
     await language.fill("Spa");
     release();
-    await page.locator("#resident-list article").getByText("Adams fixture instruction",{exact:true}).waitFor();
+    await page.locator("#resident-list .alert-summary").filter({hasText:"Adams fixture instruction"}).waitFor();
     assert.match(await status.innerText(), /Adams/);
     assert.equal(await language.inputValue(), "Spa", "The feed update preserves a language being typed.");
     assert.equal(await saved.getByRole("button").count(), 0, "A preview stays unsaved.");
@@ -143,7 +143,7 @@ async function checkResidentJourney(browser, base) {
     assert.ok(areasBox.x >= resultBox.x + resultBox.width - 1, "Saved areas sit beside the results on desktop.");
     await page.setViewportSize({width:320,height:750});
     await savedAdams.click();
-    await page.locator("#resident-list article").getByText("ES fixture: Adams fixture instruction",{exact:true}).waitFor();
+    await page.locator("#resident-list .alert-summary").filter({hasText:"ES fixture: Adams fixture instruction"}).waitFor();
     assert.equal(await page.locator("#resident-list article").getByText("Adams fixture instruction",{exact:true}).count(),0);
     assert.equal(await language.inputValue(), "Spanish");
     await language.fill("Siksiká");
@@ -174,7 +174,7 @@ async function checkResidentJourney(browser, base) {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),true);
     await page.locator("#county-live-link").click();
     await page.locator("#resident-list article").getByRole("link").waitFor();
-    await page.locator("#resident-list article").getByText(/translation unavailable.*Siksiká/i).waitFor();
+    await page.locator("#resident-list .alert-summary").getByText(/translation unavailable.*Siksiká/i).waitFor();
     assert.equal(await page.locator("#resident-list article").getByText("Adams fixture instruction",{exact:true}).count(),0);
     assert.match(await page.locator("#current-area").innerText(),/Adams/);
     await savedAdams.click();
@@ -234,7 +234,15 @@ async function checkResidentJourney(browser, base) {
     await page.waitForURL(url => url.pathname.endsWith("/alerts.html"));
     const cards = page.locator("#resident-list article");
     // True when a value shows in the warning list
-    const has = value => page.locator("#resident-list").getByText(value,{exact:true}).first().waitFor();
+    const has = async value => {
+      const card = cards.filter({hasText:value}).first();
+      await card.waitFor();
+      if (!(await card.innerText()).includes(value)) {
+        const full = card.locator("details.alert-full");
+        if (await full.count() && !(await full.evaluate(el=>el.open))) await full.locator("summary").click();
+      }
+      assert.ok((await card.innerText()).includes(value),`The resident can read ${value}`);
+    };
     await has("Ilocano fixture");
     assert.equal(await cards.count(),1);
     await has("Instruction fixture");
