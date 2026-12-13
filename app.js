@@ -85,17 +85,36 @@ function draw(data) {
   fillTable(data.counties.slice(0, 25));
   updatePicture();
   updateTools(null);
+  fillFacts(data.counties);
   jumpToHash();
   const saved = loadPrefs();
   if (saved && byFips.has(saved.fips)) localReady.then(() => {
     if (!shownFips && !searchEl.value.trim()) showCounty(byFips.get(saved.fips));
   });
   window.addEventListener("alertgap:language", () => {
+    fillFacts(data.counties);   // number words follow the site language
     if (color) drawLegend(color, maxPriority);
     fillTable(data.counties.slice(0, 25));
     if (shownFips) showCounty(byFips.get(shownFips), true);
     else if (searchEl.value.trim()) showCounty(null);
   });
+}
+
+// A line icon from the sprite at the top of index.html, e.g. icon("smartphone").
+function icon(name) {
+  return `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+}
+
+// The key facts under the main heading: people left out nationwide, and how many of them live in
+// counties FEMA rates relatively high or very high risk. Rounded, e.g. "1.8 million".
+function fillFacts(counties) {
+  const total = counties.reduce((sum, c) => sum + c.documented.e, 0);
+  const risky = counties.filter(c => c.risk_rating === "Relatively High" || c.risk_rating === "Very High")
+    .reduce((sum, c) => sum + c.documented.e, 0);
+  const short = n => new Intl.NumberFormat(AlertLocale.code(), { notation: "compact", compactDisplay: "long", maximumFractionDigits: 1 }).format(n);
+  const set = (id, n) => { const el = document.getElementById(id); if (el) el.textContent = short(n); };
+  set("fact-total", total);
+  set("fact-risk", risky);
 }
 
 // Links like index.html#gap-map (from the welcome page) jump before the data and the map load and
@@ -380,16 +399,16 @@ function showCounty(c, force = false) {
       <div id="county-live">${liveAlerts(c.fips, c.name)}</div>
       ${headline}
       <ul class="facts">
-        ${named.length ? `<li>${ui("Language named by local sources")}: <strong>${named.map(escapeText).join(", ")}</strong></li>` : ""}
-        <li>${riskLine}</li>
+        ${named.length ? `<li>${icon("languages")}<span>${ui("Language named by local sources")}: <strong>${named.map(escapeText).join(", ")}</strong></span></li>` : ""}
+        <li>${icon("triangle-alert")}<span>${riskLine}</span></li>
       </ul>
 
       ${saveForm(c, lang)}
 
       <div class="actions">
-        <a class="big-button" id="card-practice">${ui("See the alert they'd get")}</a>
-        <a class="big-button" id="card-translate">${ui("Help translate")}</a>
-        <a class="big-button secondary" id="card-brief">${ui("Brief for officials")}</a>
+        <a class="big-button" id="card-practice">${icon("smartphone")}${ui("See the alert they'd get")}</a>
+        <a class="big-button" id="card-translate">${icon("pen-line")}${ui("Help translate")}</a>
+        <a class="big-button secondary" id="card-brief">${icon("file-text")}${ui("Brief for officials")}</a>
       </div>
 
       <details class="more">
