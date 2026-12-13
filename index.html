@@ -18,11 +18,14 @@
     <nav>
       <a href="index.html" class="active" data-i18n>Gap map</a>
       <a href="check.html" data-i18n>Check a translation</a>
+      <a href="practice.html" data-i18n>Practice alert</a>
       <a href="translate.html" data-i18n>Translation library</a>
+      <a href="brief.html" data-i18n>Gap brief</a>
       <a href="about.html" data-i18n>About</a>
     </nav>
     <div data-language-picker></div>
   </header>
+  <div id="my-place" class="my-place" hidden></div>
 
   <p data-language-notice hidden></p>
   <main>
@@ -52,6 +55,7 @@
       </aside>
     </div>
 
+    <!-- Live NWS alerts in counties with a gap; filled by loadLive() in app.js. -->
     <section id="live">
       <h2 data-i18n>Active weather alerts</h2>
       <p id="live-status" class="note" data-i18n>Checking the National Weather Service...</p>
@@ -85,6 +89,8 @@
     </section>
   </main>
 
+  <!-- d3 and topojson-client draw the map; they are copied into vendor/ so nothing loads from other sites. -->
+  <script src="prefs.js"></script>
   <script src="vendor/d3.min.js"></script>
   <script src="vendor/topojson-client.min.js"></script>
   <script src="county-search.js"></script>

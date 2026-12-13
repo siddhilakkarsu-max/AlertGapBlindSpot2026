@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AlertGap: practice alert</title>
+  <meta name="claude:search" content="AlertGap practice alert: see an official FCC emergency alert template for your county, then switch languages to see whether a phone would show it in your language in 2028, an approved community translation, or only English.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>AlertGap</h1>
+    <nav>
+      <a href="index.html">Gap map</a>
+      <a href="check.html">Check a translation</a>
+      <a href="practice.html" class="active">Practice alert</a>
+      <a href="translate.html">Translation library</a>
+      <a href="brief.html">Gap brief</a>
+      <a href="about.html">About</a>
+    </nav>
+  </header>
+  <div id="my-place" class="my-place" hidden></div>
+
+  <!-- Practice alert page. practice.js fills the dropdowns, the alert text (#alert-text)
+       and the note under it (#alert-status). -->
+  <main class="practice">
+    <section class="practice-controls">
+      <h2>Practice alert</h2>
+      <p>See what an emergency phone alert says, then switch languages to see what someone who
+        doesn't read English well would get.</p>
+
+      <label for="place">Place</label>
+      <input id="place" list="place-list" placeholder="Search a county, e.g. Maui County, Hawaii">
+      <datalist id="place-list"></datalist>
+
+      <label for="type">Alert</label>
+      <select id="type"></select>
+
+      <label for="lang">Change language</label>
+      <select id="lang"></select>
+
+      <p class="note">The English wording is the FCC's official template. Highlighted places, times
+        and the sender are filled in for practice only, the way officials' systems fill them in.</p>
+    </section>
+
+    <section class="phone-wrap" aria-live="polite">
+      <div id="live-note"></div>
+      <div class="phone">
+        <div class="phone-alert">
+          <p class="phone-title">Emergency Alert</p>
+          <p class="phone-practice">PRACTICE · NOT A REAL ALERT</p>
+          <p id="alert-text" class="phone-text"></p>
+        </div>
+      </div>
+      <div id="alert-status" class="alert-status"></div>
+      <p><button type="button" id="listen" class="secondary">Listen (English)</button>
+        <button type="button" id="check-start" class="secondary">Check understanding</button></p>
+      <!-- Understanding check: picture questions answered from the alert alone. Filled by practice.js. -->
+      <div id="check" class="check" hidden></div>
+      <p id="check-summary" class="note"></p>
+    </section>
+  </main>
+
+  <!-- records.js must load first: practice.js uses its approval rules. -->
+  <script src="prefs.js"></script>
+  <script src="records.js"></script>
+  <script src="practice.js"></script>
+</body>
+</html>

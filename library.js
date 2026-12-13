@@ -1,21 +1,13 @@
+(() => {
 // Community translation library with peer review.
-//
-// Each translation is an evidence record:
-//   which FCC template (and template version) it translates, the exact English,
-//   the language and dialect, the translation, who wrote it, where it was adapted
-//   from (if anywhere), who reviewed it and when, and a history of every change.
-//
-// Rules:
-//   - Approved = 2 approvals from 2 different people, neither of them the translator.
-//   - Any flag puts it back to "needs fixing".
-//   - Revising the wording makes a new version and clears all reviews.
-//
-// Saved in this browser (localStorage). Export / Import moves records between browsers.
+// Record rules (approval, fill-in check, storage format) live in records.js.
+// Export / Import moves records between browsers.
 
 const store = window.AlertGapReviews;
 const tr = window.AlertLocale.t;
-const status = store.status;
-const APPROVALS_NEEDED = 2;
+function recordStatus(item) {
+  return itemProblems(item).length ? "flagged" : store.status(item);
+}
 
 // Suggested languages: ones the FCC's 2028 alerts don't cover.
 const SUGGESTED_LANGUAGES = [
@@ -32,16 +24,21 @@ let templates = [];          // the 18 official FCC templates, from data/fcc_tem
 const params = new URLSearchParams(location.search);
 let savedArea = {};
 try { savedArea = JSON.parse(localStorage.getItem("alertgap-check-preferences")) || {}; } catch { /* New session. */ }
+const savedPlace = loadPrefs();
 const country = params.get("country") || (params.get("county") ? "US" : savedArea.country) || "US";
 const canadian = country === "CA";
 const demoCatalog = country === "US" ? null : canadian ? window.AlertGapCanada : window.AlertGapWorld;
 const city = params.has("city") ? params.get("city") : (params.get("county") ? "" : savedArea.city || "");
 const region = params.get("region") || (city === savedArea.city ? savedArea.region : "") || "";
-const fromCounty = params.get("county") ? { fips: params.get("county"), name: params.get("name") || params.get("county") } : null;
-let startLang = (params.get("lang") || "").trim();
+const fromCounty = params.get("county") ? { fips: params.get("county"), name: params.get("name") || params.get("county") } :
+  country === "US" && savedPlace && (!savedArea.country || savedArea.county === savedPlace.fips) ? savedPlace : null;
+let startLang = (params.get("lang") || savedArea.language || fromCounty?.lang || "").trim();
+if (startLang.toLowerCase() === "english") startLang = "";
+let shared = [];
+const allItems = () => shared.concat(items);
 let items = [];
 function reload() {
-  try { items = store.list().filter(item => (item.country || "US") === country); }
+  try { items = store.list().filter(item => (item.country || "US") === country).map(item => ({...item, shared:false})); }
   catch { message(document.getElementById("io-msg"), "This browser could not load your saved translations."); }
 }
 reload();
@@ -49,6 +46,7 @@ reload();
 const now = () => new Date().toISOString();
 const $ = id => document.getElementById(id);
 
+// Makes text typed by people safe to put into the page.
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, ch => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -83,16 +81,33 @@ function historyText(action) {
 const typeSelect = $("alert-type");
 const englishBox = $("english");
 
+// Suggestions that appear as you type in the language box.
 SUGGESTED_LANGUAGES.forEach(l => $("language-list").appendChild(new Option(l)));
 
+// Shows the official English for the alert type picked in the form.
 function showTemplate() {
   const t = templates.find(t => t.type === typeSelect.value);
   englishBox.value = t ? t.english : "";
   if (demoCatalog && t) $("library-source").href = demoCatalog.source(t.type).url;
 }
-typeSelect.addEventListener("change", showTemplate);
+typeSelect.addEventListener("change", () => { showTemplate(); showPlaceholderHint(); });
+
+// Live checklist of fill-in parts under the translation box.
+function showPlaceholderHint() {
+  const want = Object.keys(countPlaceholders(englishBox.value));
+  const text = $("translation").value;
+  if (!want.length) { $("placeholder-hint").innerHTML = ""; return; }
+  const have = countPlaceholders(text);
+  const chips = want.map(p => `<span class="ph ${have[p] ? "ok" : "missing"}">${have[p] ? "✓" : "✗"} ${escapeHtml(p)}</span>`).join(" ");
+  const problems = text.trim() ? placeholderProblems(englishBox.value, text) : [];
+  $("placeholder-hint").innerHTML = `<span class="ph-label">${labelHtml("Fill-in parts")}</span> ${chips}` +
+    (problems.length ? `<ul class="ph-problems">${problems.map(p => `<li>${escapeHtml(p)}</li>`).join("")}</ul>` : "");
+}
+$("translation").addEventListener("input", showPlaceholderHint);
 
 if (demoCatalog) {
+  $("submit-github").hidden = true;
+  $("shared-note").hidden = true;
   message($("english-label"), canadian ? "Canadian example in English" : "AlertGap example in English");
   message($("field-note"), "Keep [LOCATION] for the selected area.");
   message($("library-source"), canadian ? "Canadian warning examples" : "IFRC preparedness guidance");
@@ -111,13 +126,24 @@ templateData
     // Arriving from a live alert: pre-select its FCC template.
     if (templates.some(t => t.type === params.get("template"))) typeSelect.value = params.get("template");
     showTemplate();
+    showPlaceholderHint();
     render();
+    // Then add the shared library and draw again.
+    if (!demoCatalog) loadShared().then(r => { shared = r.filter(item => (item.country || "US") === country); render(); });
   })
   .catch(() => { message($("add-msg"), "Could not load the FCC templates."); });
 
+// "Submit for review": checks the fill-in parts, then saves a new record as version 1 with no reviews.
 $("add-form").addEventListener("submit", e => {
   e.preventDefault();
   const submitter = $("submitter").value.trim();
+  const problems = placeholderProblems(englishBox.value, $("translation").value);
+  if (problems.length) {
+    showPlaceholderHint();
+    message($("add-msg"), "Fix the fill-in parts listed above.");
+    $("translation").focus();
+    return;
+  }
   const result = $("add-msg");
   try {
     const item = store.submit({country, type: typeSelect.value, english: englishBox.value,
@@ -126,6 +152,7 @@ $("add-form").addEventListener("submit", e => {
       sourceUrl: $("source-url").value, submitter});
     reload();
     $("translation").value = "";
+    showPlaceholderHint();
     message(result, "Saved in this browser for review.");
     const query = new URLSearchParams({country, lang: item.language, template: item.type, record: String(item.id)});
     if (region) query.set("region", region);
@@ -137,8 +164,24 @@ $("add-form").addEventListener("submit", e => {
   } catch (error) { message(result, error.message); }
 });
 
+// "Submit to the shared library": opens GitHub's translation form filled in from this form,
+// after the same fill-in check. Reviews then happen on GitHub with signed-in accounts.
+$("submit-github").addEventListener("click", () => {
+  const problems = placeholderProblems(englishBox.value, $("translation").value);
+  if (!$("language").value.trim() || !$("translation").value.trim() || problems.length) {
+    showPlaceholderHint();
+    message($("add-msg"), problems.length ? "Fix the fill-in parts listed above."
+      : "Fill in the language and your translation first.");
+    return;
+  }
+  window.open(githubSubmitUrl({ type: typeSelect.value, language: $("language").value.trim(),
+    dialect: $("dialect").value.trim(), translation: $("translation").value.trim(),
+    sourceUrl: $("source-url").value.trim() }), "_blank", "noopener");
+});
+
 // ---------------------------------------------------------------- reviews
 
+// Reads the reviewer's name from a record's review box; asks for it if it's empty.
 function reviewerName(item) {
   const name = $("rv-name-" + item.id).value.trim();
   const msg = $("rv-msg-" + item.id);
@@ -146,10 +189,15 @@ function reviewerName(item) {
   return name;
 }
 
+// Handles the three review buttons on a record: "approve", "flag" and "revise" (save a new version).
+// Every action is added to the record's history.
 function review(item, kind) {
   const msg = $("rv-msg-" + item.id);
   const name = reviewerName(item);
   if (!name) return;
+  const problems = kind === "revise" ? placeholderProblems(item.english, $("rv-text-" + item.id).value)
+    : kind === "approve" ? itemProblems(item) : [];
+  if (problems.length) { message(msg, "Fix the fill-in parts: {problems}", {problems:problems.join(" ")}); return; }
   try {
     const options = {id: item.id, version: item.version, name, kind, county: fromCounty?.fips || ""};
     if (kind === "revise") store.revise({...options, translation: $("rv-text-" + item.id).value});
@@ -160,6 +208,7 @@ function review(item, kind) {
   } catch (error) { message(msg, error.message); }
 }
 
+// One click handler for every review button in the list; finds which record and which button.
 $("library").addEventListener("click", e => {
   const btn = e.target.closest("button[data-kind]");
   if (!btn) return;
@@ -169,6 +218,7 @@ $("library").addEventListener("click", e => {
 
 // ---------------------------------------------------------------- export / import
 
+// "Export records": downloads every record in this browser as a JSON file.
 $("export").addEventListener("click", () => {
   const blob = new Blob([JSON.stringify({ exported: now(), records: items }, null, 1)],
                         { type: "application/json" });
@@ -178,6 +228,8 @@ $("export").addEventListener("click", () => {
   a.click();
 });
 
+// "Import records": reads an exported file. New records are added; for records that already exist,
+// the copy with the longer history wins.
 $("import").addEventListener("change", async e => {
   const file = e.target.files[0];
   if (!file) return;
@@ -195,17 +247,18 @@ $("import").addEventListener("change", async e => {
 
 // ---------------------------------------------------------------- render
 
+// Changing the language filter by hand stops the map's language from taking over.
 $("filter").addEventListener("change", () => { $("filter").dataset.touched = "1"; render(); });
 
 // The 18 FCC templates for one language: what's approved, in review, flagged or not started.
 function checklist(lang) {
   if (!templates.length) return "";
-  const mine = items.filter(i => i.language.toLowerCase() === lang.toLowerCase());
+  const mine = allItems().filter(i => i.language.toLowerCase() === lang.toLowerCase());
   const rank = { approved: 3, pending: 2, flagged: 1 };
   const rows = templates.map(t => {
     const best = mine.filter(i => i.type === t.type)
-      .sort((a, b) => rank[status(b)] - rank[status(a)])[0];
-    const st = best ? status(best) : "none";
+      .sort((a, b) => rank[recordStatus(b)] - rank[recordStatus(a)])[0];
+    const st = best ? recordStatus(best) : "none";
     const label = { approved: "Approved", pending: "In review", flagged: "Needs fixing", none: "Not started" }[st];
     return { type: t.type, st, label };
   });
@@ -218,30 +271,32 @@ function checklist(lang) {
     ${done === templates.length ? "<p>" + labelHtml("All alerts are approved for this language.") + "</p>" : ""}`;
 }
 
+// Redraws the language filter, the 18-alert checklist and the list of records.
 function render() {
   const filter = $("filter");
   let chosen = filter.value;
   // A language picked on the map (or typed in the form) leads, until the filter is changed.
   if (startLang && !filter.dataset.touched) chosen = startLang;
-  const langs = [...new Set(items.map(i => i.language).concat(chosen ? [chosen] : []))].sort();
+  const langs = [...new Set(allItems().map(i => i.language).concat(chosen ? [chosen] : []))].sort();
   filter.innerHTML = '<option value="" data-i18n="All languages">' + escapeHtml(tr("All languages")) + '</option>' +
     langs.map(l => `<option ${l === chosen ? "selected" : ""}>${escapeHtml(l)}</option>`).join("");
 
   $("progress").innerHTML = chosen ? checklist(chosen) : "";
 
-  const shown = items.filter(i => !chosen || i.language === chosen);
+  const shown = allItems().filter(i => !chosen || i.language === chosen);
   if (!shown.length) {
     $("library").innerHTML = "<p>" + labelHtml("No translations yet. Be the first to add one.") + "</p>";
     return;
   }
 
   $("library").innerHTML = shown.map(i => {
-    const st = status(i);
+    const st = recordStatus(i);
     const label = {
       approved: "Approved by community",
       pending: "Needs review ({n}/{total})",
       flagged: "Flagged: needs fixing",
     }[st];
+    const phProblems = itemProblems(i);
     const lang = escapeHtml(i.language) + (i.dialect ? ` (${escapeHtml(i.dialect)})` : "");
     const flags = i.flags.map(f => {
       const phrase = f.phrase ? ` · “${escapeHtml(f.phrase)}”` : "";
@@ -255,12 +310,16 @@ function render() {
         <div class="entry-head">
           <strong>${labelHtml(typeKey(i.type))}</strong> · ${lang} · ${labelHtml("version {v}", {v:i.version})}
           <span class="badge ${st}">${labelHtml(label, {n:i.approvals.length,total:APPROVALS_NEEDED})}</span>
+          <span class="badge ${i.shared ? "shared" : "local"}">${labelHtml(i.shared ? "Shared · reviewed on GitHub" : "This browser only")}</span>
         </div>
         <p class="english" lang="en" dir="ltr" translate="no">${escapeHtml(i.english)}</p>
         <p class="translation" dir="auto" translate="no">${escapeHtml(i.translation)}</p>
         <p class="meta">${labelHtml("Translated by {name}",{name:i.submitter})}${i.approvals.length ? " · " + labelHtml("Approved by {name}",{name:i.approvals.map(a => a.name).join(", ")}) : ""}
-          ${i.sourceUrl ? ` · <a href="${escapeHtml(i.sourceUrl)}">${labelHtml("Translation source")}</a>` : ""}</p>
+          ${/^https?:\/\//i.test(i.sourceUrl || "") ? ` · <a href="${escapeHtml(i.sourceUrl)}">${labelHtml("Translation source")}</a>` : ""}</p>
         ${flags ? `<ul class="flags">${flags}</ul>` : ""}
+        ${phProblems.length ? `<ul class="flags">${phProblems.map(p => `<li>Fill-in parts: ${escapeHtml(p)}</li>`).join("")}</ul>` : ""}
+        ${i.shared ? `<p class="meta">Reviewers sign in with GitHub. <a href="${escapeHtml(i.githubUrl)}">Review on GitHub</a>:
+          comment <code>/approve</code>, <code>/flag what is wrong</code>, or <code>/revise</code> with new wording below it.</p>` : `
         <details>
           <summary>${labelHtml("Review or revise")}</summary>
           <div class="review">
@@ -276,15 +335,19 @@ function render() {
             <p class="note" id="rv-msg-${i.id}" role="status"></p>
           </div>
         </details>
+        ${demoCatalog ? "" : `<p class="meta"><a href="${escapeHtml(githubSubmitUrl(i))}">${labelHtml("Send to the shared library on GitHub")}</a></p>`}`}
         <details>
           <summary>${labelHtml("Evidence record")}</summary>
           <ul class="history">${history}</ul>
           <p class="note">${labelHtml("Template: {template}", {template:i.templateVersion})}</p>
+          ${(() => { if (demoCatalog) return ""; const c = checkSummary(i.type, i.language, i.version);
+            return c.total ? `<p class="note">Understanding checks of version ${i.version} (this browser): ${c.bothRight} of ${c.total} got both answers right.</p>` : ""; })()}
         </details>
       </article>`;
   }).join("");
 }
 
+// When opened from the map, shows "Translating for <county> into <language>" and fills in the language.
 function showContext() {
   if (startLang) $("language").value = startLang;
   if (demoCatalog && (params.get("name") || city)) {
@@ -294,7 +357,8 @@ function showContext() {
   if (!fromCounty) return;
   $("context").innerHTML = `<div class="context-box">
       <p>${labelHtml(startLang ? "Translating for {county} into {language}." : "Translating for {county}.", {county:fromCounty.name,language:startLang})}
-      <a href="index.html">${labelHtml("Back to the map")}</a></p>
+      <a href="index.html">${labelHtml("Back to the map")}</a> ·
+      <a href="practice.html?${new URLSearchParams({ county: fromCounty.fips, ...(startLang ? { lang: startLang } : {}) })}">${labelHtml("Preview a practice alert")}</a></p>
     </div>`;
   if (startLang) $("language").value = startLang;
   else $("language").focus();
@@ -312,6 +376,7 @@ $("progress").addEventListener("click", e => {
   if (!b) return;
   typeSelect.value = b.dataset.type;
   showTemplate();
+  showPlaceholderHint();
   $("add-card").scrollIntoView({ behavior: "smooth" });
   $("translation").focus();
 });
@@ -326,3 +391,4 @@ window.addEventListener("storage", event => {
 });
 showContext();
 render();
+})();

@@ -1,0 +1,43 @@
+# Rebuilds data/translations.json (the shared translation library) whenever a translation issue
+# or one of its comments changes. See scripts/build_translations.py for the review rules.
+name: Update shared translations
+
+on:
+  issues:
+    types: [opened, edited, closed, reopened, deleted]
+  issue_comment:
+    types: [created, edited, deleted]
+  workflow_dispatch:
+
+# Only one run at a time, so two quick comments can't overwrite each other's result.
+concurrency:
+  group: shared-translations
+  cancel-in-progress: false
+
+permissions:
+  contents: write   # commit data/translations.json
+  issues: read      # read translation issues and their comments
+
+jobs:
+  build:
+    # Skip comments on pull requests and issues that aren't translations.
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.issue.title, '[Translation]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build data/translations.json from issues
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/build_translations.py
+      - name: Commit if it changed
+        run: |
+          if git diff --quiet data/translations.json; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/translations.json
+          git commit -m "Update shared translations"
+          git pull --rebase
+          git push

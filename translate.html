@@ -20,11 +20,14 @@
     <nav>
       <a href="index.html" data-i18n>Gap map</a>
       <a href="check.html" data-i18n>Check an alert translation</a>
+      <a href="practice.html" data-i18n>Practice alert</a>
       <a href="translate.html" class="active" data-i18n>Translation library</a>
+      <a href="brief.html" data-i18n>Gap brief</a>
       <a href="about.html" data-i18n>About</a>
     </nav>
     <div data-language-picker></div>
   </header>
+  <div id="my-place" class="my-place" hidden></div>
 
   <p data-language-notice hidden></p>
   <main>
@@ -35,6 +38,7 @@
     <div id="context"></div>
 
     <div class="layout">
+      <!-- Left: add a translation. The fill-in check shows in #placeholder-hint as you type. -->
       <section class="card" id="add-card">
         <h2 data-i18n>Add a translation</h2>
         <form id="add-form">
@@ -54,6 +58,7 @@
 
           <label for="translation" data-i18n>Your translation</label>
           <textarea id="translation" dir="auto" required rows="3"></textarea>
+          <div id="placeholder-hint" class="placeholder-hint" aria-live="polite"></div>
 
           <label for="source-url" data-i18n>Adapted from (link, optional)</label>
           <input id="source-url" type="url" placeholder="If you started from an existing reviewed message" data-i18n-placeholder="If you started from an existing reviewed message">
@@ -62,11 +67,14 @@
           <input id="submitter" required>
 
           <button type="submit" data-i18n>Submit for review</button>
+          <button type="button" class="secondary" id="submit-github" data-i18n>Submit to the shared library (GitHub)</button>
+          <p id="shared-note" class="note" data-i18n>Submitting for review saves a draft in this browser. The shared library on GitHub is public.</p>
           <p id="add-msg" role="status"></p>
           <a id="back-check" href="check.html" hidden data-i18n>Check this translation in a demo alert</a>
         </form>
       </section>
 
+      <!-- Right: language filter, 18-alert checklist, export/import, and every record with its review box. -->
       <section class="card grow">
         <h2 data-i18n>Library</h2>
         <label for="filter" data-i18n>Show language</label>
@@ -100,6 +108,9 @@
     <p class="note" data-i18n>Reviews stay in this browser. Export records to share them. Reviewers enter their own names and language skills.</p>
   </main>
 
+  <script src="prefs.js"></script>
+  <!-- records.js must load first: library.js uses its functions. -->
+  <script src="records.js"></script>
   <script src="review-store.js"></script>
   <script src="canada-pilot.js"></script>
   <script src="world-examples.js"></script>

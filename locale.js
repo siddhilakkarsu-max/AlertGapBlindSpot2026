@@ -142,6 +142,10 @@ window.AlertLocale = (() => {
     "Check an alert translation":["Sukimaten ti patarus ti ballaag","Revisar la traducción de una alerta","مراجعة ترجمة تنبيه"],
     "Translation library":["Biblioteka dagiti patarus","Biblioteca de traducciones","مكتبة الترجمات"],
     "About":["Maipapan iti AlertGap","Acerca de AlertGap","عن AlertGap"],
+    "Practice alert":["Pagwadan a ballaag","Alerta de práctica","تنبيه تجريبي"],
+    "Gap brief":["Ababa a report","Informe de cobertura","ملخص فجوة التغطية"],
+    "Detailed limitations (English)":["Dagiti limitasion (iti Ingles)","Limitaciones en detalle (en inglés)","تفاصيل القيود (بالإنجليزية)"],
+    "Pilot and outreach plans (English)":["Dagiti plano para iti panangpadas ken panagtrabaho iti komunidad (iti Ingles)","Planes de prueba y trabajo comunitario (en inglés)","خطط التجربة والتواصل المجتمعي (بالإنجليزية)"],
     "Main":["Kangrunaan","Principal","القائمة الرئيسية"]
   });
   setCurrent(restore());

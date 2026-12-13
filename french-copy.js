@@ -337,6 +337,10 @@ window.AlertGapFrenchCopy = {
   "Check an alert translation": "Vérifier une traduction d’alerte",
   "Translation library": "Bibliothèque de traductions",
   "About": "À propos",
+  "Practice alert": "Alerte d’exercice",
+  "Gap brief": "Résumé de couverture",
+  "Detailed limitations (English)": "Limites détaillées (en anglais)",
+  "Pilot and outreach plans (English)": "Projet pilote et participation locale (en anglais)",
   "Main": "Navigation principale",
   "Canadian example in English": "Exemple canadien en anglais",
   "Keep [LOCATION] so the checker can insert the city.": "Gardez [LOCATION] pour que le nom de la ville apparaisse dans l’exemple."

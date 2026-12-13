@@ -7,14 +7,22 @@ more languages. The deadline is now **June 12, 2028**, and until then alerts go 
 English and Spanish only. Even in 2028, the 13 languages are the most common
 *nationwide*, so languages concentrated in specific disaster-prone places are left out.
 
-AlertGap has two parts:
+AlertGap has five parts:
 
-1. **Gap map:** ranks every US county by how many residents speak a language the
-   FCC's alerts won't cover, speak English less than "very well," and face high
-   disaster risk.
-2. **Community translation library:** native speakers translate official English
-   alert wording into those languages. A translation is approved only after two
-   other people check it.
+1. **Gap map** (`index.html`): ranks every US county by how many residents speak a
+   language the FCC's alerts won't cover, speak English less than "very well," and face
+   high disaster risk. Also lists live NWS alerts in counties with a gap.
+2. **Practice alert** (`practice.html`): shows an official FCC alert template for a county,
+   with a "Change language" switch. It shows the FCC's 2028 coverage, an approved community
+   translation, or a plain "no reviewed version yet".
+3. **Community translation library** (`translate.html`): native speakers translate the 18
+   official alert templates. A translation is approved only after two other people check
+   it, and it can't be submitted or approved if it breaks the fill-in parts
+   ([LOCATION], [TIME], [SENDING AGENCY], [URL]).
+4. **Gap brief** (`brief.html`): a printable brief for a county's emergency manager, and a
+   national summary with a draft comment for FCC dockets 15-91 and 15-94.
+5. **Check a translation** (`check.html`): compare a local warning example with its English
+   original, highlight wording and save feedback about that version.
 
 ## Key phrase: "After the headlines"
 
@@ -31,6 +39,7 @@ language and built a peer-reviewed way for those communities to translate alerts
 | Disaster risk by county (overall + 5 hazards) | FEMA National Risk Index v1.20 (December 2025) |
 | Languages covered by 2028 alerts | FCC multilingual WEA rule |
 | Official English wording of the 18 alerts | FCC Required Multilingual WEA Templates (Jan 8, 2025) → `data/fcc_templates.json` |
+| County shapes (incl. Connecticut planning regions; Puerto Rico as an inset) | US Census Bureau 2023 cartographic boundaries, via us-atlas-2023 → `data/counties-albers-10m.json`, `data/pr-albers.json` |
 
 **Method:** each of the 12 census language groups is labeled covered, uncovered or mixed.
 The **documented gap** is the uncovered groups; the **possible gap** is the mixed groups, kept
@@ -39,6 +48,19 @@ detail to counties.
 
 **Outreach priority** = documented gap × FEMA risk score ÷ 100. It ranks where to start; it does
 not count people who will miss a future alert.
+Where FEMA has no rating ("Insufficient Data", which covers all 78 Puerto Rico municipios in
+v1.20), risk and priority are left empty and shown as "No FEMA data". Those places are listed
+after the ranked counties, never ranked as low risk.
+
+## Shared translation library (how reviews work)
+
+Each shared translation is a GitHub issue made with the "Translation of an FCC alert" form. The
+library's "Submit to the shared library" button fills that form in. Reviewers comment `/approve`
+or `/flag <what is wrong>`; anyone can comment `/revise` with new wording below it, which starts a
+new version and clears the reviews. A translation is approved after two approvals of the current
+version from two GitHub accounts other than the people who wrote it, and only if its fill-in parts
+are intact. The workflow `.github/workflows/translations.yml` runs `scripts/build_translations.py`
+after every issue or comment and commits `data/translations.json`, which the site reads.
 
 ## Run it
 
@@ -61,9 +83,11 @@ the resident chooses their language. The Canadian pilot uses bilingual governmen
 Canadian examples use the selected area. City-level hazard rankings and live Canadian alerts are outside this pilot.
 
 Reports are saved in the current browser. A reviewer can download a report or open a GitHub issue draft
-to send it to the team. Community approvals use distinct self-entered names. A wording edit starts a
+to send it to the team. Local library approvals use distinct self-entered names. A wording edit starts a
 new review version. To run the phone regression test against a running app with Playwright available,
 set `ALERTGAP_URL` to its local address and run `node scripts/check_review_flow.cjs`.
+
+See the [code guide](docs/HOW_THE_CODE_WORKS.md) and the [planned Maui County Ilocano pilot](docs/PILOT_MAUI.md).
 
 ```bash
 python -m http.server 8000        # then open http://localhost:8000
@@ -85,7 +109,11 @@ python scripts/build_data.py
   Austronesian languages), so the map shows language **groups**, not single languages.
 - Census figures are survey estimates with margins of error.
 - Community translations are **not** official FCC wording, and are labeled that way.
-- The translation library saves to one browser in this demo. Next step: a shared database.
+- The shared translation library uses GitHub accounts to distinguish reviewers. Language
+  skills are self-reported, and needing an account is a barrier.
+  Drafts saved "in this browser" stay there.
+
+The full list is on the About page, under Limitations.
 
 ## Who else works on this (what we searched)
 
