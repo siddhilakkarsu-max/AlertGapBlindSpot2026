@@ -73,5 +73,4 @@
     }
   });
   window.addEventListener("alertgap:language", render);
-  window.addEventListener("alertgap:copy", render);
 })();

@@ -295,12 +295,7 @@ window.AlertGapArea = (() => {
       if (activeCountry !== "US") return;
       const place = canRestore && counties.find(c => c.fips === saved.county);
       regionOptions(canRestore && (!place || place.fips.startsWith(saved.region || "")) ? saved.region : region.value);
-      if (place && !county.value) {
-        county.value = search.label(place);
-        // A slow county download can finish between focus and the first keystroke.
-        // Select the restored value so typing replaces it instead of appending a second county.
-        if (document.activeElement === county) county.select();
-      }
+      if (place && !county.value) county.value = search.label(place);
       fillCountyState(search.resolve());
       search.suggest();
       updateHint();

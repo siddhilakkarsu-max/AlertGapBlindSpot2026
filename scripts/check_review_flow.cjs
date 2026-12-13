@@ -206,7 +206,7 @@ async function checkCanada(page) {
   await page.locator('#language').fill('Portuguese');
   await page.locator('#show-templates').click();
   assert.match(await page.locator('#translated-text').innerText(), /calor/i);
-  assert.equal(await page.locator('#translation-status span').first().getAttribute('data-i18n'), 'Draft — needs review');
+  assert.match(await page.locator('#translation-status').innerText(), /draft/i);
   await page.locator('#report').click();
   await page.locator('#correction').fill('Check the Brazil demo wording');
   await page.locator('#save-report').click();
@@ -214,7 +214,7 @@ async function checkCanada(page) {
   await page.reload();
   await openDetails(page, '#feedback-details');
   assert.match(await page.locator('#feedback').innerText(), /Brazil demo wording/);
-  assert.equal(await country.inputValue(), 'Brasil');
+  assert.equal(await country.inputValue(), 'Brazil');
   await page.locator('#library-link').click();
   await page.locator('.entry').filter({hasText:'Check the Brazil demo wording'}).waitFor();
   await page.goto(new URL('translate.html?country=AR', site).href);
@@ -277,26 +277,6 @@ async function checkSlowCountyLoad(browser) {
   }
 }
 
-// A linked county may finish loading between focus and the user's first keystroke.
-async function checkFocusedCountyLoad(browser) {
-  const page = await browser.newPage({viewport: {width: 390, height: 844}});
-  let resume;
-  const delay = new Promise(resolve => { resume = resolve; });
-  await page.route('**/data/counties.json', async route => { await delay; await route.continue(); });
-  try {
-    await page.goto(new URL('check.html?country=US&county=15009', site).href);
-    const field = page.locator('#county');
-    await field.focus();
-    resume();
-    await page.locator('#workspace').waitFor({timeout:5000});
-    await page.keyboard.insertText(county);
-    assert.equal(await field.inputValue(), county);
-  } finally {
-    resume();
-    await page.close();
-  }
-}
-
 // The main walkthrough through the main page and checker and reviews and languages and library
 async function exercise(page) {
   // Live alerts opens first. Home and the translation checker stay reachable by name.
@@ -331,8 +311,7 @@ async function exercise(page) {
   assert.notEqual(original, translation);
   assert.doesNotMatch(original + translation, /\[(LOCATION|SENDING AGENCY|TIME|URL)\]/);
   // Ilocano alerts no longer switch the whole site into Ilocano
-  // This now follows the selected alert language.
-  assert.equal(await page.locator('html').getAttribute('lang'), 'ilo');
+  assert.equal(await page.locator('html').getAttribute('lang'), 'en');
   assert.equal(await page.locator('#reviewer, #scope, #change-settings').count(), 0);
   assert.equal(await page.locator('#county').isVisible(), true);
   await verifySources(page);
@@ -363,11 +342,6 @@ async function exercise(page) {
   assert.equal(await page.locator('#phrase').inputValue(), examplePhrase);
   assert.equal(await page.locator('#reason').evaluate(el => el.required), false);
   await page.locator('#correction').fill('Please recheck the local wording.');
-  // A delayed interface translation must never affect wording, highlighting or reviewer input.
-  await page.evaluate(() => { AlertLocale.apply(); window.dispatchEvent(new Event('alertgap:copy')); });
-  assert.equal(await page.locator('#correction').inputValue(), 'Please recheck the local wording.');
-  assert.equal(await page.locator('#phrase').inputValue(), examplePhrase);
-  assert.equal(await page.locator('#translated-text').innerText(), translation);
   await page.locator('#save-report').click();
   await openDetails(page, '#feedback-details');
   await page.locator('#feedback').getByText(/Please recheck the local wording/).first().waitFor();
@@ -404,8 +378,7 @@ async function exercise(page) {
   assert.equal(await page.locator('#language').inputValue(), 'Ilocano');
   assert.equal(await localFire.getAttribute('aria-pressed'), 'true');
   // The site language is only chosen with the header menu
-  // The header should already reflect the checker choice without another click.
-  assert.equal(await page.locator('#site-language').inputValue(), 'Ilocano');
+  await page.locator('#site-language').selectOption('Ilocano');
   await checkLocalizedPages(page);
   const sidebar = page.locator('#area-sidebar');
   assert.equal(await sidebar.isVisible(), true);
@@ -428,8 +401,7 @@ async function exercise(page) {
   await competing.close();
   await choose(page, 'Español');
   // Spanish alerts and the site keeps its own language
-  // Native names now switch the site as well.
-  assert.equal(await page.locator('#site-language').inputValue(), 'Spanish');
+  assert.equal(await page.locator('#site-language').inputValue(), 'Ilocano');
   assert.match(await page.locator('#translated-text').innerText(), /ADVERTENCIA DE INCENDIO/);
   assert.match(await page.locator('#translated-text').innerText(), /Wailuku/);
   assert.doesNotMatch(await page.locator('#feedback').innerText(), /Please recheck the local wording/);
@@ -455,8 +427,6 @@ async function exercise(page) {
   }
   await choose(page, 'Arabic');
   // Arabic alerts read right to left and the site keeps its own language and direction
-  // Now the page and the warning should both read right to left.
-  assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
   assert.equal(await page.locator('#translated-text').evaluate(el => getComputedStyle(el).direction), 'rtl');
   assert.equal(await page.locator('#translated-text').getAttribute('lang'), 'ar');
   await verifyPhoneLayout(page);
@@ -472,13 +442,12 @@ async function exercise(page) {
   await page.locator('#library-link').click();
   await page.waitForURL(/translate\.html/);
   await page.reload();
-  assert.equal(await page.locator('#site-language').inputValue(), missingLanguage);
+  assert.equal(await page.locator('#site-language').inputValue(), 'English');
   await page.waitForFunction(expected => document.querySelector('#language').value === expected, missingLanguage);
   assert.equal(await page.locator('#language').inputValue(), missingLanguage);
   await checkLibraryRules(page);
   await checkCanada(page);
   await page.goto(new URL('map.html', site).href);
-  await page.locator('#site-language').selectOption('English');
   // The national warning table on the map page loads when opened
   await page.locator('#live summary').click();
   await page.locator('#live-table tbody tr').first().waitFor();
@@ -552,7 +521,7 @@ async function checkColdStartRetry(browser) {
     firstLoad = false;
     await page.locator('#retry').click();
     await page.locator('#translated-text').filter({hasText:/EAU/i}).waitFor({timeout:4000});
-    assert.equal(await page.locator('#example-title').textContent(), 'Avis d’ébullition de l’eau');
+    assert.equal(await page.locator('#example-title').textContent(), 'Boil water advisory');
     assert.equal(await page.locator('#wording-load-note').isVisible(), false);
     assert.equal(await page.locator('#shared-load-note').isVisible(), false);
   } finally { await page.close(); }
@@ -567,11 +536,8 @@ async function main() {
     });
     const errors = [];
     const page = await context.newPage();
-    // Capture the failing route as well as the error during this multi-page test.
-    page.on('pageerror', error => errors.push(page.url() + ' ' + error.stack));
+    page.on('pageerror', error => errors.push(error.message));
     page.setDefaultTimeout(8000);
-    // Keep this workflow deterministic if an optional network translation is unavailable.
-    await context.route('https://api.mymemory.translated.net/**', route => route.fulfill({status:503, body:'Offline'}));
     // A fixed fake live feed so the test gives the same result every time
     await context.route('https://api.weather.gov/**', route => route.fulfill({
       json: { features: [{ properties: {
@@ -583,7 +549,6 @@ async function main() {
     await exercise(page);
     await checkCountyWithoutCity(page);
     await checkSlowCountyLoad(browser);
-    await checkFocusedCountyLoad(browser);
     await page.locator('#site-language').selectOption('English');
     await checkBookmarks(page);
     assert.deepEqual(errors, [], 'The browser reported an uncaught error');

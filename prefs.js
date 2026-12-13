@@ -166,7 +166,5 @@ async function showMyPlace() {
 
 document.addEventListener("DOMContentLoaded", showMyPlace);
 window.addEventListener("alertgap:language", showMyPlace);
-// Refresh the saved-place labels when translations arrive after page load.
-window.addEventListener("alertgap:copy", showMyPlace);
 window.addEventListener("pageshow", showMyPlace);
 window.addEventListener("storage", showMyPlace);

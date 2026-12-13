@@ -1,13 +1,16 @@
 // A searchable alert-language list. People can also enter a language outside the list.
 window.ResidentLanguagePicker = (() => {
-  // Index both the local spelling and English name once, using the header's exact list.
-  const fold = s => s.trim().normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
-  const languages = AlertLocale.languages.map(({name,label,code,aliases}) =>
-    ({name, terms:[name,label,code,...aliases].map(fold)}));
-  function canonical(value) {
-    const query = fold(value);
-    return languages.find(row => row.terms.includes(query))?.name || value.trim();
-  }
+  const languages = [
+    ["English"], ["Spanish", "Español"], ["Ilocano", "Ilokano"], ["French", "Français"],
+    ["Arabic", "العربية"], ["Chinese (Simplified)", "简体中文"], ["Chinese (Traditional)", "繁體中文"],
+    ["German", "Deutsch"], ["Haitian Creole", "Kreyòl ayisyen"], ["Hawaiian", "ʻŌlelo Hawaiʻi"],
+    ["Hindi", "हिन्दी"], ["Hmong"], ["Italian", "Italiano"], ["Japanese", "日本語"],
+    ["Korean", "한국어"], ["Marshallese", "Kajin M̧ajeļ"], ["Navajo", "Diné bizaad"],
+    ["Portuguese", "Português"], ["Russian", "Русский"], ["Samoan", "Gagana Samoa"],
+    ["Somali", "Soomaali"], ["Tagalog"], ["Vietnamese", "Tiếng Việt"]
+  ];
+  const fold = s => s.trim().normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const canonical = value => languages.find(names => names.some(name => fold(name) === fold(value)))?.[0] || value.trim();
 
   function attach(onSelect) {
     const input = document.getElementById("save-lang");
@@ -38,7 +41,7 @@ window.ResidentLanguagePicker = (() => {
     }
     function open(query = "") {
       const search = fold(query);
-      const matches = languages.filter(row => row.terms.some(term => term.includes(search))).map(row => row.name);
+      const matches = languages.filter(names => names.some(name => fold(name).includes(search))).map(names => names[0]);
       if (search && !matches.includes(canonical(query))) matches.push(query.trim());
       if (!search && committed && !matches.includes(committed)) matches.unshift(committed);
       active = -1;

@@ -12,8 +12,7 @@ const t = AlertLocale.t;
 // Formats a number for the site language
 const fmt = value => value.toLocaleString(AlertLocale.code());
 // Translates a label and makes it safe for the page
-// Mark only the copy so delayed translations leave the selected county and open panels intact.
-const ui = (key, args) => `<span data-i18n="${escapeText(key)}"${args ? ` data-i18n-vars="${escapeText(JSON.stringify(args))}"` : ""}>${escapeText(t(key, args))}</span>`;
+const ui = (key, args) => escapeText(t(key, args));
 
 // The map can finish loading after the page jumps to a linked section so keep that section in view
 // until the visitor scrolls
@@ -134,7 +133,6 @@ function draw(data) {
     if (shownFips) showCounty(byFips.get(shownFips));
     if (message) announce(message, messageArgs);
   });
-  window.addEventListener("alertgap:copy", () => { if (message) announce(message, messageArgs); });
 }
 
 // Draws the counties and gives each shape its name and language gap
@@ -160,12 +158,7 @@ function drawCountyShapes(us, pr, byFips, color) {
     .on("click", (event, d) => { const c = byFips.get(d.id); if (c) openCounty(c, true); })
     .append("title");
   // Updates the hover labels when the site language changes
-  let previousTitle;
   function renderTitles() {
-    // Thousands of titles share one pattern. Skip unrelated translation batches.
-    const title = JSON.stringify([AlertLocale.code(), t("{county}: documented gap {count}"), t("No data")]);
-    if (previousTitle === title) return;
-    previousTitle = title;
     svg.selectAll(".county title").text(d => {
       const c = byFips.get(d.id);
       return c ? t("{county}: documented gap {count}", {county:c.name, count:fmt(c.documented.e)}) : t("No data");
@@ -173,7 +166,6 @@ function drawCountyShapes(us, pr, byFips, color) {
   }
   renderTitles();
   window.addEventListener("alertgap:language", renderTitles);
-  window.addEventListener("alertgap:copy", renderTitles);
 
   // State borders drawn on top to help people find their way
   svg.append("path")
@@ -333,7 +325,6 @@ function setupLiveTable(byFips) {
   document.addEventListener("visibilitychange", refresh);
   window.addEventListener("online", refresh);
   window.addEventListener("alertgap:language", render);
-  window.addEventListener("alertgap:copy", () => { if (panel.open) render(); });
   if (panel.open) { refresh(); timer = setInterval(refresh, 60000); }
 }
 
