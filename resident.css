@@ -134,3 +134,35 @@ body main.resident-page {
 @media (forced-colors: active) {
   .resident-masthead, .resident-page #resident-status:not(:empty) { border: 1px solid CanvasText; }
 }
+
+/* Simulated incoming alert form and the phone style alert it shows */
+.alert-sim { grid-column: 1 / -1; border: 1px solid #d8d2c8; border-radius: .75rem; padding: 1rem 1.25rem; background: #fffdf9; }
+.alert-sim h2 { margin: 0 0 .35rem; font-size: 1.2rem; }
+.alert-sim .note { margin: 0 0 .75rem; }
+.alert-sim-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.alert-sim-controls select { max-width: 100%; }
+.alert-sim-device { display: flex; align-items: center; gap: .4rem; margin-top: .6rem; font-size: .95rem; }
+#alert-sim-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; justify-content: center; align-items: flex-start; padding: 1.25rem; background: rgb(15 20 25 / .55); animation: alert-sim-fade .2s ease-out; }
+.alert-sim-phone { width: min(26rem, 100%); max-height: calc(100vh - 2.5rem); overflow: auto; border-radius: 1.1rem; padding: 1rem 1.1rem 1.1rem; background: #1d1f23; color: #f4f4f4; box-shadow: 0 1rem 2.5rem rgb(0 0 0 / .45); animation: alert-sim-drop .35s ease-out; }
+.alert-sim-badge { margin: 0 0 .7rem; padding: .3rem .6rem; border-radius: .4rem; background: #ffd84d; color: #1d1f23; font-weight: 700; font-size: .85rem; text-align: center; }
+.alert-sim-head { display: flex; align-items: center; gap: .7rem; }
+.alert-sim-head strong { display: block; font-size: 1.1rem; }
+.alert-sim-head span:not(.alert-sim-mark) { color: #ff9a8a; font-size: .9rem; }
+.alert-sim-mark { display: grid; place-items: center; flex: none; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: #d6332b; color: #fff; font-weight: 800; font-size: 1.3rem; }
+#alert-sim-text { margin: .8rem 0 1rem; line-height: 1.45; font-size: .98rem; }
+.alert-sim-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.alert-sim-actions a { display: inline-block; padding: .55rem .9rem; border-radius: .5rem; font-weight: 600; text-decoration: none; }
+.alert-sim-open { background: #ffd84d; color: #1d1f23; }
+.alert-sim-translate { background: #3a3d44; color: #fff; }
+
+@keyframes alert-sim-drop { from { transform: translateY(-1.5rem); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes alert-sim-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #alert-sim-overlay, .alert-sim-phone { animation: none; } }
+@media print { .alert-sim, #alert-sim-overlay { display: none; } }
+main .alert-sim .alert-sim-controls label { margin: 0; }
+main .alert-sim .alert-sim-controls select { width: auto; min-width: 0; max-width: 100%; margin: 0; }
+main .alert-sim .alert-sim-controls button { white-space: normal; max-width: 100%; }
+main .alert-sim .alert-sim-controls button { margin: 0; }
+main .alert-sim label.alert-sim-device { display: inline-flex; width: auto; margin: .75rem 0 0; font-weight: 500; font-size: 1rem; }
+main .alert-sim label.alert-sim-device input { width: auto; margin: 0; min-height: 0; }
+.alert-sim-actions button { margin-inline-start: 0; }
