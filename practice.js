@@ -9,13 +9,13 @@
   const catalog = AlertTemplates;
   let templates = [], counties = [], localEvidence = {}, sharedRecords = [], records = [], county = null, search, current;
   let chosenLanguage = "", placeValid = true, officialUnavailable = false;
-  // Set a shared-link choice before fetching data so a later manual change always wins.
-  if (params.get("lang")) AlertLocale.setLanguage(catalog.canonicalLanguage(params.get("lang")));
+  const speechCodes = {English:"en",Arabic:"ar",French:"fr",German:"de",Hindi:"hi",Italian:"it",Korean:"ko",
+    "Haitian Creole":"ht",Portuguese:"pt",Russian:"ru",Spanish:"es",Tagalog:"fil",Vietnamese:"vi",
+    "Chinese (Simplified)":"zh-Hans","Chinese (Traditional)":"zh-Hant",Ilocano:"ilo",Hmong:"hmn",Somali:"so",Navajo:"nv"};
   // The language code the browser voices use for a language name
   function languageTag(name) {
-    const code = AlertLocale.languageCode(name);
-    // Browser voices may use either tl or fil for Tagalog.
-    if (code) return code === "tl" ? "fil" : code;
+    if (speechCodes[name]) return speechCodes[name];
+    if (/^[a-z]{2,3}(-[a-zA-Z0-9]{2,8})*$/.test(name)) return name;
     // Saved languages can be written as names
     try {
       const names = new Intl.DisplayNames(["en"], {type:"language",fallback:"none"});
@@ -31,6 +31,7 @@
     chosenLanguage = catalog.canonicalLanguage(AlertLocale.language());
     el("lang").value = chosenLanguage;
     suggestions();
+    for (const opt of el("type").options) opt.textContent = t(opt.value);
     show();
     updateUrl();
   };
@@ -57,18 +58,14 @@
     try { settings = JSON.parse(localStorage.getItem("alertgap-check-preferences")) || {}; } catch { /* Browser storage optional. */ }
     const id = params.has("county") ? params.get("county") : settings.country ? (settings.country === "US" && settings.county) : saved?.fips;
     county = counties.find(c => c.fips === id) || null;
+    chosenLanguage = catalog.canonicalLanguage(params.get("lang") || settings.language || saved?.lang || AlertLocale.language());
     search = AlertGapCounties.attach(el("place"), el("place-list"), counties);
     el("place").value = county ? search.label(county) : "";
-    templates.forEach(x => {
-      const label = x.type.charAt(0) + x.type.slice(1).toLowerCase();
-      const option = new Option(t(label),x.type);
-      // The value is the stable template ID. Only the visible label changes.
-      option.dataset.i18n = label;
-      el("type").add(option);
-    });
+    templates.forEach(x => el("type").add(new Option(t(x.type),x.type)));
     el("type").disabled = false;
     el("lang").disabled = false;
     setTemplate(params.get("type"));
+    if (AlertLocale.language() !== chosenLanguage) AlertLocale.setLanguage(chosenLanguage);
     languageChanged();
   }
   // Picks the alert to show which is the one asked for or else the riskiest one for the county
@@ -79,8 +76,7 @@
   // Language suggestions for the language box
   function suggestions() {
     const named = (localEvidence[county?.fips] || []).map(x => x.language);
-    const languages = new Set([...named,chosenLanguage,...AlertLocale.languages.map(l => l.name),
-      ...catalog.languages,...records.filter(r => (r.country || "US") === "US").map(r => r.language)]);
+    const languages = new Set([...named,chosenLanguage,"English",...catalog.languages,...records.filter(r => (r.country || "US") === "US").map(r => r.language)]);
     el("practice-languages").replaceChildren(...[...languages].map(l => new Option(l)));
   }
   // Keeps the link in sync so the practice alert can be shared
@@ -158,17 +154,13 @@
     const node = el("alert-text");
     node.textContent = catalog.render(wording,place);
     node.lang = translated ? languageTag(lang) || "und" : "en";
-    const statusLabel = document.createElement("p");
-    statusLabel.dataset.i18n = source;
-    statusLabel.dataset.i18nVars = JSON.stringify({language:lang});
-    AlertLocale.apply(statusLabel);
-    el("alert-status").append(statusLabel);
+    el("alert-status").innerHTML = "<p>"+esc(t(source,{language:lang}))+"</p>";
     if (officialUnavailable && lang !== "English") {
-      const retry = document.createElement("button"); retry.dataset.i18n = "Try again"; retry.textContent = t("Try again"); retry.onclick = () => location.reload();
+      const retry = document.createElement("button"); retry.textContent = t("Try again"); retry.onclick = () => location.reload();
       el("alert-status").append(retry);
     }
     if (lang !== "English" && translated) {
-      el("alert-status").insertAdjacentHTML("beforeend",'<details><summary data-i18n="English original">'+esc(t("English original"))+'</summary><p lang="en" dir="ltr">'+esc(english)+'</p></details>');
+      el("alert-status").insertAdjacentHTML("beforeend",'<details><summary>'+esc(t("English original"))+'</summary><p lang="en" dir="ltr">'+esc(english)+'</p></details>');
     } else if (!translated && county) {
       const q = new URLSearchParams({country:"US",lang,template:tpl.type,county:county.fips});
       const link = document.createElement("a");
@@ -202,8 +194,6 @@
     el("audio-status").textContent = !voice && current ? t("Audio unavailable in this language.") : "";
   }
   window.speechSynthesis?.addEventListener("voiceschanged",audioState);
-  // Refresh status text only. Rebuilding the warning would discard quiz answers.
-  window.addEventListener("alertgap:copy", () => { audioState(); showCheckSummary(); });
   el("listen").addEventListener("click", () => {
     const voice = voiceForCurrent();
     if (!voice) { audioState(); return; }
@@ -257,12 +247,9 @@ const ANSWERS = {
   // One understanding question with the right answer and three others shuffled
   function question(key,label,answer,choices) {
     const distractors = shuffled(Object.keys(choices).filter(k => k !== answer)).slice(0,3);
-    // Place names and demo times must match the wording that the resident just read.
-    const localized = key === "danger" || key === "action";
-    return '<fieldset class="check-q"><legend data-i18n="'+esc(label)+'">'+esc(t(label))+"</legend>"+shuffled([answer,...distractors]).map(k =>
+    return '<fieldset class="check-q"><legend>'+esc(t(label))+"</legend>"+shuffled([answer,...distractors]).map(k =>
       '<label class="pic"><input type="radio" name="'+esc(key)+'" value="'+esc(k)+'"><span aria-hidden="true">'+esc(choices[k][0])+
-      '</span><span'+(localized ? ' data-i18n="'+esc(choices[k][1])+'"' : "")+'>'+
-      esc(localized ? t(choices[k][1]) : choices[k][1])+"</span></label>").join("")+"</fieldset>";
+      '</span><span>'+esc(t(choices[k][1]))+"</span></label>").join("")+"</fieldset>";
   }
   el("check-start").addEventListener("click", () => {
     if (!current?.translated) return;
@@ -283,7 +270,7 @@ const ANSWERS = {
     }
     el("check").hidden = false;
     el("check").innerHTML = quiz.map(args => question(...args)).join("")+
-      '<button type="button" id="check-done" data-i18n="Done">'+esc(t("Done"))+'</button><p id="check-result" role="status"></p>';
+      '<button type="button" id="check-done">'+esc(t("Done"))+'</button><p id="check-result" role="status"></p>';
     el("check-done").onclick = () => {
       const result = {type:current.type,lang:current.lang,version:current.version,recordId:current.recordId,at:new Date().toISOString()};
       const missed = [];

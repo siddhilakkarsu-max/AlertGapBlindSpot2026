@@ -1,6 +1,5 @@
 // French interface text while official alert text comes from each agency
 window.AlertGapFrenchCopy = {
-  "On this device, {right} of {total} checks got every answer right.": "Sur cet appareil, toutes les réponses étaient correctes dans {right} tests sur {total}.",
   "Find, add or review translations that people can reuse in future warnings.": "Trouvez, ajoutez ou relisez des traductions qui pourront servir dans de futures alertes.",
   "Browse by language to find a translation to review.": "Choisissez une langue pour trouver une traduction à relire.",
   "To add one, translate a warning and keep fields like [LOCATION] in English.": "Pour en ajouter une, traduisez une alerte et gardez en anglais les champs comme [LOCATION].",

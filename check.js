@@ -10,14 +10,11 @@
   const catalog = window.AlertTemplates;
   const params = new URLSearchParams(location.search);
   const prefKey = "alertgap-check-preferences";
-  // Only interface keys are translated. Names and places are filled in on this device.
-  function setLabel(node, key, values = {}) {
-    node.dataset.i18n = key;
-    node.dataset.i18nVars = JSON.stringify(values);
-    node.textContent = t(key, values);
-  }
   // Simple form of a text for comparing
   const same = value => value.trim().normalize("NFKC").toLowerCase();
+  const langCodes = { ilocano: "ilo", ilokano: "ilo", spanish: "es", english: "en", french: "fr", german: "de",
+    arabic: "ar", russian: "ru", italian: "it", korean: "ko", vietnamese: "vi", hindi: "hi", tagalog: "tl", japanese: "ja", swahili: "sw",
+    portuguese: "pt", "haitian creole": "ht", "chinese (simplified)": "zh-Hans", "chinese (traditional)": "zh-Hant" };
   let area, usTemplates, loadingUS, retryType, usFailed = false;
   let localEvidence = {}, shared = [], sharedOffline = false, wordingOffline = false;
   let locationChoice, displayPlace, language, selected, shown;
@@ -32,10 +29,9 @@
     try { return JSON.parse(localStorage.getItem(prefKey)) || {}; } catch { return {}; }
   };
   // Saves the place and language and warning so the page reopens on them
-  function saveChoices(choices, template, languageOnly) {
+  function saveChoices(choices, template) {
     const saved = {...choices, language: locale.language(), template: template || ""};
-    // The shared language is already saved. A background checker must not overwrite another tab's county.
-    if (!languageOnly) try {
+    try {
       localStorage.setItem(prefKey, JSON.stringify({...saved, countyName:choices.county ? area.search.resolve()?.name || "" : ""}));
     } catch { $("setup-status").textContent = t("Your choices could not be saved on this device."); }
     // A link can set the first values but later choices win after a reload
@@ -62,10 +58,9 @@
     const countyGroups = place ? place.documented.groups.concat(place.possible.groups)
       .filter(([, count]) => count > 0).sort((a,b) => b[1] - a[1]) : [];
     const examples = [...new Set(countyGroups.flatMap(([code]) => AlertGapCounties.examples[code] || []))];
-    const choices = [...new Set([...named, ...examples, ...locale.languages.map(l => l.name),
-      ...providerFor(area.country()).languages, ...catalog.languages])];
+    const choices = [...new Set([...named, ...examples, "English", ...providerFor(area.country()).languages, ...catalog.languages])];
     $("languages").replaceChildren(...choices.map(l => new Option(l)));
-    setLabel($("suggestions"), named.length ? "Local language example: {languages}." : "Enter your language.", {languages:named.join(", ")});
+    $("suggestions").textContent = named.length ? t("Local language example: {languages}.", {languages: named.join(", ")}) : t("Enter your language.");
   }
   // Hides the warnings until a usable place and language are chosen
   function hideWarnings() {
@@ -74,9 +69,8 @@
     $("workspace").hidden = true;
   }
   // The name of a warning in the site language such as fire warning
-  function warningLabel(node, type) {
-    // Update just the label when copy arrives so the selection and keyboard focus stay in place.
-    setLabel(node, type.slice(0, 1) + type.slice(1).toLowerCase());
+  function warningName(type) {
+    return t(type.slice(0, 1) + type.slice(1).toLowerCase());
   }
   // Fills the pick a warning panel with one button per warning and marks the current one
   function renderChoices() {
@@ -84,9 +78,7 @@
       const button = document.createElement("button");
       button.type = "button";
       button.dataset.type = template.type;
-      const label = document.createElement("span");
-      warningLabel(label, template.type);
-      button.append(label);
+      button.textContent = warningName(template.type);
       const active = template === selected;
       button.setAttribute("aria-pressed", String(active));
       if (active) {
@@ -98,7 +90,7 @@
       }
       return button;
     }));
-    setLabel($("rank-note"), ranked.some(r => r.hazard) ? "Warnings linked to higher local risk appear first." : "Choose any warning below.");
+    $("rank-note").textContent = ranked.some(r => r.hazard) ? t("Warnings linked to higher local risk appear first.") : t("Choose any warning below.");
   }
   // Opens or closes the pick a warning panel and moves keyboard focus
   function setWarningDrawer(open, returnFocus) {
@@ -118,7 +110,6 @@
     }
   }
   // The alert language chosen on this page which is separate from the site language
-  // This now holds the shared choice for the currently displayed warning.
   function displayLanguage() {
     return language;
   }
@@ -136,7 +127,7 @@
     $("retry").hidden = true;
     document.querySelectorAll("[data-sources-for]").forEach(row => { row.hidden = row.dataset.sourcesFor !== country; });
     $("template-source").parentElement.hidden = !supported;
-    setLabel($("template-source"), isUS ? "FCC warning templates" : country === "CA" ? "Canadian warning examples" : "IFRC preparedness guidance");
+    $("template-source").textContent = t(isUS ? "FCC warning templates" : country === "CA" ? "Canadian warning examples" : "IFRC preparedness guidance");
     if (supported) {
       const sources = providerFor(country);
       const currentType = locationChoice?.country === country && selected ? selected.type :
@@ -183,7 +174,7 @@
     setWarningDrawer(false);
     $("workspace").hidden = false;
     renderChoices();
-    showTemplate(switchingLanguage);
+    showTemplate();
     if (keepOriginalOpen) $("english-disclosure").open = true;
     if (keepDrawerOpen) setWarningDrawer(true);
     return true;
@@ -302,33 +293,27 @@
       $("feedback").replaceChildren();
       $("feedback-details").hidden = true;
     }
-    setLabel($("library-link"), shown ? "Open translation library" : "Submit a translation");
-    const status = document.createElement("span");
+    $("library-link").textContent = shown ? t("Open translation library") : t("Submit a translation");
+    let status = t("No translation yet.");
     if (record) {
       $("library-link").href = libraryLink(record.language) + "#translation-" + record.id;
       const state = reviews.status(record);
       const label = state === "approved" ? "Community-reviewed translation" : state === "flagged" ?
         "Reported problem — needs review" : "Draft — needs review";
-      setLabel(status, label);
+      status = t(label) + (record.seedKey && record.version === 1 ? " · " + t("AI draft") : "") + (record.dialect ? " · " + record.dialect : "");
       if (record.sourceUrl) { sourceLink.href = record.sourceUrl; $("translation-source-row").hidden = false; }
     } else if (reference) {
-      setLabel(status, reference.kind === "shared" ? "Community-reviewed translation" : reference.kind === "draft" ? "Draft — needs review" :
+      status = t(reference.kind === "shared" ? "Community-reviewed translation" : reference.kind === "draft" ? "Draft — needs review" :
         reference.kind === "example" ? "AlertGap example" : locationChoice.country === "CA" ? "Government wording" : "Official translation");
       if (reference.id) $("library-link").href = libraryLink(language) + "#translation-" + reference.id;
       sourceLink.href = reference.url;
       $("translation-source-row").hidden = false;
-    } else setLabel(status, "No translation yet.");
-    $("translation-status").replaceChildren(status);
-    if (record?.seedKey && record.version === 1) {
-      const draft = document.createElement("span");
-      setLabel(draft, "AI draft");
-      $("translation-status").append(" · ", draft);
     }
-    if (record?.dialect) $("translation-status").append(" · ", record.dialect);
+    $("translation-status").textContent = status;
     const text = record?.translation || reference?.text;
     $("translated-text").textContent = text ? provider().render(text, displayPlace) : "";
     if (!text) $("english-disclosure").open = true;
-    $("translated-text").lang = locale.languageCode(catalog.canonicalLanguage(language)) || "und";
+    $("translated-text").lang = langCodes[same(catalog.canonicalLanguage(language))] || "";
     if (shown) {
       try { showFeedback(); }
       catch { $("feedback").replaceChildren(); $("review-status").textContent = t("Saved feedback is unavailable in this browser."); }
@@ -339,13 +324,13 @@
     return "translate.html?" + new URLSearchParams({...locationChoice, name: displayPlace, lang, template: selected.type});
   }
   // Shows the chosen warning and remembers it
-  function showTemplate(languageOnly = false) {
+  function showTemplate() {
     if (!selected) return;
-    saveChoices(locationChoice, selected.type, languageOnly);
+    saveChoices(locationChoice, selected.type);
     const source = provider().source(selected.type);
     $("template-source").href = source.url;
     $("comparison").hidden = false;
-    warningLabel($("example-title"), selected.type);
+    $("example-title").textContent = warningName(selected.type);
     $("english-disclosure").open = false;
     $("original-text").textContent = provider().render(selected.english, displayPlace);
     $("language-title").textContent = displayLanguage();
@@ -371,8 +356,6 @@
     $("match").setAttribute("aria-expanded", "false");
     $("report").setAttribute("aria-expanded", "false");
     $("explanation").open = false;
-    // Resume a deferred cross-tab change once the original report has finished saving.
-    if (language !== locale.language()) queueMicrotask(syncLanguage);
   }
   // Opens the review form to approve or to report a problem
   function openReview(kind) {
@@ -381,7 +364,7 @@
     $("match").setAttribute("aria-expanded", String(kind === "approve"));
     $("report").setAttribute("aria-expanded", String(kind === "flag"));
     $("issue").hidden = kind !== "flag";
-    setLabel($("save-report"), kind === "flag" ? "Save report" : "Save check");
+    $("save-report").textContent = kind === "flag" ? t("Save report") : t("Save check");
     $(kind === "approve" ? "save-report" : ($("phrase").value ? "correction" : "phrase")).focus();
   }
   // Clears and closes the review form
@@ -457,15 +440,10 @@
     }
   });
   $("language").addEventListener("change", () => applySettings());
-  function syncLanguage() {
+  window.addEventListener("alertgap:language", () => {
+    if (settingLanguage) return;
     $("language").value = locale.language();
     if (area) applySettings();
-  }
-  window.addEventListener("alertgap:language", event => {
-    if (settingLanguage) return;
-    // A different tab must not discard a report or attach it to another translation.
-    if (event.detail?.source === "restore" && reviewKind) return;
-    syncLanguage();
   });
   $("lookup").addEventListener("submit", event => {
     event.preventDefault();
@@ -514,7 +492,7 @@
     initial.country = country;
   }
   for (const key of ["region","county","city","template"]) if (params.has(key)) initial[key] = params.get(key);
-  $("language").value = params.get("lang") || locale.language();
+  $("language").value = params.get("lang") || saved.language || locale.language();
   $("ca-geography").href = canada.geographySource.url;
   area = AlertGapArea.attach([], initial);
   $("show-templates").disabled = false;
