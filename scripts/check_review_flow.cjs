@@ -236,7 +236,9 @@ async function checkSlowCountyLoad(browser) {
 }
 
 async function exercise(page) {
-  await page.goto(site.href);
+  await page.goto(new URL('welcome.html', site).href);
+  await page.getByRole('link', {name:'View local alerts', exact:true}).click();
+  await page.locator('#resident-heading').waitFor();
   // The home page opens the checker from its "Check a translation" tool card.
   await page.locator('#tool-check').click();
   await choose(page, 'Ilocano');

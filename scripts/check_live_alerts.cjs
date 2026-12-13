@@ -29,7 +29,8 @@ const { chromium } = require("playwright");
       // The site language is its own setting now; choose Ilocano so the Ilocano status text is tested.
       localStorage.setItem("alertgap-interface-language","Ilocano");
     });
-    await page.reload();
+    // Reopen the entry point as a returning resident with a saved county.
+    await page.goto(base);
     const cards = page.locator("#resident-list article");
     const has = value => page.locator("#resident-list").getByText(value,{exact:true}).first().waitFor();
     await has("Ilocano fixture");

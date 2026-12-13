@@ -203,7 +203,7 @@ button.small { padding: 4px 10px; font-size: 13px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 main.home { max-width: 960px; }
 .hero { text-align: center; padding: 28px 0 8px; }
-.hero h2 { font-size: 34px; margin: 0 0 10px; }
+.hero h1 { font-size: 2.125rem; margin: 0 0 10px; }
 .hero-lead { font-size: 18px; max-width: 680px; margin: 0 auto 18px; }
 #panel { max-width: 600px; margin: 0 auto; text-align: left; }
 .find { display: flex; gap: 8px; }
@@ -243,7 +243,7 @@ details.more > summary { font-weight: 600; padding: 6px 0; cursor: pointer; }
 @media (max-width: 760px) {
   .tool-grid { grid-template-columns: 1fr 1fr; }
   .find { flex-direction: column; }
-  .hero h2 { font-size: 26px; }
+  .hero h1 { font-size: 1.625rem; }
 }
 @media (max-width: 480px) { .tool-grid { grid-template-columns: 1fr; } }
 
