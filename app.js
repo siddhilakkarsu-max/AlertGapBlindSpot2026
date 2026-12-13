@@ -30,8 +30,8 @@ d3.json("data/counties.json")
 
 function draw(data) {
   GROUP_INFO = data.groups;
-  const byFips = new Map(data.counties.map(c => [c.fips, c]));
-  BY_FIPS = byFips;
+  const byFips = BY_FIPS;
+  data.counties.forEach(c => byFips.set(c.fips, c));
   // The highest priority score sets the dark end of the color scale.
   const maxPriority = d3.max(data.counties, c => c.priority) || 1;
 
@@ -64,7 +64,7 @@ function draw(data) {
     if (event.key === "alertgap-check-preferences" || event.key === null) updatePicture();
   });
   drawLegend(color, maxPriority);
-  loadLive(byFips);
+  window.dispatchEvent(new Event("alertgap:counties"));
   fillSearch(data.counties);
   fillTable(data.counties.slice(0, 25));
   const saved = loadPrefs();
@@ -136,7 +136,7 @@ function reliability(x) {
 }
 
 // ---------------------------------------------------------------- live NWS alerts
-const NWS_URL = "https://api.weather.gov/alerts/active?status=actual";
+// The map and saved-place panel share a single NWS snapshot.
 let LIVE = {};          // county fips -> active NWS alerts touching it
 
 // NWS event names that match one of the FCC's 18 multilingual templates.
@@ -154,47 +154,59 @@ const FCC_MATCH = {
 // Fetches active National Weather Service alerts, matches each one to the counties it covers,
 // and fills the "Live now" table with counties that have a documented gap, biggest gap first.
 function loadLive(byFips) {
-  let renderFeed = () => {};
-  window.addEventListener("alertgap:language", () => renderFeed());
-  const statusEl2 = document.getElementById("live-status");
-  fetch(NWS_URL, { headers: { Accept: "application/geo+json" } })
-    .then(r => {
-      if (!r.ok) throw Error("NWS unavailable");
-      return r.json();
-    })
-    .then(j => {
-      if (!Array.isArray(j.features)) throw Error("Missing live alert data");
-      LIVE = {};
-      for (const f of j.features || []) {
-        const a = f.properties;
-        // Skip tests, exercises and cancellations; keep new alerts and updates.
-        if (a.status !== "Actual" || !["Alert", "Update"].includes(a.messageType)) continue;
-        // SAME codes look like "015009": a leading 0, then state + county FIPS.
-        for (const same of (a.geocode && a.geocode.SAME) || []) {
-          const fips = same.slice(1);
-          if (byFips.has(fips)) (LIVE[fips] = LIVE[fips] || []).push(a);
-        }
-      }
-      const rows = Object.keys(LIVE).map(f => byFips.get(f)).filter(c => c.documented.e > 0)
-        .sort((a, b) => b.documented.e - a.documented.e);
-      const checkedAt = new Date();
-      renderFeed = () => {
-        statusText(statusEl2, "{count} NWS alerts at {time}. Affected counties with a documented gap: {areas}.",
-          {count:fmt(j.features.length), time:checkedAt.toLocaleString(AlertLocale.code()), areas:fmt(rows.length)});
-        document.querySelector("#live-table tbody").innerHTML = rows.slice(0, 15).map(c => {
-          const events = [...new Set(LIVE[c.fips].map(a => a.event))].join(", ");
-          const langs = [...new Set(LIVE[c.fips].map(a => a.language || t("not stated")))].join(", ");
-          return `<tr><td><button class="link" data-fips="${c.fips}">${c.name}</button></td>
-            <td>${fmt(c.documented.e)}</td><td>${escapeText(events)}</td><td>${escapeText(langs)}</td></tr>`;
-        }).join("");
-      };
-      renderFeed();
-      if (shownFips) showCounty(byFips.get(shownFips), true);
-    })
-    .catch(() => {
-      renderFeed = () => statusText(statusEl2, "Couldn't reach the National Weather Service right now.");
-      renderFeed();
-    });
+  let snapshot = new Map(), checked = null, failed = false, busy = false, lastAttempt = 0;
+  const status = document.getElementById("live-status");
+  const table = document.querySelector("#live-table tbody");
+  const retry = document.getElementById("refresh-live");
+  const renderPersonal = () => ResidentAlerts.render(byFips, snapshot, checked, failed);
+  function render() {
+    LIVE = {};
+    for (const [fips, records] of snapshot) {
+      const active = records.filter(a => AlertGapLive.active(a));
+      if (active.length && byFips.has(fips)) LIVE[fips] = active;
+    }
+    const rows = Object.keys(LIVE).map(f => byFips.get(f)).filter(c => c.documented.e > 0)
+      .sort((a,b) => b.documented.e - a.documented.e).slice(0,15);
+    if (failed) statusText(status, "Couldn't reach the National Weather Service right now.");
+    else if (checked) statusText(status,"Last checked {time}.",{time:new Date(checked).toLocaleString(AlertLocale.code())});
+    table.innerHTML = rows.map(c => {
+      const alerts = LIVE[c.fips];
+      const events = [...new Set(alerts.map(a => a.event))].join(", ");
+      const langs = [...new Set(alerts.map(a => a.language || t("not stated")))].join(", ");
+      return `<tr><td><button class="link" data-fips="${c.fips}">${escapeText(c.name)}</button></td>
+        <td>${fmt(c.documented.e)}</td><td>${escapeText(events)}</td><td>${escapeText(langs)}</td></tr>`;
+    }).join("");
+    renderPersonal();
+    const liveBox = document.getElementById("county-live");
+    if (liveBox && shownFips) liveBox.innerHTML = liveAlerts(shownFips, byFips.get(shownFips)?.name);
+  }
+  async function refresh() {
+    renderPersonal();
+    if (busy || Date.now() - lastAttempt < 30000) return;
+    busy = true;
+    retry.disabled = true;
+    lastAttempt = Date.now();
+    try {
+      snapshot = await AlertGapLive.snapshot();
+      checked = Date.now();
+      failed = false;
+    } catch { failed = true; }
+    finally {
+      busy = false;
+      render();
+      setTimeout(() => { retry.disabled = false; }, Math.max(0, 30000 - (Date.now() - lastAttempt)));
+    }
+  }
+  retry.onclick = refresh;
+  window.addEventListener("online", refresh);
+  window.addEventListener("pageshow", renderPersonal);
+  window.addEventListener("storage", renderPersonal);
+  window.addEventListener("alertgap:counties", render);
+  window.addEventListener("alertgap:place", renderPersonal);
+  window.addEventListener("alertgap:language", render);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+  setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+  refresh();
 
   // Clicking a county name in the live table opens its card.
   document.getElementById("live-table").addEventListener("click", e => {
@@ -286,7 +298,8 @@ function groupList(groups) {
 
 // Which county card is showing now, so the same card isn't redrawn.
 let shownFips = null;
-let BY_FIPS = new Map();
+const BY_FIPS = new Map();
+loadLive(BY_FIPS);
 function showCounty(c, force = false) {
   // Redrawing the same county would swallow a click on its links (search box blur fires "change").
   if (!force && c && c.fips === shownFips) return;
@@ -307,7 +320,7 @@ function showCounty(c, force = false) {
   detailsEl.innerHTML = `
     <h3>${c.name}</h3>
     <p><a class="check-link" href="check.html?county=${encodeURIComponent(c.fips)}">${ui("Check an alert translation")}</a></p>
-    ${liveAlerts(c.fips, c.name)}
+    <div id="county-live">${liveAlerts(c.fips, c.name)}</div>
     <p class="big">${fmt(c.documented.e)}${moe(c.documented)}</p>
     <p>${ui("Residents aged five or older with limited English whose language group is outside FCC coverage.")}${reliability(c.documented)}</p>
     <ul>${groupList(c.documented.groups)}</ul>

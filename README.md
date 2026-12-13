@@ -52,6 +52,21 @@ Where FEMA has no rating ("Insufficient Data", which covers all 78 Puerto Rico m
 v1.20), risk and priority are left empty and shown as "No FEMA data". Those places are listed
 after the ranked counties, never ranked as low risk.
 
+## Live alerts for my area
+
+The homepage checks the active US National Weather Service feed on opening and every minute
+while visible. Choose and save a county on the map, or use the US county and language already
+set in Check a translation. The panel shows the agency's actual wording and affected area.
+County matches use NWS SAME codes. A missing match does not establish that an area is safe.
+
+The panel checks the same alert's CAP message for agency wording in the selected language.
+If none is available, supported browsers can translate on the device. Machine wording is
+labeled and the original stays visible. The last successful county result is saved on this
+device. This feed does not cover all local evacuation orders or send closed-app notifications.
+
+Run `node scripts/check_live_alerts.cjs` against a local server using the same Playwright
+environment as the review-flow test.
+
 ## Shared translation library (how reviews work)
 
 Each shared translation is a GitHub issue made with the "Translation of an FCC alert" form. The

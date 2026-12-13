@@ -136,6 +136,22 @@ window.AlertLocale = (() => {
   addRows(window.AlertGapCheckCopy);
   addRows(window.AlertGapLibraryCopy);
   addRows({
+    "Live alerts for my area":["Dagiti agdama a ballaag iti lugarko","Alertas en mi zona","التنبيهات في منطقتي"],
+    "Refresh alerts":["Pabaroen dagiti ballaag","Actualizar alertas","تحديث التنبيهات"],
+    "Original alert":["Orihinal a ballaag","Alerta original","التنبيه الأصلي"],
+    "Feed unavailable. Current warnings are unknown.":["Saan a maala dagiti agdama a ballaag.","Sin conexión con el servicio. Se desconocen las alertas actuales.","تعذّر الاتصال بالخدمة. التنبيهات الحالية غير معروفة."],
+    "Last checked {time}.":["Naudi a nasukimat {time}.","Última consulta: {time}.","آخر تحقق: {time}."],
+    "Choose a US county to see its live warnings.":["Pilien ti county iti Estados Unidos tapno makita dagiti ballaag.","Elige un condado de EE. UU. para ver sus alertas.","اختر مقاطعة أمريكية لعرض تنبيهاتها."],
+    "Live weather coverage is currently US only.":["Dagiti agdama a ballaag ti paniempo ket para laeng iti Estados Unidos.","Por ahora, las alertas del tiempo solo cubren EE. UU.","تنبيهات الطقس الحالية تغطي الولايات المتحدة فقط."],
+    "No active NWS alerts matched this county.":["Awan ti agdama a ballaag ti NWS a naidilig iti daytoy a county.","No se encontraron alertas activas del NWS para este condado.","لم نجد تنبيهات طقس نشطة لهذه المقاطعة."],
+    "No verified translation in {language}.":["Awan pay ti napasingkedan a patarus iti {language}.","No hay traducción verificada en {language}.","لا توجد ترجمة معتمدة بلغة {language}."],
+    "Translate on this device":["Ipatarus iti daytoy a dispositivo","Traducir en este dispositivo","ترجمة على هذا الجهاز"],
+    "Agency translation":["Patarus ti ahensia","Traducción de la agencia","ترجمة الجهة المصدرة"],
+    "Checking for a translation…":["Suksukimaten ti patarus…","Buscando traducción…","جارٍ البحث عن ترجمة…"],
+    "Preparing translation…":["Isagsagana ti patarus…","Preparando traducción…","جارٍ إعداد الترجمة…"],
+    "Translation unavailable. Read the original below.":["Awan ti patarus. Basaen ti orihinal iti baba.","Traducción no disponible. Lee el original abajo.","تعذّرت الترجمة. اقرأ الأصل أدناه."],
+    "Machine translation — needs review":["Patarus ti makina — masapul a masukimat","Traducción automática pendiente de revisión","ترجمة آلية بحاجة إلى مراجعة"],
+    "Pick a county, then save your place and language.":["Pilien ti county, kalpasanna idulin ti lugar ken pagsasaom.","Elige un condado y guarda tu lugar e idioma.","اختر مقاطعة ثم احفظ مكانك ولغتك."],
     "Language":["Pagsasao","Idioma","اللغة"],
     "Gap map":["Mapa dagiti kurang a ballaag","Mapa de cobertura","خريطة التغطية"],
     "Check a translation":["Sukimaten ti patarus","Revisar una traducción","مراجعة ترجمة"],

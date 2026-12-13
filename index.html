@@ -29,6 +29,13 @@
 
   <p data-language-notice hidden></p>
   <main>
+    <section id="local-alerts" aria-labelledby="resident-heading">
+      <h2 id="resident-heading" data-i18n>Live alerts for my area</h2>
+      <p id="resident-status" role="status" data-i18n>Checking the National Weather Service...</p>
+      <div id="resident-list"></div>
+      <a href="#search" data-i18n>Pick a county</a>
+      <button id="refresh-live" class="secondary" type="button" data-i18n>Refresh alerts</button>
+    </section>
     <section class="intro">
       <p data-i18n>Find counties where residents may need warnings in more languages. Search a county to see its language groups and disaster risks.</p>
       <p><a class="check-link" href="check.html" data-i18n>Check an alert translation</a></p>
@@ -94,6 +101,8 @@
   <script src="vendor/d3.min.js"></script>
   <script src="vendor/topojson-client.min.js"></script>
   <script src="county-search.js"></script>
+  <script src="live-feed.js"></script>
+  <script src="resident-alerts.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

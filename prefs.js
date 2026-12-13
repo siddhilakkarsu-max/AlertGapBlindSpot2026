@@ -16,13 +16,30 @@ function loadPrefs() {
 
 // Saves the place and language, then redraws the "My place" bar.
 function savePrefs(p) {
-  try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch (e) { /* storage blocked */ }
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify(p));
+    const key = "alertgap-check-preferences", old = JSON.parse(localStorage.getItem(key) || "{}");
+    const same = old.country === "US" && old.county === p.fips;
+    localStorage.setItem(key, JSON.stringify({...old, country:"US", region:p.fips.slice(0,2),
+      county:p.fips, city:same ? old.city : "", language:p.lang || AlertLocale.language()}));
+    if (p.lang) window.AlertLocale?.setLanguage(p.lang);
+  } catch (e) { /* storage blocked */ }
+  window.dispatchEvent(new Event("alertgap:place"));
   showMyPlace();
 }
 
 // Forgets the saved place and language.
 function clearPrefs() {
-  try { localStorage.removeItem(PREFS_KEY); } catch (e) { /* storage blocked */ }
+  try {
+    const previous = loadPrefs(), key = "alertgap-check-preferences";
+    const old = JSON.parse(localStorage.getItem(key) || "{}");
+    if (previous && old.country === "US" && old.county === previous.fips) {
+      localStorage.setItem(key, JSON.stringify({...old, county:"", city:"", region:""}));
+    }
+    localStorage.removeItem(PREFS_KEY);
+    localStorage.removeItem("alertgap-last-local-alerts-v1");
+  } catch (e) { /* storage blocked */ }
+  window.dispatchEvent(new Event("alertgap:place"));
   showMyPlace();
 }
 
