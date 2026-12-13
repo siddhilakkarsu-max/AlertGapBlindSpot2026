@@ -236,7 +236,7 @@ async function checkSlowCountyLoad(browser) {
 }
 
 async function exercise(page) {
-  await page.goto(site.href);
+  await page.goto(new URL('index.html', site).href);   // the root sends first-time visitors to welcome.html
   // The home page opens the checker from its "Check a translation" tool card.
   await page.locator('#tool-check').click();
   await choose(page, 'Ilocano');
@@ -386,7 +386,7 @@ async function exercise(page) {
   assert.equal(await page.locator('#language').inputValue(), missingLanguage);
   await checkLibraryRules(page);
   await checkCanada(page);
-  await page.goto(site.href);
+  await page.goto(new URL('index.html', site).href);   // the root sends first-time visitors to welcome.html
   // The live table is folded under its heading on the simpler home page: open it first.
   await page.locator('#live summary').click();
   await page.locator('#live-table tbody tr').first().waitFor();

@@ -63,6 +63,7 @@ function draw(data) {
       drawLegend(color,maxPriority);
       pictureState = "ready";
       updatePicture();
+      jumpToHash();   // the map just made the page taller
     }).catch(() => { pictureState = "failed"; updatePicture(); });
   }
 
@@ -80,6 +81,7 @@ function draw(data) {
   fillTable(data.counties.slice(0, 25));
   updatePicture();
   updateTools(null);
+  jumpToHash();
   const saved = loadPrefs();
   if (saved && byFips.has(saved.fips)) localReady.then(() => {
     if (!shownFips && !searchEl.value.trim()) showCounty(byFips.get(saved.fips));
@@ -90,6 +92,14 @@ function draw(data) {
     if (shownFips) showCounty(byFips.get(shownFips), true);
     else if (searchEl.value.trim()) showCounty(null);
   });
+}
+
+// Links like index.html#gap-map (from the welcome page) jump before the data and the map load and
+// the page grows; jump again once they have (at most three times, all during loading).
+let hashJumps = 0;
+function jumpToHash() {
+  if (location.hash.length < 2 || ++hashJumps > 3) return;
+  requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
 }
 
 function drawCountyShapes(us, pr, byFips, color) {

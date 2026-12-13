@@ -23,7 +23,8 @@ const { chromium } = require("playwright");
     await page.route("https://api.weather.gov/alerts/urn:**", route => offline ? route.abort() : route.fulfill({contentType:"application/cap+xml",
       body:'<alert><identifier>urn:test:one</identifier><info><language>ilo</language><description>Ilocano fixture</description><instruction>Instruction fixture</instruction></info></alert>'}));
     const base = process.env.ALERTGAP_URL || "http://127.0.0.1:8000/";
-    await page.goto(base);
+    // The site root sends first-time visitors to welcome.html; these checks are on the home page.
+    await page.goto(new URL("index.html", base).href);
     await page.evaluate(() => {
       localStorage.setItem("alertgap-check-preferences",JSON.stringify({country:"US",county:"15009",language:"Ilocano"}));
       // The site language is its own setting now; choose Ilocano so the Ilocano status text is tested.
