@@ -9,23 +9,31 @@
   const feeds = new Map();
   let areas = ResidentAreas.read();
   let linkedCounty = new URL(location.href).searchParams.get("county");
-  let place = lastLiveArea() || ResidentAlerts.selection();
+  // Another page may have changed the language since the last visit to this county.
+  function currentPlace() {
+    const area = lastLiveArea() || ResidentAlerts.selection();
+    area.language = AlertLocale.language();
+    return area;
+  }
+  let place = currentPlace();
   let search, lookup, editing = false, changing = false, dirty = false, message = "", saveError = "";
   let expiryTimer;
   const languagePicker = ResidentLanguagePicker.attach(language => {
     if (!place.county) return;
-    setAlertLanguage(language);
+    setAlertLanguage(language,true);
     rememberLiveArea(place);
     rememberDraft();
     render();
   });
 
-  function setAlertLanguage(language) {
+  // Only an explicit choice should write the shared setting. Restores and previews stay local.
+  function setAlertLanguage(language, persist = false) {
     if (navigator.userActivation?.isActive) ResidentAlerts.prepare(language);
     changing = true;
     try {
-      AlertLocale.setLanguage(language, false);
+      AlertLocale.setLanguage(language, persist);
       place.language = AlertLocale.language();
+      showMessage(message);
     } finally { changing = false; }
   }
   function rememberDraft() {
@@ -162,10 +170,12 @@
   function openCounty(row, remember = false) {
     linkedCounty = null;
     const saved = areas.get(row.fips);
-    const language = drafts.get(row.fips) || saved?.lang || place.language || "English";
+    // A reload of the current area's link keeps the language chosen in the header.
+    const samePreview = !remember && row.fips === place.county;
+    const language = samePreview ? place.language : drafts.get(row.fips) || saved?.lang || place.language || "English";
     place = {country:"US",county:row.fips,name:counties.get(row.fips)?.name || row.name,language};
-    if (remember && saved) saveActivePreference(saved);
-    setAlertLanguage(language);
+    if (remember && saved) saveActivePreference({...saved,lang:language});
+    setAlertLanguage(language,remember);
     if (remember) rememberLiveArea(place);
     rememberDraft();
     editURL(row.fips);
@@ -186,7 +196,7 @@
     areas = ResidentAreas.read();
     const typingLanguage = document.activeElement === el("save-lang") && el("save-lang").value !== place.language;
     if (!dirty && !editing && !typingLanguage && !ResidentAreas.temporary(place.county)) {
-      const shared = lastLiveArea() || ResidentAlerts.selection();
+      const shared = currentPlace();
       const currentSaved = areas.get(place.county);
       if (!keepCurrent || !place.county || (hadSavedArea && !currentSaved)) place = shared;
       else if (shared.county === place.county) place = shared;
@@ -289,12 +299,24 @@
   window.addEventListener("alertgap:language", event => {
     if (changing) return;
     // The locale module also dispatches this event when another tab writes its settings.
-    if (event.detail?.source !== "restore" && place.county && place.language !== AlertLocale.language()) {
+    if (event.detail?.source === "restore") {
+      // Let restore keep a draft or a partially typed language in this tab.
+      restore(true);
+      return;
+    }
+    if (place.language !== AlertLocale.language()) {
       place.language = AlertLocale.language();
-      rememberDraft();
-      rememberLiveArea(place);
+      if (place.county) {
+        rememberDraft();
+        rememberLiveArea(place);
+      }
       if (navigator.userActivation?.isActive) ResidentAlerts.prepare(place.language);
     }
+    showMessage(message);
+    render();
+  });
+  // Reuse the current feed and cards when delayed interface labels arrive.
+  window.addEventListener("alertgap:copy", () => {
     showMessage(message);
     render();
   });

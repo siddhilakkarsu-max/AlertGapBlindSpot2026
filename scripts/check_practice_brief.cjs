@@ -105,11 +105,16 @@ async function checkPracticeLayout(page) {
     for(const [name,value] of [['danger','fire'],['action','leave'],['place','Maui County'],['deadline','18:00 (demo day)']]) {
       await page.locator('input[name="'+name+'"][value="'+value+'"]').check();
     }
+    // A delayed batch must not shuffle the quiz or clear checked answers.
+    await page.evaluate(() => { AlertLocale.apply(); window.dispatchEvent(new Event('alertgap:copy')); });
+    assert.equal(await page.locator('#check input:checked').count(), 4);
     await page.locator('#check-done').click();
     // Picking Spanish alerts keeps the site in English
-    assert.match(await page.locator('#check').innerText(),/4 of 4/);
+    // The shared preference now includes the quiz, the saved score, and the header.
+    assert.equal(await page.locator('#site-language').inputValue(),'Spanish');
+    assert.match(await page.locator('#check').innerText(),/4 de 4/);
     await page.reload();
-    await page.locator('#check-summary').filter({hasText:'1 of 1'}).waitFor();
+    await page.locator('#check-summary').filter({hasText:'1 de 1'}).waitFor();
     await page.locator('#type').selectOption('Earthquake Warning');
     await page.locator('#check-start').click();
     assert.equal(await page.locator('#check fieldset').count(),2);
@@ -122,6 +127,9 @@ async function checkPracticeLayout(page) {
     await go('brief.html');
     await page.locator('#comment').waitFor();
     // Picking Ilocano alerts on the practice page leaves the site language alone
+    // The brief now follows practice. Switch back explicitly for the English text checks.
+    assert.equal(await page.locator('#site-language').inputValue(),'Ilocano');
+    await page.locator('#site-language').selectOption('English');
     assert.equal(await page.locator('#site-language').inputValue(),'English');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     await page.locator('#comment').fill('Test comment');
@@ -140,6 +148,13 @@ async function checkPracticeLayout(page) {
     await page.locator('#details').filter({hasText:/Adjuntas/i}).waitFor();
     await go('translate.html?county=17001');
     await page.locator('#context').getByText(/Adams County/i).waitFor();
+    // A blank contribution follows the site language. A work in progress keeps its own language.
+    await page.locator('#site-language').selectOption('Japanese');
+    assert.equal(await page.locator('#language').inputValue(), 'Japanese');
+    await page.locator('#translation').fill('Draft in progress');
+    await page.locator('#site-language').selectOption('English');
+    assert.equal(await page.locator('#language').inputValue(), 'Japanese');
+    assert.equal(await page.locator('#translation').inputValue(), 'Draft in progress');
     await page.getByRole('link',{name:'Back to the map',exact:true}).click();
     assert.equal(new URL(page.url()).searchParams.get('county'),'17001');
     await page.locator('#details').filter({hasText:/Adams County/i}).waitFor();

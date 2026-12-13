@@ -4,6 +4,8 @@
 
 const store = window.AlertGapReviews;
 const tr = window.AlertLocale.t;
+// Keep the version on this summary so reviewers can tell which wording was tested.
+const checkLabel = "On this device, {right} of {total} checks got every answer right.";
 // A translation status of approved or in review or needs fixing
 function recordStatus(item) {
   return store.status(item);
@@ -33,7 +35,8 @@ const city = params.get("city") ?? (sameSavedArea ? savedArea.city || "" : "");
 const region = params.get("region") ?? (sameSavedArea ? savedArea.region || "" : "");
 const fromCounty = country === "US" && /^\d{5}$/.test(params.get("county") || "") ? { fips: params.get("county"), name: params.get("name") } :
   country === "US" && savedPlace && (!savedArea.country || savedArea.county === savedPlace.fips) ? savedPlace : null;
-let startLang = (params.get("lang") || savedArea.language || fromCounty?.lang || "").trim();
+// Start with the alert language. A contributor can still write for someone else.
+let startLang = (params.get("lang") || AlertLocale.language()).trim();
 if (startLang.toLowerCase() === "english") startLang = "";
 let shared = [];
 // Shared records and this browser records together
@@ -88,7 +91,8 @@ const typeSelect = $("alert-type");
 const englishBox = $("english");
 
 // Suggestions that appear while typing in the language box
-SUGGESTED_LANGUAGES.forEach(l => $("language-list").appendChild(new Option(l)));
+const suggestions = new Set([...SUGGESTED_LANGUAGES, ...AlertLocale.languages.map(l => l.name)]);
+suggestions.forEach(l => $("language-list").appendChild(new Option(l)));
 
 // Shows the official English for the alert picked in the form
 function showTemplate() {
@@ -367,7 +371,7 @@ function render() {
           <ul class="history">${history}</ul>
           <p class="note">${labelHtml("Template: {template}", {template:i.templateVersion})}</p>
           ${(() => { if (demoCatalog) return ""; const c = checkSummary(i.type, i.language, i.version, i.id);
-            return c.total ? `<p class="note">Understanding checks of version ${i.version} (this browser): ${c.bothRight} of ${c.total} got all answers right.</p>` : ""; })()}
+            return c.total ? `<p class="note">${labelHtml("version {v}", {v:i.version})} · ${labelHtml(checkLabel, {right:c.bothRight,total:c.total})}</p>` : ""; })()}
         </details>
       </article>`;
   }).join("");
@@ -392,8 +396,23 @@ async function showContext() {
 // Typing a language also shows its checklist
 $("language").addEventListener("change", () => {
   startLang = $("language").value.trim();
+  $("language").dataset.touched = "1";
   if (!startLang) $("filter").value = "";
   delete $("filter").dataset.touched;
+  showContext();
+  render();
+});
+
+// Follow the shared choice until the contributor starts writing or selects a filter.
+// The language of an existing draft or review belongs to that record.
+window.addEventListener("alertgap:language", () => {
+  if ($("language").dataset.touched || $("filter").dataset.touched ||
+      $("language").value !== startLang || $("translation").value || $("dialect").value ||
+      $("source-url").value || $("library").querySelector("details[open]")) return;
+  startLang = AlertLocale.language() === "English" ? "" : AlertLocale.language();
+  $("language").value = startLang;
+  $("filter").value = "";
+  showContext();
   render();
 });
 

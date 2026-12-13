@@ -172,9 +172,12 @@ window.ResidentNotifications = (() => {
     details.addEventListener("toggle", load);
     details.open = Boolean(wasOpen);
   }
-  window.addEventListener("alertgap:language", () => {
+  // Refresh only labels, preserving contact details and in-progress verification.
+  function updateLabels() {
     host?.querySelector("details")?.updateLanguage?.();
     for (const form of host?.querySelectorAll("form") || []) form.updateLanguage?.();
-  });
+  }
+  window.addEventListener("alertgap:language", updateLabels);
+  window.addEventListener("alertgap:copy", updateLabels);
   return {setArea};
 })();

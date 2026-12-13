@@ -10,6 +10,12 @@ const esc = s => String(s).replace(/[&<>"']/g, ch =>
 const today = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 const params = new URLSearchParams(location.search);
 
+// Keep numbers, dates and local evidence out of translation requests. The template
+// stays in English in the markup so changing languages never translates a translation.
+function phrase(key, values = {}) {
+  return `<span data-i18n="${esc(key)}" data-i18n-vars="${esc(JSON.stringify(values))}"></span>`;
+}
+
 // Census method for the margin of error of a sum
 const moeSum = ms => Math.round(Math.sqrt(ms.reduce((a, m) => a + (m || 0) ** 2, 0)));
 // True when the margin of error is more than half the estimate
@@ -17,7 +23,7 @@ const lowReliability = x => x.e > 0 && x.m > x.e / 2;
 const HIGH_RISK = ["Relatively High", "Very High"];
 
 const SOURCES = `
-  <h3>Sources</h3>
+  <h3 data-i18n>Sources</h3>
   <ul class="sources">
     <li>US Census Bureau, American Community Survey 2020–2024 5-year estimates, table C16001
       (language spoken at home by ability to speak English, age 5+).</li>
@@ -27,8 +33,8 @@ const SOURCES = `
   </ul>`;
 
 const LIMITS = `
-  <p class="note">Estimates are survey-based five-year averages with margins of error (±, 90% confidence).
-  The census reports language <em>groups</em> at county level, so this brief can't name every language;
+  <p class="note" data-i18n>Estimates are survey-based five-year averages with margins of error (±, 90% confidence).
+  The census reports language groups at county level, so this brief can't name every language;
   named languages come only from cited local sources. FEMA scores are relative to other counties, not
   predictions. Full limitations: AlertGap About page.</p>`;
 
@@ -42,20 +48,20 @@ Promise.all([
     const c = data.counties.find(x => x.fips === fips);
     if (c) $("back-map").href = "map.html?" + new URLSearchParams({county:c.fips});
     $("brief").innerHTML = c ? countyBrief(c, data, local.counties[fips] || [])
-                             : `<p>No county with code ${esc(fips)}. <a href="brief.html">See the national brief.</a></p>`;
+                             : `<p>${phrase("No county with code {code}.",{code:fips})} <a href="brief.html" data-i18n>See the national brief.</a></p>`;
     if (c) document.title = `AlertGap brief: ${c.name}`;
   } else {
     $("brief").innerHTML = nationalBrief(data, local.counties);
     wireComment();
   }
   const selected = fips && data.counties.find(c => c.fips === fips);
+  AlertLocale.registerTemplates($("brief"));
   const residents = selected ? selected.documented.e : data.counties.reduce((sum,c) => sum+c.documented.e,0);
   const margin = selected ? selected.documented.m : moeSum(data.counties.map(c => c.documented.m));
   // Shows a short summary line in the site language when the site is not in English
   function translateSummary() {
     const translated = AlertLocale.code() !== "en" && (!fips || selected);
     $("brief-summary").hidden = !translated;
-    $("brief-language").hidden = !translated;
     if (translated) {
       const format = new Intl.NumberFormat(AlertLocale.code());
       $("brief-summary").textContent = [selected?.name || AlertLocale.t("United States"),
@@ -65,6 +71,7 @@ Promise.all([
   }
   translateSummary();
   window.addEventListener("alertgap:language",translateSummary);
+  window.addEventListener("alertgap:copy",translateSummary);
   for (const table of $("brief").querySelectorAll("table")) {
     const scroll = document.createElement("div");
     scroll.className = "brief-table-wrap";
@@ -85,10 +92,10 @@ $("print").addEventListener("click", () => window.print());
 // Table rows for the census language groups with margins of error and reliability flags
 function groupRows(groups, info) {
   const rows = groups.filter(([, e]) => e > 0).map(([code, e, m]) => ({ ...info[code], e, m }));
-  if (!rows.length) return `<tr><td colspan="2">None reported</td></tr>`;
+  if (!rows.length) return `<tr><td colspan="2" data-i18n>None reported</td></tr>`;
   return rows.map(g => `<tr>
       <td>${esc(g.name)}${g.note ? `<br><span class="note">${esc(g.note)}</span>` : ""}</td>
-      <td class="num">${fmt(g.e)} <span class="moe">±${fmt(g.m)}</span>${lowReliability(g) ? ' <span class="flag">low reliability</span>' : ""}</td>
+      <td class="num">${fmt(g.e)} <span class="moe">±${fmt(g.m)}</span>${lowReliability(g) ? ' <span class="flag" data-i18n>low reliability</span>' : ""}</td>
     </tr>`).join("");
 }
 
@@ -99,64 +106,60 @@ function countyBrief(c, data, evidence) {
   const share = c.pop5 ? (100 * c.documented.e / c.pop5) : null;
   const langs = evidence.map(x => x.language);
   const risk = c.risk_score == null
-    ? `<p><strong>No FEMA data.</strong> FEMA's National Risk Index rates this area "Insufficient Data".
-         Missing is not the same as low risk.</p>`
-    : `<p>Overall FEMA risk: <strong>${c.risk_score}</strong> of 100 (${esc(c.risk_rating)}), relative to other counties.
-         ${c.top_hazards.length ? `Highest hazards: ${c.top_hazards.map(([h, s]) => `${esc(h)} (${s})`).join(", ")}.` : ""}</p>`;
+    ? `<p><strong data-i18n>No FEMA data.</strong> <span data-i18n>FEMA's National Risk Index rates this area "Insufficient Data".
+         Missing is not the same as low risk.</span></p>`
+    : `<p><span data-i18n>Overall FEMA risk:</span> <strong>${c.risk_score}</strong> ${phrase("of 100 ({rating}), relative to other counties.",{rating:c.risk_rating})}
+         ${c.top_hazards.length ? `<span data-i18n>Highest hazards:</span> ${c.top_hazards.map(([h, s]) => `${esc(h)} (${s})`).join(", ")}.` : ""}</p>`;
 
   return `
-    <p class="kicker">Emergency alert language gap · prepared ${today}</p>
+    <p class="kicker">${phrase("Emergency alert language gap · prepared {date}",{date:today})}</p>
     <h2>${esc(c.name)}</h2>
-    <p class="for">For the county emergency manager and community partners.</p>
+    <p class="for" data-i18n>For the county emergency manager and community partners.</p>
 
     <div class="headline">
       <p class="big">${fmt(c.documented.e)} <span class="moe">±${fmt(c.documented.m)}</span></p>
-      <p>residents age 5+ speak English less than "very well" <strong>and</strong> speak a language
-        that none of the FCC's required multilingual phone-alert templates will cover, even after the
-        June 2028 deadline${share != null ? ` (${share.toFixed(1)}% of residents age 5+)` : ""}.
-        ${lowReliability(c.documented) ? '<span class="flag">low reliability</span>' : ""}</p>
-      ${c.possible.e ? `<p>Up to <strong>${fmt(c.possible.e)}</strong> <span class="moe">±${fmt(c.possible.m)}</span>
-        more speak languages in groups that mix covered and uncovered languages (possible gap).</p>` : ""}
-      ${rank ? `<p>Outreach priority rank: <strong>${fmt(rank)}</strong> of ${fmt(ranked.length)} counties
-        (documented gap × FEMA risk).</p>` : `<p>Not ranked: no FEMA risk data.</p>`}
+      <p>${phrase('residents age 5+ speak English less than "very well" and speak a language that none of the FCC\'s required multilingual phone-alert templates will cover, even after the June 2028 deadline.')}${share != null ? " " + phrase("({share}% of residents age 5+)",{share:share.toFixed(1)}) : ""}
+        ${lowReliability(c.documented) ? '<span class="flag" data-i18n>low reliability</span>' : ""}</p>
+      ${c.possible.e ? `<p>${phrase("Up to {estimate} more speak languages in groups that mix covered and uncovered languages (possible gap).",{estimate:fmt(c.possible.e)+" ±"+fmt(c.possible.m)})}</p>` : ""}
+      ${rank ? `<p>${phrase("Outreach priority rank: {rank} of {total} counties (documented gap × FEMA risk).",{rank:fmt(rank),total:fmt(ranked.length)})}</p>` : `<p data-i18n>Not ranked: no FEMA risk data.</p>`}
     </div>
 
-    <h3>Who is in the gap</h3>
+    <h3 data-i18n>Who is in the gap</h3>
     <table class="brief-table">
-      <thead><tr><th>Census language group (documented gap)</th><th class="num">Residents</th></tr></thead>
+      <thead><tr><th data-i18n>Census language group (documented gap)</th><th class="num" data-i18n>Residents</th></tr></thead>
       <tbody>${groupRows(c.documented.groups, data.groups)}</tbody>
     </table>
     <table class="brief-table">
-      <thead><tr><th>Mixed groups (possible gap)</th><th class="num">Residents</th></tr></thead>
+      <thead><tr><th data-i18n>Mixed groups (possible gap)</th><th class="num" data-i18n>Residents</th></tr></thead>
       <tbody>${groupRows(c.possible.groups, data.groups)}</tbody>
     </table>
 
-    ${evidence.length ? `<h3>Named languages from local sources</h3>` + evidence.map(x => `
+    ${evidence.length ? `<h3 data-i18n>Named languages from local sources</h3>` + evidence.map(x => `
       <p><strong>${esc(x.language)}:</strong> ${esc(x.evidence)}<br>
         <span class="note">Source: ${esc(x.source)} (${esc(x.dates)}), <a href="${esc(x.url)}">${esc(x.url)}</a></span></p>`).join("")
-      : `<h3>Named languages</h3><p>No local source yet names a specific language for this county. Local
+      : `<h3 data-i18n>Named languages</h3><p data-i18n>No local source yet names a specific language for this county. Local
         community organizations, schools and clinics usually know which languages are spoken.</p>`}
 
-    <h3>Disaster risk</h3>
+    <h3 data-i18n>Disaster risk</h3>
     ${risk}
 
-    <h3>What you can do now</h3>
+    <h3 data-i18n>What you can do now</h3>
     <ol>
-      <li><strong>Confirm the languages.</strong> Ask community organizations, school districts and clinics
-        which languages residents in this gap actually speak${langs.length ? `, starting with ${langs.map(esc).join(", ")}` : ""}.</li>
-      <li><strong>Prepare reviewed translations before a disaster.</strong> The 18 FCC alert templates can be
+      <li><strong data-i18n>Confirm the languages.</strong> <span data-i18n>Ask community organizations, school districts and clinics
+        which languages residents in this gap actually speak</span>${langs.length ? `, starting with ${langs.map(esc).join(", ")}` : ""}.</li>
+      <li><strong data-i18n>Prepare reviewed translations before a disaster.</strong> <span data-i18n>The 18 FCC alert templates can be
         translated and checked by two speakers in AlertGap's translation library, with the fill-in parts
-        ([LOCATION], [TIME], [SENDING AGENCY], [URL]) kept intact.</li>
-      <li><strong>Plan how they reach people.</strong> Phones will not display these languages as alert
-        templates, so plan local channels: community partners, radio, social media, door-to-door and shelters.</li>
-      <li><strong>Tell the FCC.</strong> Dockets 15-91 and 15-94 govern the template languages. County data like
-        this shows which languages are concentrated where risk is high.</li>
+        ([LOCATION], [TIME], [SENDING AGENCY], [URL]) kept intact.</span></li>
+      <li><strong data-i18n>Plan how they reach people.</strong> <span data-i18n>Phones will not display these languages as alert
+        templates, so plan local channels: community partners, radio, social media, door-to-door and shelters.</span></li>
+      <li><strong data-i18n>Tell the FCC.</strong> <span data-i18n>Dockets 15-91 and 15-94 govern the template languages. County data like
+        this shows which languages are concentrated where risk is high.</span></li>
     </ol>
 
     <p class="no-print">
       ${(langs.length ? langs : ["Another language"]).map(l => `<a class="lang-chip" href="translate.html?${new URLSearchParams(
-        l === "Another language" ? { county: c.fips, name: c.name } : { county: c.fips, name: c.name, lang: l })}">Translate alerts${l === "Another language" ? "" : " into " + esc(l)}</a>`).join(" ")}
-      <a class="lang-chip" href="brief.html">National brief and FCC comment draft</a>
+        l === "Another language" ? { county: c.fips, name: c.name } : { county: c.fips, name: c.name, lang: l })}">${l === "Another language" ? phrase("Translate alerts") : phrase("Translate alerts into {language}",{language:l})}</a>`).join(" ")}
+      <a class="lang-chip" href="brief.html" data-i18n>National brief and FCC comment draft</a>
     </p>
 
     ${LIMITS}
@@ -180,38 +183,37 @@ function nationalBrief(data, local) {
   const stats = { total, inHigh, highRiskCount: highRisk.length, over1k: over1k.length, over1kHigh: over1kHigh.length, top, named };
 
   return `
-    <p class="kicker">Emergency alert language gap · national summary · prepared ${today}</p>
-    <h2>Who 2028 phone alerts will still miss</h2>
+    <p class="kicker">${phrase("Emergency alert language gap · national summary · prepared {date}",{date:today})}</p>
+    <h2 data-i18n>Who 2028 phone alerts will still miss</h2>
 
     <div class="headline">
       <p class="big">${fmt(total.e)} <span class="moe">±${fmt(total.m)}</span></p>
-      <p>US residents age 5+ speak English less than "very well" and speak a language in a census group that
-        <strong>no</strong> required FCC alert template covers.</p>
-      <p><strong>${fmt(inHigh.e)}</strong> <span class="moe">±${fmt(inHigh.m)}</span> of them live in the
-        ${fmt(stats.highRiskCount)} counties FEMA rates relatively high or very high risk.
-        ${fmt(stats.over1k)} counties have at least 1,000 people in this gap; ${fmt(stats.over1kHigh)} of those are high-risk.</p>
+      <p data-i18n>US residents age 5+ speak English less than "very well" and speak a language in a census group that
+        no required FCC alert template covers.</p>
+      <p>${phrase("{estimate} of them live in the {count} counties FEMA rates relatively high or very high risk.",{estimate:fmt(inHigh.e)+" ±"+fmt(inHigh.m),count:fmt(stats.highRiskCount)})}
+        ${phrase("{count} counties have at least 1,000 people in this gap. {high} of those are high-risk.",{count:fmt(stats.over1k),high:fmt(stats.over1kHigh)})}</p>
     </div>
 
-    <h3>Top 10 counties by outreach priority</h3>
+    <h3 data-i18n>Top 10 counties by outreach priority</h3>
     <table class="brief-table">
-      <thead><tr><th>#</th><th>County</th><th class="num">Documented gap</th><th class="num">FEMA risk</th><th class="no-print"></th></tr></thead>
+      <thead><tr><th>#</th><th data-i18n>County</th><th class="num" data-i18n>Documented gap</th><th class="num" data-i18n>FEMA risk</th><th class="no-print"></th></tr></thead>
       <tbody>${top.map((c, i) => `<tr><td>${i + 1}</td><td>${esc(c.name)}</td>
         <td class="num">${fmt(c.documented.e)} <span class="moe">±${fmt(c.documented.m)}</span></td>
         <td class="num">${c.risk_score}</td>
-        <td class="no-print"><a href="brief.html?county=${c.fips}">County brief</a></td></tr>`).join("")}</tbody>
+        <td class="no-print"><a href="brief.html?county=${c.fips}" data-i18n>County brief</a></td></tr>`).join("")}</tbody>
     </table>
 
-    ${named.length ? `<h3>Named languages from local sources</h3>` + named.map(x =>
+    ${named.length ? `<h3 data-i18n>Named languages from local sources</h3>` + named.map(x =>
       `<p><strong>${esc(x.language)}, ${esc(x.county)}:</strong> ${esc(x.evidence)}
         <span class="note">(${esc(x.source)})</span></p>`).join("") : ""}
 
-    <h3>Draft comment for the FCC</h3>
-    <p class="no-print note">A starting point for an emergency manager, community organization or resident.
+    <h3 data-i18n>Draft comment for the FCC</h3>
+    <p class="no-print note" data-i18n>A starting point for an emergency manager, community organization or resident.
       Edit it, put your own name and organization in it, and check that the docket is accepting comments
       before filing through the FCC's Electronic Comment Filing System (ECFS). You are responsible for what you file.</p>
     <label for="comment" class="no-print" data-i18n>Edit your FCC comment</label>
-    <textarea id="comment" class="no-print comment" rows="22">${esc(commentText(stats))}</textarea>
-    <div id="print-comment"></div>
+    <textarea id="comment" lang="en" dir="auto" class="no-print comment" rows="22">${esc(commentText(stats))}</textarea>
+    <div id="print-comment" lang="en" dir="auto"></div>
     <p class="no-print">
       <button type="button" id="copy" data-i18n>Copy text</button>
       <button type="button" class="secondary" id="download" data-i18n>Download as .txt</button>
@@ -264,8 +266,8 @@ function wireComment() {
   $("comment").addEventListener("input",syncPrint);
   window.addEventListener("beforeprint",syncPrint);
   $("copy").addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText($("comment").value); $("copy-msg").textContent = "Copied."; }
-    catch (e) { $("comment").select(); $("copy-msg").textContent = "Press Ctrl+C (or Cmd+C) to copy."; }
+    try { await navigator.clipboard.writeText($("comment").value); $("copy-msg").textContent = AlertLocale.t("Copied."); }
+    catch (e) { $("comment").select(); $("copy-msg").textContent = AlertLocale.t("Press Ctrl+C (or Cmd+C) to copy."); }
   });
   $("download").addEventListener("click", () => {
     const a = document.createElement("a");

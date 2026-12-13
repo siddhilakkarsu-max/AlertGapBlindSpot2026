@@ -20,27 +20,16 @@ window.ResidentAlerts = (() => {
     const previousCheck = read(cacheKey);
     const name = saved?.fips && saved.name === saved.fips && previousCheck?.county === saved.fips
       ? previousCheck.name || saved.name : saved?.name;
-    return {country:settings.country || "US", county:saved?.fips, name,
-      language:settings.language || saved?.lang || AlertLocale.language()};
+    return {country:settings.country || "US", county:saved?.fips, name, language:AlertLocale.language()};
   }
   // The language code for a language name
-  function languageCode(name) {
-    const codes = {English:"en", Ilocano:"ilo", Spanish:"es", French:"fr", Arabic:"ar", Hmong:"hmn", Hawaiian:"haw",
-      German:"de", Korean:"ko", Japanese:"ja", Vietnamese:"vi", Tagalog:"tl", Italian:"it", Hindi:"hi",
-      Russian:"ru", Portuguese:"pt", Somali:"so", Navajo:"nv", "Haitian Creole":"ht",
-      "Chinese (Simplified)":"zh-Hans", "Chinese (Traditional)":"zh-Hant"};
-    const aliases = {ilokano:"ilo", español:"es", français:"fr", deutsch:"de", italiano:"it", português:"pt",
-      filipino:"fil", "tiếng việt":"vi", "العربية":"ar", "简体中文":"zh-Hans","繁體中文":"zh-Hant",
-      urdu:"ur",bengali:"bn",tamil:"ta",telugu:"te",lao:"lo",khmer:"km",persian:"fa","persian (farsi)":"fa",
-      punjabi:"pa",armenian:"hy",swahili:"sw",hebrew:"he",thai:"th",gujarati:"gu",ukrainian:"uk",polish:"pl",
-      greek:"el",nepali:"ne",burmese:"my",samoan:"sm",chamorro:"ch",marshallese:"mh",yoruba:"yo",
-      amharic:"am",tigrinya:"ti",yiddish:"yi"};
-    const folded = name.trim().toLowerCase();
-    const key = Object.keys(codes).find(k => k.toLowerCase() === folded);
-    if (key) return codes[key];
-    if (Object.hasOwn(aliases,folded)) return aliases[folded];
-    if (!/^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(folded)) return "";
-    try { return new Intl.Locale(folded).toString(); } catch { return ""; }
+  const languageCode = AlertLocale.languageCode;
+  // Mark only interface labels for later translation. Keep the public warning text intact.
+  function label(parent, tag, key, params) {
+    const node = text(parent,tag,AlertLocale.t(key,params));
+    node.dataset.i18n = key;
+    if (params) node.dataset.i18nVars = JSON.stringify(params);
+    return node;
   }
   // Formats a time for the site language
   const formatTime = value => new Date(value).toLocaleString(AlertLocale.code(), {year:"numeric", month:"short", day:"numeric", hour:"numeric", minute:"2-digit", timeZoneName:"short"});
@@ -61,7 +50,7 @@ window.ResidentAlerts = (() => {
       const from = stamp(start);
       period.textContent = (from.zone === until.zone ? from.when : from.when+" "+from.zone) + " – " + until.when+" "+until.zone;
     } else {
-      period.textContent = AlertLocale.inLanguage(target,"Until {time}",{time:until.when+" "+until.zone});
+      label(period,"span","Until {time}",{time:until.when+" "+until.zone});
     }
     period.dir = "auto";
     return period;
@@ -89,15 +78,16 @@ window.ResidentAlerts = (() => {
     box.lang = lang;
     box.dir = "auto";
     const description = paragraphs(wording.description);
-    const title = wording.event || wording.headline || AlertLocale.inLanguage(lang,"Weather alert");
-    text(box,"h3",title);
+    const title = wording.event || wording.headline || "";
+    if (title) text(box,"h3",title);
+    else label(box,"h3","Weather alert");
     const summary = [wording.headline,description[0],paragraphs(wording.instruction)[0]].find(
       value => value && normalize(value) !== normalize(title));
     if (summary) text(box,"p",summary);
     if (period) box.append(period);
     if (wording.areaDesc && normalize(wording.areaDesc) !== normalize(summary || "")) text(box,"p",wording.areaDesc);
     body(box,wording,lang,summary);
-    if (attribution) text(box,"small",attribution);
+    if (attribution) label(box,"small",attribution);
   }
   // The official weather service page for an alert or an empty string
   function officialURL(a) {
@@ -117,13 +107,12 @@ window.ResidentAlerts = (() => {
   }
   // Matches the language within the same alert message
   async function translation(a, source, target, url, signal, county) {
-    const t = (key, params) => AlertLocale.inLanguage(target,key,params);
     const complete = wording => wording && (wording.description || wording.instruction) &&
       (!a.description || wording.description) && (!a.instruction || wording.instruction);
     if (target && url) {
       // Shows the agency translation of an alert
       function displayAgency(wording) {
-        return {wording,lang:target,attribution:t("Agency translation")};
+        return {wording,lang:target,attribution:"Agency translation"};
       }
       const agency = (a.agencyVariants || []).find(v => matches(v.language,target) && complete(v));
       const saved = agency || cachedWording(url,target);
@@ -154,7 +143,7 @@ window.ResidentAlerts = (() => {
     }
     if (signal.aborted) return;
     const wording = await AlertGapTranslation.translate(a,source,target,{signal});
-    return {wording,lang:target,attribution:t("Machine translation — needs review")};
+    return {wording,lang:target,attribution:"Machine translation — needs review"};
   }
   // True if an alert language matches the one wanted
   function matches(source, target) {
@@ -169,7 +158,6 @@ window.ResidentAlerts = (() => {
   function card(records, language, signal, county) {
     const article = document.createElement("article");
     const target = languageCode(language);
-    const t = (key,params) => AlertLocale.inLanguage(target,key,params);
     const entries = records.map(record => {
       const lang = record.language || "en-US";
       const result = matches(lang,target) ? {wording:record,lang,attribution:""} : null;
@@ -200,7 +188,7 @@ window.ResidentAlerts = (() => {
           if (period) periods.append(period);
           if (records.length > 1 && member.url) {
             const windowLabel = period?.textContent;
-            const link = text(period || periods,"a",t("National Weather Service"));
+            const link = label(period || periods,"a","National Weather Service");
             link.before(" · ");
             link.href = member.url;
             if (windowLabel) link.setAttribute("aria-label",link.textContent + " · " + windowLabel);
@@ -210,11 +198,12 @@ window.ResidentAlerts = (() => {
           const wording = {...result.wording,headline:shared ? headlines[0] : ""};
           showWording(box,wording,result.lang,result.attribution,periods);
         } else {
-          text(box,"h3",t("Weather alert"));
-          text(box,"p",first.failed ? t("Translation unavailable in {language}.",{language}) : t("Checking for a translation…"));
+          label(box,"h3","Weather alert");
+          if (first.failed) label(box,"p","Translation unavailable in {language}.",{language});
+          else label(box,"p","Checking for a translation…");
           box.append(periods);
         }
-        if (records.length === 1 && first.url) text(output,"a",t("National Weather Service")).href = first.url;
+        if (records.length === 1 && first.url) label(output,"a","National Weather Service").href = first.url;
       }
       const activeLink = article.contains(document.activeElement) && document.activeElement.closest("a")?.href;
       article.replaceChildren(output);
