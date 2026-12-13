@@ -1,26 +1,13 @@
-// Shared rules for community translation records, used by the translation
-// library (library.js) and the practice alert (practice.js).
-//
-// Each translation is an evidence record:
-//   which FCC template (and template version) it translates, the exact English,
-//   the language and dialect, the translation, who wrote it, where it was adapted
-//   from (if anywhere), who reviewed it and when, and a history of every change.
-//
-// Rules:
-//   - Approved = 2 approvals from 2 different people, neither of them the translator.
-//   - Any flag puts it back to "needs fixing".
-//   - Revising the wording makes a new version and clears all reviews.
-//   - A record whose fill-in parts don't match the English is never approved.
-//
-// Saved in this browser (localStorage).
+// Shared rules for community translation records used by the library and the practice alert and
+// each record keeps the FCC message and the translation and who wrote and reviewed it
 
 const STORE_KEY = "alertgap-translations";
 const APPROVALS_NEEDED = 2;
 const TEMPLATE_VERSION = "FCC Required Multilingual WEA Templates, January 8, 2025";
 
-// Fills in fields that older records don't have, so they still work.
+// Fills in fields older records do not have
 function upgrade(i) {
-  // Older records (before evidence fields) still load.
+  // Older records still load
   return {
     version: 1, dialect: "", sourceUrl: "", templateVersion: TEMPLATE_VERSION,
     history: [{ at: new Date(i.id).toISOString(), by: i.submitter, action: "submitted" }],
@@ -28,7 +15,7 @@ function upgrade(i) {
   };
 }
 
-// Reads all records saved in this browser. Returns an empty list if there are none or storage is blocked.
+// Reads all records saved in this browser or an empty list
 function load() {
   try {
     return (JSON.parse(localStorage.getItem(STORE_KEY)) || []).map(upgrade);
@@ -37,23 +24,19 @@ function load() {
   }
 }
 
-// Placeholder check
+// Fill in part check
 
-// Officials' alert tools fill [LOCATION], [TIME], [SENDING AGENCY] and [URL] in
-// automatically. If a translation drops, translates or mangles one, the sent
-// alert would be missing where, when or who. So each placeholder in the English
-// must appear in the translation, exactly as written, the same number of times,
-// and no other bracketed text is allowed.
+// Alert tools fill in the bracketed parts like location and time automatically so every bracketed
+// part in the English must appear in the translation exactly the same number of times
 
-// Counts each bracketed part in a text, e.g. {"[LOCATION]": 2, "[TIME]": 1}.
+// Counts each bracketed part in a text
 function countPlaceholders(text) {
   const counts = {};
   for (const m of String(text).match(/\[[^\]\n]*\]/g) || []) counts[m] = (counts[m] || 0) + 1;
   return counts;
 }
 
-// Compares the bracketed parts in the English and the translation. Returns a list of problems
-// in plain words; an empty list means the translation passes.
+// Compares the bracketed parts in the English and the translation and lists any problems
 function placeholderProblems(english, translation) {
   const want = countPlaceholders(english), have = countPlaceholders(translation);
   const problems = [];
@@ -65,19 +48,19 @@ function placeholderProblems(english, translation) {
   for (const p of Object.keys(have)) {
     if (!(p in want)) problems.push(`${p} is not one of this alert's fill-in parts. Keep fill-in parts in English, exactly as in the official wording.`);
   }
-  // Full-width or other brackets typed by some keyboards (common with CJK input).
+  // Full width brackets that some keyboards type
   if (/[［］【】〔〕「」]/.test(translation)) {
     problems.push("Use plain [ ] brackets for fill-in parts, not full-width or other brackets.");
   }
   return problems;
 }
 
-// The fill-in check for a saved record.
+// The fill in check for a saved record
 function itemProblems(item) {
   return placeholderProblems(item.english, item.translation);
 }
 
-// A record's state: "flagged" (needs fixing), "approved" or "pending" (in review).
+// A record state of flagged or approved or in review
 function status(item) {
   if (item.flags.length || itemProblems(item).length) return "flagged";
   return approvalCount(item) >= APPROVALS_NEEDED ? "approved" : "pending";
@@ -85,8 +68,9 @@ function status(item) {
 
 window.AlertGapRecordStatus = status;
 
-// Counts approvals from people who didn't write the current version (one per person).
+// Counts approvals from people who did not write the current version with one per person
 function approvalCount(item) {
+  // Simple form of a reviewer name so the same person counts once
   const identity = name => String(name || "").trim().normalize("NFKC").replace(/\s+/g," ").toLowerCase();
   const lastEdit = item.history?.slice().reverse().find(h => h.action?.startsWith("revised"));
   const writer = item.editedBy || item.revisedBy || lastEdit?.by;
@@ -96,13 +80,11 @@ function approvalCount(item) {
 
 // Understanding checks
 
-// Results of the picture-based understanding check on the practice alert. Each result:
-// {type, lang, version, danger: true/false, action: true/false, at}. "version" is the
-// translation version tested, or "official" for the FCC's English. Saved in this browser.
+// Results of the picture understanding check on the practice alert saved in this browser
 
 const CHECKS_KEY = "alertgap-understanding";
 
-// Reads this browser's understanding-check results.
+// Reads this browser understanding check results
 function loadChecks() {
   try {
     const rows = JSON.parse(localStorage.getItem(CHECKS_KEY));
@@ -110,32 +92,30 @@ function loadChecks() {
   } catch { return []; }
 }
 
-// Saves one understanding-check result in this browser. Returns false if it couldn't be saved.
+// Saves one understanding check result and returns false if it could not
 function saveCheck(result) {
   const all = loadChecks();
   all.push(result);
   try { localStorage.setItem(CHECKS_KEY, JSON.stringify(all)); return true; } catch { return false; }
 }
 
-// Summary for one alert, language and version: how many checks, and how many got both questions right.
+// Summary for one alert and language and version of how many checks passed
 function checkSummary(type, lang, version, recordId = null) {
   const mine = loadChecks().filter(c => c.type === type && c.lang.toLowerCase() === lang.toLowerCase()
     && String(c.version) === String(version) && (c.recordId ?? null) === recordId);
   return { total: mine.length, bothRight: mine.filter(c => c.danger && c.action && c.place !== false && c.deadline !== false).length };
 }
 
-// Shared library (GitHub)
+// Shared library on GitHub
 
-// Shared translations are GitHub issues reviewed by GitHub accounts. A GitHub Action turns them
-// into data/translations.json (scripts/build_translations.py), which every visitor loads.
-// Shared records look like local ones, plus shared: true, githubUrl and a string id like "gh-12".
+// Shared translations are GitHub issues and a GitHub Action turns them into the shared library
+// file that every visitor loads
 
 const REPO = "siddhilakkarsu-max/AlertGapBlindSpot2026";
 
-// Loads the shared records. Returns an empty list if the file is missing or can't be read.
+// Loads the shared records or an empty list if the file is missing
 async function loadShared(onUnavailable) {
-  // The review workflow commits to main. GitHub Pages can still be serving an
-  // earlier build, so the published site checks the library on main directly.
+  // Reads the library straight from the main branch because the published site can lag behind
   const deployed = location.hostname === "siddhilakkarsu-max.github.io" &&
     location.pathname.startsWith("/AlertGapBlindSpot2026/");
   const source = deployed ? "https://raw.githubusercontent.com/" + REPO + "/main/data/translations.json" : "data/translations.json";
@@ -154,7 +134,7 @@ async function loadShared(onUnavailable) {
   }
 }
 
-// Link that opens GitHub's translation form with the given fields filled in.
+// Link that opens the GitHub translation form already filled in
 function githubSubmitUrl(f) {
   const q = new URLSearchParams({ template: "translation.yml", title: `[Translation] ${f.type} in ${f.language}`,
     alert: f.type, language: f.language, dialect: f.dialect || "", translation: f.translation || "", source: f.sourceUrl || "" });

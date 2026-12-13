@@ -1,11 +1,5 @@
-// Two separate settings:
-//   - the site language (buttons, headings, help text), chosen only with the "Language" menu in the
-//     header and saved under "alertgap-interface-language";
-//   - the alert language (which language's alerts and translations the tools show), set by the
-//     language box on each tool and saved with the area choices under "alertgap-check-preferences".
-// Choosing Ilocano alerts no longer turns the whole site into Ilocano. t() and code() follow the site
-// language; language() and setLanguage() are the alert language.
-// Interface copy only. Government messages, names and user submissions are separate.
+// Two separate settings where the site language changes buttons and headings and the alert
+// language changes which alerts and translations the tools show
 window.AlertLocale = (() => {
   "use strict";
   const settingsKey = "alertgap-check-preferences";
@@ -20,45 +14,45 @@ window.AlertLocale = (() => {
   const words = { ilo: Object.create(null), es: Object.create(null), ar: Object.create(null), fr: Object.create(null) };
   const missing = new Set();
   const pendingOriginals = new WeakMap();
-  let selected = "English", current = locales[0], notice, picker;   // selected = alert language, current = site language
-  // Finds one of the five interface languages by name or code, e.g. "Ilokano" or "es".
+  let selected = "English", current = locales[0], notice, picker;  // Selected is the alert language and current is the site language
+  // Finds one of the five interface languages by name or code
   function lookup(name) {
     const folded = name.trim().normalize("NFKC").toLowerCase();
     return locales.find(l => l.name.toLowerCase() === folded || l.aliases.includes(folded));
   }
-  // Alert language: any language name (Ilocano, Hmong, Spanish...). Uses the canonical name when known.
+  // Alert language can be any language name
   function setSelected(value) {
     const name = typeof value === "string" ? value.trim() : "";
     selected = lookup(name)?.name || name || "English";
   }
-  // Site language: one of the five interface languages, else English.
+  // Site language is one of the five interface languages or English
   function setCurrent(value) {
     current = lookup(typeof value === "string" ? value : "") || locales[0];
     document.documentElement.lang = current.code;
     document.documentElement.dir = current.code === "ar" ? "rtl" : "ltr";
   }
-  // The saved alert language, or English.
+  // The saved alert language or English
   function restore() {
     try {
       const saved = JSON.parse(localStorage.getItem(settingsKey) || "{}");
       return saved?.language || "English";
     } catch { return "English"; }
   }
-  // The saved site language, or English.
+  // The saved site language or English
   function restoreInterface() {
     try { return localStorage.getItem(standaloneKey) || "English"; } catch { return "English"; }
   }
-  // Adds interface translations given as {language code: {English text: translation}}.
+  // Adds interface translations grouped by language
   function add(catalogs) {
     for (const code of Object.keys(words)) Object.assign(words[code], catalogs[code] || {});
   }
-  // Adds interface translations given as rows: English text -> [Ilocano, Spanish, Arabic].
+  // Adds interface translations given as rows in Ilocano and Spanish and Arabic order
   function addRows(rows) {
     for (const [en, row] of Object.entries(rows || {})) {
       ["ilo", "es", "ar"].forEach((code, i) => { if (row[i]) words[code][en] = row[i]; });
     }
   }
-  // Shows a notice when some text on the page has no translation and appears in English.
+  // Shows a notice when some text has no translation and appears in English
   function updateNotice() {
     if (!notice) return;
     let message = "";
@@ -66,7 +60,7 @@ window.AlertLocale = (() => {
     if (notice.textContent !== message) notice.textContent = message;
     notice.hidden = !message;
   }
-  // Translates one piece of interface text into the site language, filling in {placeholders}.
+  // Translates one piece of interface text into the site language and fills in values
   function t(key, params = {}) {
     let text = key;
     if (current.code !== "en") {
@@ -83,12 +77,12 @@ window.AlertLocale = (() => {
     ["data-i18n-placeholder", "placeholder"], ["data-i18n-label", "aria-label"], ["data-i18n-title", "title"]
   ];
   const selector = "[data-i18n]," + attrs.map(([marker]) => "[" + marker + "]").join(",");
-  // Translates every marked element (data-i18n and friends) inside a part of the page.
+  // Translates every marked element inside part of the page
   function apply(root = document) {
-    // Translates one marked element, remembering its English text so it can switch back.
+    // Translates one marked element and remembers its English so it can switch back
     function translateElement(el) {
       const initial = pendingOriginals.get(el) || {};
-      // The English text to translate: the marker's value, or the element's original text.
+      // The English text to translate
       const getKey = (marker, initialText) => {
         if (!Object.hasOwn(initial, marker)) initial[marker] = initialText.trim().replace(/\s+/g, " ");
         return el.getAttribute(marker) || initial[marker];
@@ -109,7 +103,7 @@ window.AlertLocale = (() => {
     if (root.matches?.(selector)) translateElement(root);
     root.querySelectorAll(selector).forEach(translateElement);
   }
-  // Rebuilds the site language menu.
+  // Rebuilds the site language menu
   function refreshPicker() {
     if (!picker) return;
     picker.replaceChildren(...locales.map(l => new Option(l.label, l.name)));
@@ -141,7 +135,7 @@ window.AlertLocale = (() => {
     updateNotice();
     window.dispatchEvent(new CustomEvent("alertgap:language", {detail:{language:selected, code:current.code, source}}));
   }
-  // Adds the site language menu to the header and translates the page.
+  // Adds the site language menu to the header and translates the page
   function mount() {
     const header = document.querySelector("header");
     if (!header || picker) return;
@@ -211,7 +205,7 @@ window.AlertLocale = (() => {
   });
   setSelected(restore());
   setCurrent(restoreInterface());
-  // Follows language changes made in another tab or restored by the back button.
+  // Follows language changes made in another tab or by the back button
   function followSavedLanguage() {
     const saved = restore();
     if (saved !== selected) setLanguage(saved, false, "restore");
@@ -221,7 +215,7 @@ window.AlertLocale = (() => {
   window.addEventListener("storage", event => {
     if (event.key === settingsKey || event.key === standaloneKey || event.key === null) followSavedLanguage();
   });
-  // Back navigation can restore the old DOM after a selection on another page.
+  // The back button can bring back an old page after a choice on another page
   window.addEventListener("pageshow", event => {
     if (event.persisted) followSavedLanguage();
   });

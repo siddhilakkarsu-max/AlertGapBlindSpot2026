@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- Old welcome page address that forwards to the main page -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -6,7 +7,7 @@
   <title>AlertGap home</title>
   <link rel="canonical" href="index.html">
   <script>
-    // This was the welcome page's original address. Keep bookmarks on the same section.
+    // This was the old welcome page address so it forwards bookmarks to the same section
     location.replace("index.html" + location.search + (location.hash || (new URLSearchParams(location.search).has("county") ? "#main" : "")));
   </script>
   <noscript><meta http-equiv="refresh" content="0; url=index.html"></noscript>

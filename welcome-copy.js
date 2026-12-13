@@ -1,4 +1,4 @@
-// Welcome-page interface. The English and Spanish warning excerpts retain the FCC wording.
+// Welcome page text and the warning excerpts keep the FCC wording
 (() => {
   const rows = {
     "Welcome to AlertGap": ["Naragsak nga idadanonmo iti AlertGap", "Te damos la bienvenida a AlertGap", "مرحبًا بك في AlertGap", "Bienvenue sur AlertGap"],

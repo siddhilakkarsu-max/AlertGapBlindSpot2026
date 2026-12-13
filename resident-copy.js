@@ -1,4 +1,4 @@
-// Interface labels only. Alert messages retain their original agency wording.
+// Interface labels only and alert messages keep their agency wording
 (() => {
   const rows = {
     "Show languages":["Ipakita dagiti pagsasao","Mostrar idiomas","عرض اللغات","Afficher les langues"],

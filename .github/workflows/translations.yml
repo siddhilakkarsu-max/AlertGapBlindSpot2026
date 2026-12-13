@@ -1,5 +1,4 @@
-# Rebuilds data/translations.json (the shared translation library) whenever a translation issue
-# or one of its comments changes. See scripts/build_translations.py for the review rules.
+# Rebuilds the shared translation library file whenever a translation issue or comment changes
 name: Update shared translations
 
 on:
@@ -9,7 +8,7 @@ on:
     types: [created, edited, deleted]
   workflow_dispatch:
 
-# Only one run at a time, so two quick comments can't overwrite each other's result.
+# Only one run at a time so two quick comments do not overwrite each other
 concurrency:
   group: shared-translations
   cancel-in-progress: false
@@ -20,7 +19,7 @@ permissions:
 
 jobs:
   build:
-    # Skip comments on pull requests and issues that aren't translations.
+    # Skip comments on pull requests and on issues that are not translations
     if: github.event_name == 'workflow_dispatch' || startsWith(github.event.issue.title, '[Translation]') || startsWith(github.event.changes.title.from, '[Translation]')
     runs-on: ubuntu-latest
     steps:

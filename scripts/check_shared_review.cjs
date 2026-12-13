@@ -1,4 +1,4 @@
-// Run against a local static server. Shared translations below are browser-only fixtures.
+// Browser test for shared translations using fake data that stays in the browser
 const assert = require("node:assert/strict");
 const {chromium} = require("playwright");
 

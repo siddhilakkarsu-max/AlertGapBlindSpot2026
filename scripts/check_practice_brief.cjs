@@ -1,4 +1,4 @@
-// Run against the local static site with Playwright. Fixtures stay in this browser.
+// Browser test for the practice and brief pages with test data that stays in this browser
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const templates = require('../data/fcc_templates.json').templates;
@@ -31,6 +31,7 @@ async function checkPracticeLayout(page) {
     const page = await browser.newPage({viewport:{width:320,height:720}});
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
+    // Opens a page of the local site
     const go = route => page.goto(new URL(route,base).href);
     const fire = templates.find(t => t.type === 'Fire Warning');
     const reviewed = {id:'gh-99', shared:true, githubUrl:'https://github.com/siddhilakkarsu-max/AlertGapBlindSpot2026/issues/99',
@@ -57,7 +58,7 @@ async function checkPracticeLayout(page) {
       await page.locator('input[name="'+name+'"][value="'+value+'"]').check();
     }
     await page.locator('#check-done').click();
-    // Picking Spanish alerts keeps the site in English (the site language is a separate menu).
+    // Picking Spanish alerts keeps the site in English
     assert.match(await page.locator('#check').innerText(),/4 of 4/);
     await page.reload();
     await page.locator('#check-summary').filter({hasText:'1 of 1'}).waitFor();
@@ -72,7 +73,7 @@ async function checkPracticeLayout(page) {
     assert.equal(await page.locator('#alert-text').innerText(),'');
     await go('brief.html');
     await page.locator('#comment').waitFor();
-    // Choosing Ilocano alerts on the practice page leaves the site language as it was.
+    // Picking Ilocano alerts on the practice page leaves the site language alone
     assert.equal(await page.locator('#site-language').inputValue(),'English');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     await page.locator('#comment').fill('Test comment');

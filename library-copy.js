@@ -1,5 +1,5 @@
-// Interface text for the translation library page in Ilocano, Spanish and Arabic.
-// Each entry is: English text -> [Ilocano, Spanish, Arabic]. AI-assisted; needs review by fluent speakers.
+// Translation library page text in Ilocano and Spanish and Arabic and AI assisted and waiting for
+// review
 window.AlertGapLibraryCopy = {
   "Find, add or review translations that people can reuse in future warnings.": ["Birukem, inayunmo wenno sukimatem dagiti patarus a mabalin nga usaren manen dagiti tattao kadagiti sumaruno a ballaag.","Busca, añade o revisa traducciones que otras personas puedan usar en futuros avisos.","ابحث عن ترجمات يمكن استخدامها في تحذيرات لاحقة، أو أضف ترجمة أو راجعها."],
   "Browse by language to find a translation to review.": ["Piliem ti pagsasao tapno makasarakka iti patarus a sukimaem.","Busca por idioma para encontrar una traducción que revisar.","تصفّح حسب اللغة للعثور على ترجمة تود مراجعتها."],

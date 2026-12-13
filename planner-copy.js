@@ -1,4 +1,4 @@
-// Planner interface labels in Ilocano, Spanish, Arabic and French.
+// Planner labels in Ilocano and Spanish and Arabic and French
 (() => {
   const labels = {
     "This map shows where people may need warnings in languages missing from the U.S. plan for phone alerts.": ["Ipakita daytoy a mapa no sadino a mabalin a kasapulan dagiti tattao ti ballaag kadagiti pagsasao nga awan iti plano ti Estados Unidos para kadagiti ballaag iti telepono.","Este mapa muestra dónde podrían hacer falta avisos en idiomas que el plan de EE. UU. para alertas por teléfono deja fuera.","تُظهر هذه الخريطة أين قد يحتاج الناس إلى تحذيرات بلغات لا تشملها الخطة الأمريكية لتنبيهات الهاتف.","Cette carte indique où des habitants pourraient avoir besoin d’alertes dans des langues absentes du programme américain d’alertes sur téléphone."],

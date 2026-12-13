@@ -1,5 +1,7 @@
+// Main page logic that lets a resident pick a county and keeps its live warnings up to date
 (() => {
   "use strict";
+  // Shortcut to find a page element
   const el = id => document.getElementById(id);
   const t = AlertLocale.t;
   const counties = new Map();
@@ -40,6 +42,7 @@
     message = key;
     el("find-msg").textContent = t(key);
   }
+  // Keeps the county in the page link in step with the choice
   function editURL(county) {
     const url = new URL(location.href);
     if (!url.searchParams.has("county")) return;
@@ -93,6 +96,7 @@
     el("jump-to-saved").hidden = !areas.size;
     return next;
   }
+  // Shows either the county picker or the chosen county and its warnings
   function render() {
     const picked = Boolean(place.county);
     const saved = areas.get(place.county);
@@ -158,6 +162,7 @@
     el("lookup-place").open = false;
     activate();
   }
+  // Saves the county and moves focus to it
   function selectCounty(row) {
     openCounty(row,areas.has(row.fips));
     el("current-area").focus();
@@ -180,6 +185,7 @@
     setAlertLanguage(place.language);
     activate();
   }
+  // Loads the county list for the search box with a retry button if it fails
   async function loadCounties() {
     el("retry-counties").hidden = true;
     showMessage("Loading counties…");

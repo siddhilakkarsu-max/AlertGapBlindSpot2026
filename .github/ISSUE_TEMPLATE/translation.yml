@@ -1,5 +1,4 @@
-# The GitHub form for adding a translation to the shared library.
-# scripts/build_translations.py reads the issues made with it.
+# GitHub form people fill in to add a translation to the shared library
 name: Translation of an FCC alert
 description: Add a community translation of one of the 18 FCC emergency alert templates. Two other people must approve it.
 title: "[Translation] "

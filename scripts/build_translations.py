@@ -1,24 +1,5 @@
-"""
-Build data/translations.json, the shared translation library, from GitHub issues.
-
-How the shared library works
-  - Each translation is a GitHub issue made with the "Translation of an FCC alert" form
-    (.github/ISSUE_TEMPLATE/translation.yml). The issue author is the translator.
-  - Reviewers are GitHub accounts, so every reviewer is a real, signed-in person.
-    They comment:
-        /approve <review code shown in the library>
-        /flag <what is wrong>
-  - To change the wording, someone comments /revise with the new text on the lines below.
-    That makes a new version and clears all earlier approvals and flags.
-  - Approved = 2 approvals of the current version from 2 different accounts, neither of which
-    wrote the current version (the issue author, or whoever made the latest revision).
-  - Any flag on the current version, or broken fill-in parts ([LOCATION], [TIME], ...), means
-    "flagged" (needs fixing). Closed issues are left out (withdrawn).
-These are the same rules as records.js uses for translations kept in one browser.
-
-Run by .github/workflows/translations.yml whenever an issue or comment changes. To test without
-GitHub:  python scripts/build_translations.py --fixture tests/fixture_issues.json
-"""
+# Builds the shared translation library file from GitHub issues where each issue is one
+# translation and reviewers approve it in comments
 
 import hashlib
 import json
@@ -39,8 +20,8 @@ FULL_WIDTH = re.compile("[［］【】〔〕「」]")
 
 # GitHub API
 
+# Gets every page of a GitHub list
 def api(path, token):
-    """GET every page of a GitHub REST API list."""
     out, url = [], f"https://api.github.com{path}{'&' if '?' in path else '?'}per_page=100"
     while url:
         req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}",
@@ -53,8 +34,8 @@ def api(path, token):
     return out
 
 
+# Open translation issues each with its comments in order
 def fetch_issues(repo, token):
-    """Open translation issues, each with its comments in order."""
     issues = [i for i in api(f"/repos/{repo}/issues?state=open", token)
               if "pull_request" not in i and i["title"].startswith("[Translation]")]
     for i in issues:
@@ -62,10 +43,10 @@ def fetch_issues(repo, token):
     return issues
 
 
-# Review rules (the same as records.js)
+# Review rules which match the records file
 
+# Reads the answers out of a GitHub issue form
 def parse_form(body):
-    """Issue form bodies look like '### Alert type\\n\\nFire Warning\\n\\n### Language ...'."""
     fields = {}
     for part in re.split(r"^### ", body or "", flags=re.M)[1:]:
         label, _, value = part.partition("\n")
@@ -75,7 +56,7 @@ def parse_form(body):
     return fields
 
 
-# Counts each bracketed part in a text, e.g. {"[LOCATION]": 2}.
+# Counts each bracketed part in a text
 def count_placeholders(text):
     counts = {}
     for m in re.findall(r"\[[^\]\n]*\]", text or ""):
@@ -83,8 +64,8 @@ def count_placeholders(text):
     return counts
 
 
+# The same fill in check as the records file
 def placeholder_problems(english, translation):
-    """Same check as placeholderProblems() in records.js."""
     want, have = count_placeholders(english), count_placeholders(translation)
     problems = []
     for p, n in want.items():
@@ -102,18 +83,18 @@ def placeholder_problems(english, translation):
     return problems
 
 
-# A short code that ties a review to one exact wording, so editing the text later doesn't keep old approvals.
+# A short code that ties a review to one exact wording so later edits drop old approvals
+# Ties a review to this issue and wording and language and revision even if someone edits it
+# later
 def review_code(rec, revision):
-    # Bind a review to this issue, wording, language and revision, even when a
-    # GitHub user edits the issue or an existing revision comment in place.
     fields = [rec[k] for k in ("id", "type", "english", "language", "dialect",
                                "translation", "version")]
     message = json.dumps([fields, revision], ensure_ascii=False).encode("utf-8")
     return hashlib.sha256(message).hexdigest()[:12]
 
 
+# One shared record from one issue and its comments or nothing if the form is unusable
 def build_record(issue, templates):
-    """One shared record from one issue and its comments, or None if the form is unusable."""
     f = parse_form(issue.get("body"))
     english = templates.get(f.get("type", ""))
     if not english or not f.get("language") or not f.get("translation"):
@@ -123,13 +104,13 @@ def build_record(issue, templates):
         "id": f"gh-{issue['number']}", "shared": True, "githubUrl": issue["html_url"],
         "type": f["type"], "templateVersion": TEMPLATE_VERSION, "english": english,
         "language": f["language"], "dialect": f.get("dialect", ""), "translation": f["translation"],
-        # Only plain web links: issue text is public input, and a javascript: link could run code.
+        # Only plain web links because issue text is public and other links could run code
         "sourceUrl": f.get("sourceUrl", "") if re.match(r"https?://", f.get("sourceUrl", "")) else "",
         "submitter": author, "version": 1,
         "approvals": [], "flags": [],
         "history": [{"at": issue["created_at"], "by": author, "action": "submitted"}],
     }
-    writer = author                      # who wrote the current version
+    writer = author  # Who wrote the current version
     rec["reviewCode"] = review_code(rec, issue["created_at"])
     for c in issue.get("comments_list", []):
         who, text, at = c["user"]["login"], (c.get("body") or "").strip(), c["created_at"]
@@ -148,7 +129,7 @@ def build_record(issue, templates):
         elif text == f"/approve {rec['reviewCode']}":
             done = {r["name"] for r in rec["approvals"] + rec["flags"]}
             if who in (writer, author) or who in done:
-                continue                 # no self-review, no reviewing the same version twice
+                continue  # No reviewing your own work and no reviewing the same version twice
             rec["approvals"].append({"name": who, "at": at})
             rec["history"].append({"at": at, "by": who, "action": f"approved version {rec['version']}"})
         elif command == "/flag":
@@ -166,7 +147,7 @@ def build_record(issue, templates):
     return rec
 
 
-# Reads the issues (or a test file), builds the shared records and saves data/translations.json if it changed.
+# Reads the issues and builds the records and saves the library file if it changed
 def main():
     templates = {t["type"]: t["english"]
                  for t in json.load(open(os.path.join(DATA, "fcc_templates.json"), encoding="utf-8"))["templates"]}

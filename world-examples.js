@@ -1,6 +1,5 @@
-// AlertGap wrote these conditional examples for translation review. IFRC is the
-// source of the safety guidance, not the author or issuer of an AlertGap alert.
-// See source catalog G025, "IFRC and Save the Children • disaster safety messages".
+// Example warnings we wrote for translation review using IFRC safety guidance and IFRC did not
+// write or issue them
 window.AlertGapWorld = (() => {
   const examples = [
     {
@@ -47,22 +46,24 @@ window.AlertGapWorld = (() => {
     }
   ];
 
+  // Adds the place line to the top of an example
   const withArea = wording => "[LOCATION]\n\n" + wording;
   const templates = examples.map(({type, version, wording}) => ({type, version, english: withArea(wording.English)}));
   const languages = Object.keys(examples[0].wording);
+  // Finds the example for an alert type
   const find = type => examples.find(example => example.type === type);
   const languageAliases = {
     en: "English", ingles: "English", inglês: "English", anglais: "English",
     ja: "Japanese", 日本語: "Japanese", sw: "Swahili", kiswahili: "Swahili"
   };
 
-  // The source of the safety guidance behind an example warning (IFRC).
+  // The source of the safety guidance behind an example
   function source(type) {
     const example = find(type);
     return example ? {agency: "IFRC preparedness guidance", url: example.url} : null;
   }
 
-  // An example warning in the given language: the English original or an AI draft for review.
+  // An example warning in a language which is the English or an AI draft for review
   function translation(type, language) {
     const example = find(type);
     if (!example) return null;
@@ -76,12 +77,12 @@ window.AlertGapWorld = (() => {
       source: original ? "AlertGap" : "AI draft translation (needs speaker review)", url: example.url};
   }
 
-  // Puts the chosen area into the example warning text.
+  // Puts the chosen area into the example warning
   function render(text, area) {
     return text.replaceAll("[LOCATION]", () => area);
   }
 
-  // These examples carry no claim about a country's forecast or measured risk.
+  // These examples say nothing about a country forecast or risk
   function ranks(place, list = templates) {
     return list.map(template => ({template, hazard: null, score: null}));
   }

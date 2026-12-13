@@ -1,5 +1,5 @@
-// Interface copy only. Government messages and community submissions retain their original wording.
-// Entries are ordered Ilocano, Spanish, Arabic.
+// Interface text only in Ilocano and Spanish and Arabic order while government messages keep their
+// own wording
 window.AlertGapSiteCopy = {
   "A printable report on where more warning translations are needed.": ["Maysa a report a mabalin nga imprentaen maipapan kadagiti lugar a kasapulan ti ad-adu a patarus dagiti ballaag.","Un informe para imprimir que muestra dónde hacen falta más traducciones de avisos.","تقرير قابل للطباعة يوضح أين تزداد الحاجة إلى ترجمة التحذيرات."],
   "For a local report, pick a county on the map and open its brief.": ["Para iti lokal a report, piliem ti kondado iti mapa ken luktam ti reportna.","Para ver un informe local, elige un condado en el mapa y abre su informe.","للاطلاع على تقرير محلي، اختر مقاطعة على الخريطة وافتح تقريرها."],

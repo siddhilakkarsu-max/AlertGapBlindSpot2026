@@ -1,6 +1,5 @@
-// "My place": the county and preferred language a person saves, kept in this browser only.
-// Shared by the map, the practice alert, the translation library and the gap brief.
-// Nothing is sent anywhere.
+// My place is the county and language a person saves and it stays in this browser and is never
+// sent anywhere
 
 const PREFS_KEY = "alertgap-my-place";
 
@@ -60,6 +59,7 @@ const ResidentAreas = (() => {
 
 // Older bookmarks and saved places can have a county code without its name.
 let countyNamesRequest;
+// Looks up a county name from its code
 async function countyDisplayName(fips) {
   if (!/^\d{5}$/.test(fips)) return "";
   if (!countyNamesRequest) {
@@ -72,7 +72,7 @@ async function countyDisplayName(fips) {
   return names[fips] || "";
 }
 
-// Returns {fips, name, lang} or null if nothing is saved (or storage is blocked).
+// Returns the saved place or nothing
 function loadPrefs() {
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS_KEY));
@@ -88,7 +88,7 @@ function loadPrefs() {
   }
 }
 
-// Saves the place and language, then redraws the "My place" bar.
+// Saves the place and language and redraws the my place bar
 function savePrefs(p) {
   try {
     localStorage.setItem(PREFS_KEY, JSON.stringify(p));
@@ -102,7 +102,7 @@ function savePrefs(p) {
   showMyPlace();
 }
 
-// Forgets the saved place and language.
+// Forgets the saved place and language
 function clearPrefs() {
   try {
     const previous = loadPrefs(), key = "alertgap-check-preferences";
@@ -118,7 +118,7 @@ function clearPrefs() {
   showMyPlace();
 }
 
-// The small bar under the header on pages that have <div id="my-place">.
+// The small my place bar under the header
 async function showMyPlace() {
   const box = document.getElementById("my-place");
   if (!box) return;
@@ -126,9 +126,11 @@ async function showMyPlace() {
   if (!p) { box.innerHTML = ""; box.hidden = true; return; }
   const countyName = p.name && p.name !== p.fips ? p.name : await countyDisplayName(p.fips);
   if (loadPrefs()?.fips !== p.fips) return;
+  // Makes text safe to put into the page
   const esc = s => String(s).replace(/[&<>"']/g, ch =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
   box.hidden = false;
+  // A translated label made safe for the page
   const label = key => esc(window.AlertLocale?.t(key) || key);
   box.innerHTML = `<span>${label("Saved county")}${countyName ? ` · <strong dir="auto">${esc(countyName)}</strong>` : ""}</span>
     ${p.lang ? `<span>${label("Alert language")} · <strong dir="auto">${esc(p.lang)}</strong></span>` : ""}

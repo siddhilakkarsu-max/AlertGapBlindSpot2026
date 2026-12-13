@@ -1,13 +1,12 @@
-// Short, bilingual excerpts from published ECCC warning examples. The city line
-// is supplied by the checker. This catalogue is never a live warning source.
+// Short bilingual excerpts from published Canadian warning examples and never a live warning
+// source
 window.AlertGapCanada = (() => {
   const agency = "Environment and Climate Change Canada";
   const geographySource = {
     title: "Government of Canada · Provinces, territories and cities",
     url: "https://www.canada.ca/en/immigration-refugees-citizenship/corporate/publications-manuals/discover-canada/read-online/canadas-regions.html"
   };
-  // Example cities, including each provincial/territorial capital. Additional
-  // city/province pairs can be checked in Statistics Canada table 17-10-0155-01.
+  // Example Canadian cities including each provincial and territorial capital
   const regions = [
     {code:"AB", name:"Alberta", cities:["Calgary", "Edmonton"]},
     {code:"BC", name:"British Columbia", cities:["Vancouver", "Victoria"]},
@@ -44,13 +43,13 @@ window.AlertGapCanada = (() => {
   ];
   const templates = examples.map(({type, english, version}) => ({type, english, version}));
 
-  // The government source for a Canadian example warning.
+  // The government source for a Canadian example warning
   function source(type) {
     const example = examples.find(entry => entry.type === type);
     return example ? {agency, url: example.url} : null;
   }
 
-  // The English or French wording of a Canadian example warning, or null for other languages.
+  // The English or French wording of a Canadian example or nothing for other languages
   function translation(type, language) {
     const example = examples.find(entry => entry.type === type);
     if (!example) return null;
@@ -64,12 +63,12 @@ window.AlertGapCanada = (() => {
     };
   }
 
-  // Puts the chosen place into the example warning text.
+  // Puts the chosen place into the example warning
   function render(text, city) {
     return text.replaceAll("[LOCATION]", () => city);
   }
 
-  // ECCC supplies these examples but no city-level risk rankings in the pilot.
+  // Canada gives these examples but no city level risk rankings
   function ranks(place, list = templates) {
     return list.map(template => ({template, hazard: null, score: null}));
   }

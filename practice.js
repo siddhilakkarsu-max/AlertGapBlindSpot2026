@@ -1,7 +1,9 @@
-// Practice always uses an example. URL parameters only select a template or place.
+// Practice always uses an example and the link only picks a message or place
 (() => {
+  // Shortcut to find a page element
   const el = id => document.getElementById(id);
   const t = AlertLocale.t;
+  // Makes text safe to put into the page
   const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const params = new URLSearchParams(location.search);
   const catalog = AlertTemplates;
@@ -10,11 +12,11 @@
   const speechCodes = {English:"en",Arabic:"ar",French:"fr",German:"de",Hindi:"hi",Italian:"it",Korean:"ko",
     "Haitian Creole":"ht",Portuguese:"pt",Russian:"ru",Spanish:"es",Tagalog:"fil",Vietnamese:"vi",
     "Chinese (Simplified)":"zh-Hans","Chinese (Traditional)":"zh-Hant",Ilocano:"ilo",Hmong:"hmn",Somali:"so",Navajo:"nv"};
-  // The language tag the browser's voices use for a language name, e.g. "Spanish" -> "es".
+  // The language code the browser voices use for a language name
   function languageTag(name) {
     if (speechCodes[name]) return speechCodes[name];
     if (/^[a-z]{2,3}(-[a-zA-Z0-9]{2,8})*$/.test(name)) return name;
-    // Saved community languages can be written as names, e.g. "Japanese".
+    // Saved languages can be written as names
     try {
       const names = new Intl.DisplayNames(["en"], {type:"language",fallback:"none"});
       for (const v of window.speechSynthesis?.getVoices() || []) {
@@ -23,7 +25,7 @@
     } catch { /* Invalid or unavailable voice tags. */ }
     return "";
   }
-  // Redraws the alert when the alert language changes (here or in another tab).
+  // Redraws the alert when the alert language changes here or in another tab
   const languageChanged = () => {
     if (!search) return;
     chosenLanguage = catalog.canonicalLanguage(AlertLocale.language());
@@ -35,13 +37,13 @@
   };
   window.addEventListener("alertgap:language", languageChanged);
 
-  // Fetches a JSON data file, or fails if it's missing.
+  // Fetches a data file or fails if it is missing
   async function json(url) {
     const r = await fetch(url);
     if (!r.ok) throw Error("Unavailable");
     return r.json();
   }
-  // Loads the data, picks the county and language from the address or the saved place, and shows the alert.
+  // Loads the data and picks the county and language and shows the alert
   async function start() {
     const [library, geography, evidence, shared] = await Promise.all([
       json("data/fcc_templates.json"),json("data/counties.json"),
@@ -65,18 +67,18 @@
     if (AlertLocale.language() !== chosenLanguage) AlertLocale.setLanguage(chosenLanguage);
     languageChanged();
   }
-  // Picks the alert to show: the one asked for, else the riskiest one for the county.
+  // Picks the alert to show which is the one asked for or else the riskiest one for the county
   function setTemplate(type) {
     const best = catalog.ranks(county,templates).find(item => item.score != null);
     el("type").value = templates.some(x => x.type === type) ? type : best?.template.type || "Tornado Warning";
   }
-  // Language suggestions for the language box.
+  // Language suggestions for the language box
   function suggestions() {
     const named = (localEvidence[county?.fips] || []).map(x => x.language);
     const languages = new Set([...named,chosenLanguage,"English",...catalog.languages,...records.filter(r => (r.country || "US") === "US").map(r => r.language)]);
     el("practice-languages").replaceChildren(...[...languages].map(l => new Option(l)));
   }
-  // Keeps the address in sync so the current practice alert can be shared as a link.
+  // Keeps the link in sync so the practice alert can be shared
   function updateUrl() {
     const q = new URLSearchParams({type:el("type").value, lang:chosenLanguage});
     if (county) q.set("county",county.fips);
@@ -97,7 +99,8 @@
     el("lang").value = AlertLocale.language();
   });
 
-  // Shows the alert in the chosen language: official wording, an approved community translation, or English.
+  // Shows the alert in the chosen language using official wording or an approved community
+  // translation or English
   function show() {
     window.speechSynthesis?.cancel();
     current = null;
@@ -147,7 +150,7 @@
     audioState(); showCheckSummary();
   }
 
-  // A browser voice that can read the current alert's language, or null.
+  // A browser voice that can read this language or nothing
   function voiceForCurrent() {
     if (!current?.translated || !("SpeechSynthesisUtterance" in window)) return null;
     const tag = languageTag(current.lang).toLowerCase();
@@ -161,7 +164,7 @@
       return tag && (code === tag || code.startsWith(tag+"-"));
     });
   }
-  // Turns the Listen button on or off depending on whether a voice exists.
+  // Turns the listen button on or off depending on whether a voice exists
   function audioState() {
     const voice = voiceForCurrent();
     el("listen").disabled = !voice;
@@ -195,7 +198,7 @@ const ACTIONS = {
   boil: ["♨️", "Boil water before using it"], calllocal: ["📞", "Call emergency services at their local number"],
   nothing: ["👍", "Nothing, no action needed"],
 };
-// The right answers for each FCC template, taken from the template's own wording.
+// The right answers for each FCC message taken from its own wording
 const ANSWERS = {
   "Tornado Emergency": ["tornado", "shelter"], "Tornado Warning": ["tornado", "shelter"],
   "Flash Flood Emergency": ["flood", "avoidTravel"], "Flash Flood Warning": ["flood", "avoidTravel"],
@@ -209,7 +212,7 @@ const ANSWERS = {
 };
 
 
-  // A shuffled copy of a list.
+  // A shuffled copy of a list
   function shuffled(items) {
     const out = items.slice();
     for (let i=out.length-1;i>0;i--) {
@@ -218,7 +221,7 @@ const ANSWERS = {
     }
     return out;
   }
-  // One understanding-check question: the right answer plus three others, shuffled.
+  // One understanding question with the right answer and three others shuffled
   function question(key,label,answer,choices) {
     const distractors = shuffled(Object.keys(choices).filter(k => k !== answer)).slice(0,3);
     return '<fieldset class="check-q"><legend>'+esc(t(label))+"</legend>"+shuffled([answer,...distractors]).map(k =>
@@ -236,7 +239,7 @@ const ANSWERS = {
       const places = Object.fromEntries([current.place,...["Demo Valley","Demo Harbor","Demo Ridge"].filter(p => p!==current.place)].map(p => [p,["",p]]));
       quiz.push(["place","Which place is affected?",current.place,places]);
     }
-    // Hazmat gives the release time, not a deadline.
+    // Hazardous materials alerts give a release time and not a deadline
     if (/until \[TIME\]/i.test(current.english)) {
       const deadline = catalog.render("[TIME]",current.place);
       const times = Object.fromEntries([deadline,"08:00 (demo day)","12:00 (demo day)","21:00 (demo day)"].map(x => [x,["",x]]));
@@ -264,7 +267,7 @@ const ANSWERS = {
       showCheckSummary();
     };
   });
-  // Shows how many understanding checks on this device got every answer right.
+  // Shows how many understanding checks on this device got every answer right
   function showCheckSummary() {
     if (!current?.translated) return;
     const s = checkSummary(current.type,current.lang,current.version,current.recordId);

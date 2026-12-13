@@ -1,4 +1,4 @@
-/* The tool pages keep their native controls, data colors and print layout. */
+/* Tool pages keep their normal controls and data colors and print layout */
 @media screen {
   body, body.checker {
     background: #f8f7f4;
@@ -188,7 +188,7 @@
   main .phone-title, main .demo-label, main .badge { border: 1px solid CanvasText; }
 }
 
-/* Home page buttons, tool cards and help boxes use the same colors as the rest of the interface. */
+/* Buttons and tool cards and help boxes use the same colors as the rest of the site */
 @media screen {
   .big-button { background: var(--tool-accent); border-color: var(--tool-accent); }
   .big-button:hover { background: #7a361f; }

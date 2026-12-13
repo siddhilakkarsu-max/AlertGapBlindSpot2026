@@ -1,4 +1,4 @@
-// French interface copy. Official alert text comes from its agency catalog.
+// French interface text while official alert text comes from each agency
 window.AlertGapFrenchCopy = {
   "Find, add or review translations that people can reuse in future warnings.": "Trouvez, ajoutez ou relisez des traductions qui pourront servir dans de futures alertes.",
   "Browse by language to find a translation to review.": "Choisissez une langue pour trouver une traduction à relire.",

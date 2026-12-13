@@ -1,4 +1,4 @@
-// Run against the local static site with Playwright. All alert fixtures stay inside the test browser.
+// Browser test for live alerts with fake alerts that stay inside the test browser
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 
@@ -59,6 +59,7 @@ async function checkResidentJourney(browser, base) {
         expires:new Date(Date.now() + 3600000).toISOString()
       }}]}});
     });
+    // Picks a county by name
     const choose = async name => {
       await page.locator("#search").fill(name.split(",")[0]);
       await page.locator("#county-matches").getByRole("button",{name,exact:true}).click();
@@ -171,6 +172,7 @@ async function checkResidentJourney(browser, base) {
     page.on("pageerror", e => errors.push(e.message));
     const now = new Date("2026-01-01T00:00:00Z");
     await page.clock.install({time:now});
+    // Makes a fake alert
     const make = (id, extra) => ({id:"urn:test:"+id, event:"Flood Warning", status:"Actual",
       language:"en-US",messageType:"Alert",geocode:{SAME:["015009"]},senderName:"Test agency",
       areaDesc:"East Maui",description:"Fixture description",instruction:"Fixture instruction",
@@ -187,13 +189,14 @@ async function checkResidentJourney(browser, base) {
     await page.goto(base);
     await page.evaluate(() => {
       localStorage.setItem("alertgap-check-preferences",JSON.stringify({country:"US",county:"15009",language:"Ilocano"}));
-      // The site language is its own setting now; choose Ilocano so the Ilocano status text is tested.
+      // The site language is its own setting so pick Ilocano to test the Ilocano text
       localStorage.setItem("alertgap-interface-language","Ilocano");
     });
-    // Home stays the entry point for a returning resident, too.
+    // The main page is also where a returning resident starts
     await page.goto(base);
     await page.locator("main a.primary-action[href='alerts.html']").click();
     const cards = page.locator("#resident-list article");
+    // True when a value shows in the warning list
     const has = value => page.locator("#resident-list").getByText(value,{exact:true}).first().waitFor();
     await has("Ilocano fixture");
     assert.equal(await cards.count(),1);
@@ -210,7 +213,7 @@ async function checkResidentJourney(browser, base) {
     await has("Revised fixture");
     assert.equal(await cards.count(),1);
     await page.evaluate(() => {
-      // Stand-in for an installed on-device language pack.
+      // Stands in for a language pack installed on the device
       Object.defineProperty(window,"Translator",{configurable:true,value:{
         availability:async () => "available",
         create:async () => ({translate:async s => "Translated fixture: "+s,destroy(){}})
@@ -243,7 +246,7 @@ async function checkResidentJourney(browser, base) {
     await page.reload();
     await page.getByText("Live weather coverage is currently US only.").waitFor();
     assert.equal(await cards.count(),0);
-    // A newer international choice must hide any old US saved-place banner.
+    // A newer choice outside the United States must hide the old saved place banner
     await page.evaluate(() => localStorage.setItem("alertgap-my-place",JSON.stringify({fips:"06085",name:"Santa Clara County, California",lang:"Spanish"})));
     await page.reload();
     assert.equal(await page.locator("#my-place").isVisible(),false);

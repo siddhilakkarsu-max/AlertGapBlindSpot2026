@@ -1,8 +1,7 @@
-// "Warnings right now for your county" on the home page.
-// Shows the active National Weather Service warnings for the saved county, with the agency's own
-// translation or an on-device machine translation (labeled) when one is available.
+// Warnings right now for your county which shows live National Weather Service warnings with the
+// agency translation or a labeled machine translation
 window.ResidentAlerts = (() => {
-  // Adds an element with the given text to a parent element, and returns it.
+  // Adds an element with some text to a parent and returns it
   const text = (parent, tag, value) => {
     const node = document.createElement(tag);
     node.textContent = value;
@@ -10,9 +9,10 @@ window.ResidentAlerts = (() => {
     return node;
   };
   const cacheKey = "alertgap-last-local-alerts-v1";
+  // Reads a saved value or nothing
   const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
   let previous = "";
-  // The saved country, county and alert language the warnings are shown for.
+  // The saved country and county and alert language
   function selection() {
     const settings = read("alertgap-check-preferences") || {};
     const saved = loadPrefs();
@@ -22,7 +22,7 @@ window.ResidentAlerts = (() => {
     return {country:settings.country || "US", county:saved?.fips, name,
       language:settings.language || saved?.lang || AlertLocale.language()};
   }
-  // The language code for a language name, used to match an agency's own translation.
+  // The language code for a language name
   function languageCode(name) {
     const codes = {English:"en", Ilocano:"ilo", Spanish:"es", French:"fr", Arabic:"ar", Hmong:"hmn", Hawaiian:"haw",
       German:"de", Korean:"ko", Japanese:"ja", Vietnamese:"vi", Tagalog:"tl", Italian:"it", Hindi:"hi",
@@ -40,8 +40,9 @@ window.ResidentAlerts = (() => {
     if (Object.hasOwn(aliases,folded)) return aliases[folded];
     return /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(name) ? name : "";
   }
+  // Formats a time for the site language
   const formatTime = value => new Date(value).toLocaleString(AlertLocale.code(), {year:"numeric", month:"short", day:"numeric", hour:"numeric", minute:"2-digit", timeZoneName:"short"});
-  // Writes an alert's headline, description and instructions into a box, in the given language.
+  // Writes an alert headline and description and instructions into a box
   function body(box, a, lang) {
     const content = document.createElement("div");
     content.lang = lang;
@@ -51,14 +52,13 @@ window.ResidentAlerts = (() => {
     }
     box.append(content);
   }
-  // The official National Weather Service page for an alert, or an empty string.
+  // The official weather service page for an alert or an empty string
   function officialURL(a) {
     const id = a.id || a["@id"] || "";
     const urn = id.replace(/^https:\/\/api\.weather\.gov\/alerts\//,"");
     return /^urn:[a-z0-9:._-]+$/i.test(urn) ? "https://api.weather.gov/alerts/" + encodeURI(urn) : "";
   }
-  // Cache only agency wording for identifiers still present in this county's
-  // last successful result. Keep machine output out of the agency cache.
+  // Only caches agency wording for alerts still active in this county and never machine output
   function cachedWording(url, target, wording) {
     const saved = read(cacheKey);
     if (!url || !Array.isArray(saved?.alerts) || !saved.alerts.some(alert => officialURL(alert) === url)) return null;
@@ -68,13 +68,12 @@ window.ResidentAlerts = (() => {
     saved.translations[url][target] = wording;
     try { localStorage.setItem(cacheKey, JSON.stringify(saved)); } catch { /* Offline storage is optional. */ }
   }
-  // Match the language on the same CAP message. Template examples cannot
-  // supply the place, instructions or deadline of a live incident.
+  // Matches the language within the same alert message
   async function translation(box, a, language, source, target, url) {
     const t = AlertLocale.t;
     const note = text(box, "p", t("Checking for a translation…"));
     if (target && url) {
-      // Shows the agency's own translation of an alert.
+      // Shows the agency translation of an alert
       function displayAgency(wording) {
         note.textContent = t("Agency translation") + " · " + language;
         body(box,wording,target);
@@ -85,6 +84,7 @@ window.ResidentAlerts = (() => {
         const raw = await AlertGapLive.read(url,"application/cap+xml","text",8000);
         const xml = new DOMParser().parseFromString(raw, "application/xml");
         const cap = xml.documentElement;
+        // Reads one field from an alert message
         const field = (node, key) => [...node.children].find(x => x.localName === key)?.textContent.trim() || "";
         const candidates = [...cap.children].filter(el => el.localName === "info" && matches(field(el,"language") || "en-US", target));
         const info = candidates.length === 1 ? candidates[0] : null;
@@ -128,7 +128,7 @@ window.ResidentAlerts = (() => {
     };
     if (availability === "available") button.click();
   }
-  // True if an alert's language matches the language wanted (e.g. es-US matches Spanish).
+  // True if an alert language matches the one wanted
   function matches(source, target) {
     if (!target) return false;
     try {
@@ -137,7 +137,7 @@ window.ResidentAlerts = (() => {
         (!wanted.region || wanted.region === actual.region);
     } catch { return source.toLowerCase() === target.toLowerCase(); }
   }
-  // One warning card: event, sender, area, end time, wording and translation if available.
+  // One warning card with the event and sender and area and end time and wording
   function card(a, language) {
     const article = document.createElement("article"), t = AlertLocale.t;
     text(article,"h3",a.event);
@@ -154,7 +154,7 @@ window.ResidentAlerts = (() => {
     if (url) text(article,"a",t("National Weather Service")).href = url;
     return article;
   }
-  // Shows this county's warnings and labels the last saved result if the feed is unavailable.
+  // Shows this county warnings and labels the last saved result if the feed is down
   function render(p, snapshot, checked, failed) {
     const t = AlertLocale.t;
     const list = document.getElementById("resident-list"), note = document.getElementById("resident-status");

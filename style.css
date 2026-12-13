@@ -1,8 +1,6 @@
-/* AlertGap styles, shared by every page.
-   Order: page basics, map page, forms and buttons, tables, translation library,
-   county card extras, gap brief, practice alert. Print styles are inside the gap brief part. */
+/* Styles shared by every page */
 
-/* Page basics: body, header, navigation, page width */
+/* Page basics */
 body {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -40,7 +38,7 @@ nav a.active { color: #1d2733; font-weight: 600; border-bottom: 2px solid #9a341
 main { max-width: 1200px; margin: 0 auto; padding: 20px 24px 48px; }
 main.narrow { max-width: 720px; }
 
-/* Map page: intro text, map and county card side by side, county shapes, legend */
+/* Map page */
 .intro { font-size: 17px; max-width: 780px; }
 
 .layout { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
@@ -82,7 +80,7 @@ button {
 }
 button.secondary { background: #ffffff; color: #1f3a5f; border: 1px solid #1f3a5f; }
 
-/* Tables (top-25, live alerts) and small gray notes */
+/* Tables and small gray notes */
 .table-box { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e6e9ed; }
@@ -90,7 +88,7 @@ th { color: #4a5563; }
 
 .note { font-size: 13px; color: #4a5563; }
 
-/* Translation library: each record, its status badge, flags and review box */
+/* Translation library records and their status badges and review boxes */
 .entry { border-top: 1px solid #e6e9ed; padding: 12px 0; }
 .entry-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .english { color: #4a5563; margin: 6px 0; }
@@ -104,7 +102,7 @@ th { color: #4a5563; }
 
 .review { margin-top: 8px; max-width: 420px; }
 .review label { font-weight: 500; }
-/* Margins of error, reliability flags, local evidence, sources, export/import */
+/* Margins of error and reliability flags and sources and export and import */
 .moe { color: #4a5563; font-size: 0.85em; }
 .flag { font-size: 12px; background: #fef3c7; color: #78350f; padding: 1px 6px; border-radius: 8px; }
 #details li { margin-bottom: 6px; }
@@ -117,7 +115,7 @@ th { color: #4a5563; }
 details { margin-top: 8px; }
 summary { cursor: pointer; color: #1f3a5f; }
 .history { font-size: 13px; color: #4a5563; }
-/* Live alert box on a county card, language buttons, library banner and checklist */
+/* Live alert box and language buttons and library banner and checklist */
 .live-box { border: 1px solid #f0b4a8; background: #fff5f2; border-radius: 6px; padding: 8px 12px; margin: 8px 0; }
 .live-box h4 { margin: 4px 0; color: #9a3412; }
 button.link { margin: 0; padding: 0; background: none; color: #1f3a5f; text-decoration: underline; font: inherit; text-align: left; }
@@ -137,7 +135,7 @@ button.small { padding: 4px 10px; font-size: 13px; }
 .ph.missing { background: #fdecea; color: #8a1c1c; }
 .ph-problems { margin: 4px 0 0; padding-left: 18px; color: #8a1c1c; }
 
-/* gap brief */
+/* Gap brief */
 .brief .toolbar { display: flex; gap: 16px; align-items: center; }
 .brief .kicker { text-transform: uppercase; letter-spacing: .04em; font-size: 12px; color: #4a5563; margin-bottom: 0; }
 .brief h2 { margin-top: 4px; }
@@ -175,7 +173,7 @@ button.small { padding: 4px 10px; font-size: 13px; }
 .phone-english { font-size: 14px; color: #4a5563; }
 .alert-status { margin-top: 12px; }
 
-/* "My place" bar under the header, and the save form on a county card */
+/* My place bar and the save form on a county card */
 .my-place { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 8px 24px; background: #f1f5fa; font-size: 14px; border-bottom: 1px solid #e3e7ee; }
 .my-place[hidden] { display: none; }
 .my-place button.link { color: #4a5563; }
@@ -196,11 +194,11 @@ button.small { padding: 4px 10px; font-size: 13px; }
 .inset-frame { fill: none; stroke: #b8bfc9; stroke-width: 0.6; }
 .inset-label { font-size: 8px; fill: #4a5563; }
 
-/* Shared (GitHub) vs this-browser records */
+/* Shared records compared with records in this browser */
 .badge.shared { background: #e0ecff; color: #1f3a5f; }
 .badge.local { background: #eef1f5; color: #4a5563; }
 
-/* Home page: intro, search, county card, tool cards, folded sections */
+/* Main page intro and search and county card and tool cards */
 .logo { margin: 0; font-size: 22px; font-weight: 700; color: #9a3412; text-decoration: none; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 main.home { max-width: 960px; }
@@ -249,11 +247,11 @@ details.more > summary { font-weight: 600; padding: 6px 0; cursor: pointer; }
 }
 @media (max-width: 480px) { .tool-grid { grid-template-columns: 1fr; } }
 
-/* "How to use this page" box at the top of each tool */
+/* How to use this page box at the top of each tool */
 .howto { background: #f7f9fc; border: 1px solid #e3e7ee; border-radius: 10px; padding: 8px 16px; margin: 0 0 16px; }
 .howto summary { font-weight: 600; cursor: pointer; padding: 4px 0; }
 .howto ol { margin: 6px 0 8px; padding-left: 22px; }
 .howto li { margin: 4px 0; }
 @media print { .howto { display: none; } }
-/* The help box spans the full width on pages laid out in columns (practice alert, checker). */
+/* The help box spans the full width on pages with columns */
 main > .howto { grid-column: 1 / -1; }
