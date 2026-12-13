@@ -211,6 +211,15 @@ def write(counties):
     }
     with open(os.path.join(DATA, "counties.json"), "w", encoding="utf-8") as f:
         json.dump(out, f, separators=(",", ":"))
+    with open(os.path.join(DATA, "county-names.json"), "w", encoding="utf-8") as f:
+        json.dump({c["fips"]: c["name"] for c in counties}, f, sort_keys=True, separators=(",", ":"))
+    # The tools directory can show the national estimates without downloading the whole map.
+    counts = {
+        "documented": sum(c["documented"]["e"] for c in counties),
+        "highRisk": sum(c["documented"]["e"] for c in counties if c["risk_rating"] in ("Relatively High", "Very High")),
+    }
+    with open(os.path.join(DATA, "national-counts.json"), "w", encoding="utf-8") as f:
+        json.dump(counts, f, separators=(",", ":"))
     print(f"Wrote {len(counties)} counties. Top 10 by outreach priority:")
     for c in counties[:10]:
         d = c["documented"]

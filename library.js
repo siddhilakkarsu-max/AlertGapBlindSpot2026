@@ -32,7 +32,7 @@ const demoCatalog = country === "US" ? null : canadian ? window.AlertGapCanada :
 const sameSavedArea = country === (savedArea.country || "US") && (!params.has("county") || params.get("county") === savedArea.county);
 const city = params.get("city") ?? (sameSavedArea ? savedArea.city || "" : "");
 const region = params.get("region") ?? (sameSavedArea ? savedArea.region || "" : "");
-const fromCounty = params.get("county") ? { fips: params.get("county"), name: params.get("name") || params.get("county") } :
+const fromCounty = country === "US" && /^\d{5}$/.test(params.get("county") || "") ? { fips: params.get("county"), name: params.get("name") } :
   country === "US" && savedPlace && (!savedArea.country || savedArea.county === savedPlace.fips) ? savedPlace : null;
 let startLang = (params.get("lang") || savedArea.language || fromCounty?.lang || "").trim();
 if (startLang.toLowerCase() === "english") startLang = "";
@@ -120,11 +120,17 @@ if (demoCatalog) {
   message($("library-source"), canadian ? "Canadian warning examples" : "IFRC preparedness guidance");
   $("us-library-sources").parentElement.hidden = true;
 }
-const templateData = demoCatalog ? Promise.resolve({templates: demoCatalog.templates}) :
-  fetch("data/fcc_templates.json").then(r => { if (!r.ok) throw Error("Unavailable"); return r.json(); });
-templateData
-  .then(d => {
-    templates = d.templates;
+async function loadTemplates() {
+  $("template-error").hidden = true;
+  $("retry-templates").hidden = true;
+  try {
+    if (demoCatalog) {
+      templates = demoCatalog.templates;
+    } else {
+      const response = await fetch("data/fcc_templates.json");
+      if (!response.ok) throw Error("Unavailable");
+      templates = (await response.json()).templates;
+    }
     templates.forEach(t => {
       const opt = new Option("", t.type);
       message(opt, typeKey(t.type));
@@ -134,12 +140,20 @@ templateData
     if (templates.some(t => t.type === params.get("template"))) typeSelect.value = params.get("template");
     showTemplate();
     showPlaceholderHint();
+    typeSelect.disabled = false;
+    $("submit-local").disabled = false;
+    $("submit-github").disabled = false;
     render();
     // Then add the shared library and draw again.
     if (!demoCatalog) loadShared(() => message($("shared-note"), "Could not load shared translations."))
       .then(r => { shared = r.filter(item => (item.country || "US") === country); if (shared.length) render(); });
-  })
-  .catch(() => { message($("add-msg"), "Could not load the FCC templates."); });
+  } catch {
+    $("template-error").hidden = false;
+    $("retry-templates").hidden = false;
+  }
+}
+$("retry-templates").addEventListener("click", loadTemplates);
+loadTemplates();
 
 // "Submit for review": checks the fill-in parts, then saves a new record as version 1 with no reviews.
 $("add-form").addEventListener("submit", e => {
@@ -360,20 +374,19 @@ function render() {
 }
 
 // When opened from the map, shows "Translating for <county> into <language>" and fills in the language.
-function showContext() {
+async function showContext() {
   if (startLang) $("language").value = startLang;
   if (demoCatalog && (params.get("name") || city)) {
     message($("context"), startLang ? "Translating for {county} into {language}." : "Translating for {county}.", {county:params.get("name") || city,language:startLang});
     return;
   }
   if (!fromCounty) return;
+  const name = fromCounty.name && fromCounty.name !== fromCounty.fips ? fromCounty.name : await countyDisplayName(fromCounty.fips);
   $("context").innerHTML = `<div class="context-box">
-      <p>${labelHtml(startLang ? "Translating for {county} into {language}." : "Translating for {county}.", {county:fromCounty.name,language:startLang})}
-      <a href="index.html">${labelHtml("Back to the map")}</a> ·
+      <p>${name ? labelHtml(startLang ? "Translating for {county} into {language}." : "Translating for {county}.", {county:name,language:startLang}) : ""}
+      <a href="map.html?${new URLSearchParams({county:fromCounty.fips})}">${labelHtml("Back to the map")}</a> ·
       <a href="practice.html?${new URLSearchParams({ county: fromCounty.fips, ...(startLang ? { lang: startLang } : {}) })}">${labelHtml("Preview a practice alert")}</a></p>
     </div>`;
-  if (startLang) $("language").value = startLang;
-  else $("language").focus();
 }
 
 // Typing a language also shows its checklist.

@@ -8,7 +8,7 @@ This file lists every significant outside component AlertGap uses, with its lice
 |---|---|---|
 | d3 (vendor/d3.min.js) | Drawing the county map | ISC (vendor/LICENSE-d3.txt) |
 | topojson-client (vendor/topojson-client.min.js) | Reading the county shapes | ISC (vendor/LICENSE-topojson.txt) |
-| Lucide icons, lucide-static 1.91.0 (copied into index.html) | Line icons on the main page | ISC (vendor/LICENSE-lucide.txt) |
+| Lucide icons, lucide-static 1.91.0 (copied into welcome.html) | Line icons in All tools | ISC (vendor/LICENSE-lucide.txt) |
 
 ## Tools used only to build data or run tests
 
@@ -38,7 +38,7 @@ This file lists every significant outside component AlertGap uses, with its lice
 
 | Image | Licence |
 |---|---|
-| Coast photo on the main page (assets/welcome-coast.webp, assets/welcome-coast-mobile.webp) | Source being confirmed by the team |
+| Coast photo in All tools (assets/welcome-coast.webp, assets/welcome-coast-mobile.webp) | Source being confirmed by the team |
 
 ## AI tools
 
