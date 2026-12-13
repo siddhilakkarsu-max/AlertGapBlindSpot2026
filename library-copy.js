@@ -38,6 +38,7 @@ window.AlertGapLibraryCopy = {
   "Back to the map": ["Agsubli iti mapa", "Volver al mapa", "الرجوع إلى الخريطة"],
   "Submitted": ["Naipatulod", "Enviado", "تم الإرسال"],
   "Approved version {v}": ["Inaprobaran ti bersion {v}", "Aprobó la versión {v}", "اعتمد الإصدار {v}"],
+  "Checked version {v}": ["Sinukimat ti bersion {v}", "Revisó la versión {v}", "راجع الإصدار {v}"],
   "Revised version {v}": ["Kinorehir ti bersion {v}", "Corrigió la versión {v}", "عدّل الإصدار {v}"],
   "Checked a phrase in version {v}": ["Sinukimat ti sasao iti bersion {v}", "Revisó una frase de la versión {v}", "راجع عبارة في الإصدار {v}"],
   "Reported a problem in version {v}": ["Nagipadamag iti problema iti bersion {v}", "Señaló un problema en la versión {v}", "أبلغ عن مشكلة في الإصدار {v}"]

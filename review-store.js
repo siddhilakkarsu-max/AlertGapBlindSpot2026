@@ -111,15 +111,16 @@ window.AlertGapReviews = (() => {
 
   function feedback(input, text) {
     const {kind} = input;
-    const name = clean(input.name);
+    const anonymous = input.anonymous === true;
+    const name = anonymous ? "Anonymous" : clean(input.name);
     const reason = clean(input.reason);
     const phrase = clean(input.phrase);
     const rendered = clean(input.rendered) || text;
     if (!name) throw Error("Enter your reviewer name.");
     if (!["approve","flag"].includes(kind)) throw Error("Choose a review action.");
-    if (kind === "flag" && !reason) throw Error("Explain what needs to change.");
+    if (kind === "flag" && !anonymous && !reason) throw Error("Explain what needs to change.");
     if (phrase && !rendered.includes(phrase)) throw Error("Select words from the displayed translation.");
-    return {kind, name, reason, phrase, rendered, correction: clean(input.correction),
+    return {kind, name, anonymous, reason, phrase, rendered, correction: clean(input.correction),
       county: clean(input.county), at: now()};
   }
 
@@ -127,10 +128,10 @@ window.AlertGapReviews = (() => {
     return update(input, item => {
       const event = feedback(input, item.translation);
       const who = identity(event.name);
-      if (who === identity(item.submitter) || who === identity(item.editedBy)) {
+      if (!event.anonymous && (who === identity(item.submitter) || who === identity(item.editedBy))) {
         throw Error("A different speaker must check your wording.");
       }
-      if (event.kind === "approve" && !event.phrase) {
+      if (event.kind === "approve" && !event.phrase && !event.anonymous) {
         if (item.approvals.some(r => identity(r.name) === who)) throw Error("You already approved this version.");
         validateText(item.english, item.translation);
         item.approvals.push({name: event.name, at: event.at});
@@ -139,7 +140,7 @@ window.AlertGapReviews = (() => {
       }
       event.version = item.version;
       item.feedback.push(event);
-      const action = event.kind === "flag" ? "reported a problem with" : (event.phrase ? "checked a phrase in" : "approved");
+      const action = event.kind === "flag" ? "reported a problem with" : (event.phrase ? "checked a phrase in" : event.anonymous ? "checked" : "approved");
       item.history.push({at: event.at, by: event.name, action: action + " version " + item.version});
     });
   }

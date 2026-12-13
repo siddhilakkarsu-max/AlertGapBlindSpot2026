@@ -25,6 +25,15 @@
 .summary-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: .2rem 1rem; margin: .25rem 0 1.25rem; border-bottom: 1px solid #c4cec6; }
 #area-summary, #feedback li { overflow-wrap: anywhere; }
 .check-layout { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(15rem, 1fr); gap: clamp(1rem, 3.5vw, 2.75rem); align-items: start; }
+.settings-layout { display: grid; grid-template-columns: minmax(13rem, 15rem) minmax(0, 1fr); align-items: start; gap: clamp(1rem, 2vw, 2rem); }
+.settings-layout #lookup { margin: 0; padding: 1rem; }
+.settings-layout #area-sidebar { min-width: 0; }
+.settings-layout .check-layout { grid-template-columns: minmax(0, 1.7fr) minmax(12rem, 1fr); gap: 1rem; }
+.mobile-warning-link { display: none; }
+@media (max-width: 65rem) {
+  .settings-layout .check-layout { grid-template-columns: minmax(0, 1fr); }
+  .checker .mobile-pick { display: inline-flex; }
+}
 .reader { border: 1px solid #cad4ce; border-top: .3rem solid var(--accent); background: white; border-radius: .6rem; min-width: 0; padding: clamp(1rem, 3.4vw, 2.35rem); }
 #template-panel { min-width: 0; padding-block: .65rem; }
 #warning-list { display: grid; gap: .5rem; margin-block: .8rem .2rem; }
@@ -58,6 +67,9 @@
 .skip { position: fixed; inset-inline-start: -9999px; top: 0; }
 .skip:focus { inset-inline-start: 1rem; z-index: 2; background: white; padding: .5rem; }
 @media(max-width: 52rem) {
+  .settings-layout { display: flex; flex-direction: column; align-items: stretch; }
+  .settings-layout #lookup { max-width: none; }
+  .mobile-warning-link { display: inline-flex; align-items: center; min-height: 2.75rem; }
   .check-layout { grid-template-columns: minmax(0, 1fr); }
   .mobile-pick { display: inline-flex; align-items: center; min-height: 2.75rem; }
   .checker header { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .2rem .65rem; padding: .55rem 1rem; }

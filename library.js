@@ -64,9 +64,9 @@ function typeKey(type) { return type.charAt(0) + type.slice(1).toLowerCase(); }
 
 function historyText(action) {
   if (action === "submitted") return labelHtml("Submitted");
-  const matched = /^(approved|revised|checked a phrase in|reported a problem with) version (\d+)$/.exec(action);
+  const matched = /^(approved|revised|checked|checked a phrase in|reported a problem with) version (\d+)$/.exec(action);
   if (!matched) return `<span dir="auto">${escapeHtml(action)}</span>`;
-  const key = {approved:"Approved version {v}", revised:"Revised version {v}",
+  const key = {approved:"Approved version {v}", revised:"Revised version {v}", checked:"Checked version {v}",
     "checked a phrase in":"Checked a phrase in version {v}", "reported a problem with":"Reported a problem in version {v}"}[matched[1]];
   return labelHtml(key, {v:matched[2]});
 }

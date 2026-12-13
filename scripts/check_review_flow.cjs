@@ -9,7 +9,7 @@ const county = 'Maui County, Hawaii';
 const type = 'Fire Warning';
 
 async function choose(page, language) {
-  if (!await page.locator('#county').isVisible()) await page.locator('#change-settings').click();
+  assert.equal(await page.locator('#county').isVisible(), true);
   await page.locator('#county').fill(county);
   await page.locator('#county').press('Tab');
   await page.locator('#language').fill(language);
@@ -94,9 +94,8 @@ async function exercise(page) {
   assert.notEqual(original, translation);
   assert.doesNotMatch(original + translation, /\[(LOCATION|SENDING AGENCY|TIME|URL)\]/);
   assert.equal(await page.locator('html').getAttribute('lang'), 'ilo');
-  assert.equal(await page.locator('#reviewer').isVisible(), false);
-  assert.equal(await page.locator('#county').isVisible(), false);
-  assert.equal(await page.locator('#change-settings').isVisible(), true);
+  assert.equal(await page.locator('#reviewer, #scope, #change-settings').count(), 0);
+  assert.equal(await page.locator('#county').isVisible(), true);
   await verifySources(page);
   assert.match(await page.locator('#template-source').getAttribute('href'), /^https:\/\/[^/]*fcc\.gov\//);
   const localFire = page.locator('#warning-list button[data-type="Fire Warning"]');
@@ -120,27 +119,54 @@ async function exercise(page) {
   const examplePhrase = await selectPhrase(page);
   await page.locator('#report').click();
   assert.equal(await page.locator('#phrase').inputValue(), examplePhrase);
-  await page.locator('#reviewer').fill('Phone tester');
-  await page.locator('#reason').fill('Test concern about this word');
+  assert.equal(await page.locator('#reason').evaluate(el => el.required), false);
   await page.locator('#correction').fill('Please recheck the local wording.');
   await page.locator('#save-report').click();
   await openDetails(page, '#feedback-details');
-  await page.locator('#feedback').getByText(/Test concern about this word/).first().waitFor();
+  await page.locator('#feedback').getByText(/Please recheck the local wording/).first().waitFor();
   await page.reload();
   await openDetails(page, '#feedback-details');
-  await page.locator('#feedback').getByText(/Test concern about this word/).first().waitFor();
+  await page.locator('#feedback').getByText(/Please recheck the local wording/).first().waitFor();
   const issueLink = new URL(await page.locator('#feedback a[href*="issues/new"]').first().getAttribute('href'));
   assert.equal(issueLink.pathname, '/siddhilakkarsu-max/AlertGapBlindSpot2026/issues/new');
-  assert.ok(issueLink.searchParams.get('body').includes('Test concern about this word'));
+  assert.ok(issueLink.searchParams.get('body').includes('Please recheck the local wording.'));
   assert.ok(issueLink.searchParams.get('body').includes(examplePhrase));
   const exported = page.waitForEvent('download');
   await page.locator('#feedback button').first().click();
-  assert.equal((await exported).suggestedFilename(), 'alertgap-translation-report.json');
+  const attachment = await exported;
+  assert.equal(attachment.suggestedFilename(), 'alertgap-translation-report.json');
+  const chunks = [];
+  for await (const chunk of await attachment.createReadStream()) chunks.push(chunk);
+  const report = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  assert.equal(report.problem, '');
+  assert.equal(report.checkedPart, examplePhrase);
+  assert.equal(report.suggestion, 'Please recheck the local wording.');
+  for (const phrase of ['', examplePhrase]) {
+    if (phrase) await selectPhrase(page);
+    await page.locator('#match').click();
+    assert.equal(await page.locator('#phrase').inputValue(), phrase);
+    await page.locator('#save-report').click();
+  }
+  const entry = await page.evaluate(id => window.AlertGapReviews.list().find(item => item.id === id), report.translationId);
+  const checks = entry.feedback.filter(event => event.kind === 'approve');
+  assert.deepEqual(checks.map(event => event.phrase), ['', examplePhrase]);
+  assert.ok(checks.every(event => event.anonymous && event.version === report.version));
+  assert.equal(entry.approvals.length, 0);
   assert.equal(await page.locator('#county').inputValue(), county);
   assert.equal(await page.locator('#language').inputValue(), 'Ilocano');
   assert.equal(await localFire.getAttribute('aria-pressed'), 'true');
   await checkLocalizedPages(page);
-  await page.locator('#change-settings').click();
+  const sidebar = page.locator('#area-sidebar');
+  assert.equal(await sidebar.isVisible(), true);
+  await sidebar.locator('#region').selectOption('06');
+  await sidebar.locator('#county').fill('Contra Costa County, California');
+  await sidebar.locator('#show-templates').click();
+  await page.waitForFunction(() =>
+    JSON.parse(localStorage.getItem('alertgap-check-preferences')).county === '06013');
+  await sidebar.locator('#region').selectOption('15');
+  await choose(page, 'Ilocano');
+  await page.waitForFunction(() =>
+    JSON.parse(localStorage.getItem('alertgap-check-preferences')).county === '15009');
   await page.locator('#country').selectOption('other');
   assert.equal(await page.locator('#coverage').isVisible(), true);
   assert.equal(await page.locator('#review-panel').isVisible(), false);
@@ -155,9 +181,9 @@ async function exercise(page) {
   assert.equal(await page.locator('html').getAttribute('lang'), 'es');
   assert.match(await page.locator('#translated-text').innerText(), /ADVERTENCIA DE INCENDIO/);
   assert.match(await page.locator('#translated-text').innerText(), /Maui/);
-  assert.doesNotMatch(await page.locator('#feedback').innerText(), /Test concern about this word/);
+  assert.doesNotMatch(await page.locator('#feedback').innerText(), /Please recheck the local wording/);
   await page.locator('#report').click();
-  await page.locator('#reviewer').fill('Official wording reader');
+  await openDetails(page, '#explanation');
   await page.locator('#reason').fill('Spanish alias test report');
   await page.locator('#save-report').click();
   await openDetails(page, '#feedback-details');
@@ -168,6 +194,12 @@ async function exercise(page) {
   for (const width of [320, 1280, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await verifyPhoneLayout(page);
+    if (width === 1280) {
+      const aside = await page.locator('#area-sidebar').boundingBox();
+      const warning = await page.locator('#comparison').boundingBox();
+      assert.ok(aside.x + aside.width <= warning.x + 1 || warning.x + warning.width <= aside.x + 1,
+        'The settings should sit beside the warning on a wide screen');
+    }
   }
   await choose(page, 'Arabic');
   assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
@@ -262,7 +294,7 @@ async function main() {
     }));
     await exercise(page);
     assert.deepEqual(errors, [], 'The browser reported an uncaught error');
-    console.log('Headless checks passed for tap-to-pick warnings, 200% text, phrase reports, locale persistence, RTL, versioning, and live-feed isolation at 320, 390, and 1280 CSS pixels.');
+    console.log('Headless checks passed for the always-visible sidebar, county switching, anonymous phrase reports, 200% text, locale persistence, RTL, versioning, and live-feed isolation at 320, 390, and 1280 CSS pixels.');
   } finally {
     await browser.close();
   }

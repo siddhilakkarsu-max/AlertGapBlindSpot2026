@@ -25,14 +25,18 @@
     <h1 data-i18n>Check a translation</h1>
     <div id="saved-settings" class="summary-row" hidden>
       <strong id="area-summary" dir="auto" translate="no"></strong>
-      <button id="change-settings" class="text-button" type="button" aria-controls="lookup" aria-expanded="false" data-i18n>Change</button>
+      <a class="mobile-warning-link" href="#example-title" data-i18n>Show warnings</a>
     </div>
+    <div class="settings-layout">
+    <aside id="area-sidebar" tabindex="-1" aria-labelledby="sidebar-title">
     <form id="lookup">
-      <h2 data-i18n>Your area and language</h2>
+      <h2 id="sidebar-title" data-i18n>Your area and language</h2>
       <label for="country" data-i18n>Country</label>
       <select id="country"><option value="US" data-i18n>United States</option><option value="other" data-i18n>Another country</option></select>
       <p id="coverage" hidden data-i18n>Only US counties are available right now.</p>
       <fieldset id="us-fields">
+        <label for="region" data-i18n>State or territory</label>
+        <select id="region"><option value="" data-i18n>All states and territories</option></select>
         <label for="county" data-i18n>County</label>
         <input id="county" list="county-list" placeholder="Search by county name" data-i18n-placeholder="Search by county name" required autocomplete="off">
         <datalist id="county-list"></datalist>
@@ -42,10 +46,10 @@
         <p id="suggestions" class="helper"></p>
         <button type="submit" id="show-templates" disabled data-i18n>Show warnings</button>
       </fieldset>
-      <button id="cancel-settings" hidden type="button" class="text-button" data-i18n>Cancel</button>
       <a id="retry" href="check.html" hidden data-i18n>Try again</a>
     </form>
     <p id="setup-status" role="status">Loading counties…</p>
+    </aside>
     <div id="workspace" class="check-layout" hidden>
       <div class="reader">
         <section id="comparison" aria-labelledby="example-title">
@@ -71,19 +75,16 @@
             <button id="match" type="button" class="secondary" aria-expanded="false" aria-controls="review-form" data-i18n>The meaning matches</button>
           </div>
           <form id="review-form" hidden>
-            <label for="reviewer" data-i18n>Your reviewer name</label>
-            <input id="reviewer" required maxlength="100" autocomplete="off">
-            <label for="scope" data-i18n>Part you checked</label>
-            <select id="scope"><option value="whole" data-i18n>Whole message</option><option value="phrase" data-i18n>A word or phrase</option></select>
-            <div id="phrase-fields" hidden>
-              <label for="phrase" data-i18n>Words you selected</label>
-              <textarea id="phrase" rows="2" dir="auto"></textarea>
-            </div>
+            <label for="phrase" data-i18n>Words you selected</label>
+            <p id="phrase-help" data-i18n>Highlight words in the translation or type them here. Leave blank for the whole warning.</p>
+            <textarea id="phrase" rows="2" dir="auto" aria-describedby="phrase-help"></textarea>
             <div id="issue" hidden>
-              <label for="reason" data-i18n>What changes the meaning?</label>
-              <textarea id="reason" maxlength="2000" rows="2" dir="auto"></textarea>
-              <label for="correction" data-i18n>Suggested correction (optional)</label>
+              <label for="correction" data-i18n>Suggested correction</label>
               <textarea id="correction" maxlength="4000" rows="2" dir="auto"></textarea>
+              <details id="explanation">
+                <summary id="reason-label" data-i18n>What changes the meaning? (optional)</summary>
+                <textarea id="reason" aria-labelledby="reason-label" maxlength="2000" rows="2" dir="auto"></textarea>
+              </details>
             </div>
             <div class="actions">
               <button id="save-report" type="submit">Save report</button>
@@ -103,6 +104,7 @@
         <div id="warning-list"></div>
         <button type="button" id="more-warnings" class="text-button" aria-controls="warning-list" aria-expanded="false">See all 18 warnings</button>
       </section>
+    </div>
     </div>
     <footer id="sources">
       <h2 data-i18n>Sources</h2>

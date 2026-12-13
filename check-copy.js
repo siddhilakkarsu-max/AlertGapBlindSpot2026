@@ -1,6 +1,8 @@
 // Interface labels for the checker: Ilocano, Spanish, Arabic. Advisory text
 // comes separately from the FCC or the versioned translation library.
 window.AlertGapCheckCopy = {
+  "State or territory": ["Estado wenno teritorio", "Estado o territorio", "الولاية أو الإقليم"],
+  "All states and territories": ["Amin nga estado ken teritorio", "Todos los estados y territorios", "كل الولايات والأقاليم"],
   "Check a translation · AlertGap": ["Sukimaten ti patarus · AlertGap", "Revisar una traducción · AlertGap", "مراجعة ترجمة · AlertGap"],
   "Skip to translation checker": ["Mapan iti panagsukimat ti patarus", "Ir a la revisión de traducciones", "انتقل إلى مراجعة الترجمة"],
   "Change": ["Baliwan", "Cambiar", "تغيير"],
@@ -27,6 +29,9 @@ window.AlertGapCheckCopy = {
   "Whole message": ["Sibubukel a mensahe", "Todo el mensaje", "الرسالة كاملة"],
   "A word or phrase": ["Maysa a sao wenno sasao", "Una palabra o frase", "كلمة أو عبارة"],
   "Words you selected": ["Dagiti sao a pinilim", "Palabras que seleccionaste", "الكلمات التي حدّدتها"],
+  "Highlight words in the translation or type them here. Leave blank for the whole warning.": ["Markaam dagiti sao iti patarus wenno isuratmo ditoy. Bay-am a blangko no ti intero a pakdaar ti kitaem.", "Selecciona palabras de la traducción o escríbelas aquí. Deja el campo vacío para revisar todo el aviso.", "ظلّل كلمات في الترجمة أو اكتبها هنا. اترك الحقل فارغًا لمراجعة التحذير كاملًا."],
+  "Suggested correction": ["Maisingasing a panangilinteg", "Corrección sugerida", "التصحيح المقترح"],
+  "What changes the meaning? (optional)": ["Ania ti mangbalbaliw iti kaipapananna? (no kayatmo)", "¿Qué cambia el significado? (opcional)", "ما الذي يغيّر المعنى؟ (اختياري)"],
   "What changes the meaning?": ["Ania ti mangbalbaliw iti kaipapananna?", "¿Qué cambia el significado?", "ما الذي يغيّر المعنى؟"],
   "Suggested correction (optional)": ["Isingasingmo a pannakakorehir (no kayatmo)", "Corrección sugerida (opcional)", "التصحيح المقترح (اختياري)"],
   "Save report": ["Idulin ti padamag", "Guardar informe", "حفظ البلاغ"],

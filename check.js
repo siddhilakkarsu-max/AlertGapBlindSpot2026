@@ -20,7 +20,7 @@
   };
   function saveChoices() {
     try {
-      localStorage.setItem(prefKey, JSON.stringify({ country: "US", county: county.fips, language, template: selected.type }));
+      localStorage.setItem(prefKey, JSON.stringify({ country: "US", region: $("region").value, county: county.fips, language, template: selected.type }));
     } catch { $("setup-status").textContent = t("Your choices could not be saved on this device."); }
     // Deep links supply initial values. A reload should follow later choices.
     if (location.search) {
@@ -46,12 +46,29 @@
     $("languages").replaceChildren(...choices.map(l => new Option(l)));
     $("suggestions").textContent = named.length ? t("Local language example: {languages}.", {languages: named.join(", ")}) : t("Enter your language.");
   }
-  function setEditor(open) {
-    $("lookup").hidden = !open;
-    $("cancel-settings").hidden = !county;
-    $("change-settings").setAttribute("aria-expanded", String(open));
-    $("workspace").hidden = open || !county;
-    if (open) $("county").focus();
+  function hideWarnings() {
+    $("saved-settings").hidden = true;
+    $("workspace").hidden = true;
+  }
+  function applySettings() {
+    if (!search || $("country").value !== "US") return;
+    const place = search.resolve();
+    const value = $("language").value.trim();
+    if (!place || !value) { hideWarnings(); return; }
+    if (place === county && value === language && !$("workspace").hidden) return;
+    chooseArea(place === county ? selected?.type : undefined);
+  }
+  function regionOptions() {
+    const regions = new Map();
+    for (const c of counties) {
+      const id = c.fips.slice(0, 2);
+      if (regions.has(id)) continue;
+      const name = { "09": "Connecticut", "72": "Puerto Rico" }[id] || c.name.split(", ").pop();
+      regions.set(id, name);
+    }
+    for (const [id, name] of [...regions].sort((a, b) => a[1].localeCompare(b[1]))) {
+      $("region").add(new Option(name, id));
+    }
   }
   function warningName(type) {
     return t(type.slice(0, 1) + type.slice(1).toLowerCase());
@@ -99,7 +116,8 @@
     ranked = catalog.ranks(county, templates);
     selected = templates.find(item => item.type === type) || ranked[0].template;
     expanded = false;
-    setEditor(false);
+    $("workspace").hidden = false;
+    suggestLanguages();
     renderChoices();
     showTemplate();
     return true;
@@ -233,7 +251,7 @@
     $("review-form").hidden = true;
     $("match").setAttribute("aria-expanded", "false");
     $("report").setAttribute("aria-expanded", "false");
-    $("reason").required = false;
+    $("explanation").open = false;
   }
   function openReview(kind) {
     reviewKind = kind;
@@ -241,27 +259,24 @@
     $("match").setAttribute("aria-expanded", String(kind === "approve"));
     $("report").setAttribute("aria-expanded", String(kind === "flag"));
     $("issue").hidden = kind !== "flag";
-    $("reason").required = kind === "flag";
     $("save-report").textContent = kind === "flag" ? t("Save report") : t("Save check");
-    $("reviewer").focus();
+    $(kind === "approve" ? "save-report" : ($("phrase").value ? "correction" : "phrase")).focus();
   }
   function resetReview() {
     $("review-form").reset();
-    $("phrase-fields").hidden = true;
-    $("phrase").required = false;
     $("review-status").textContent = "";
     $("feedback-details").open = false;
     closeReview();
   }
   function mark(kind) {
     if (!shown || !$("review-form").reportValidity()) return;
-    const phrase = $("scope").value === "phrase" ? $("phrase").value.trim() : "";
-    if ($("scope").value === "phrase" && (!phrase || !$("translated-text").textContent.includes(phrase))) {
+    const phrase = $("phrase").value.trim();
+    if (phrase && !$("translated-text").textContent.includes(phrase)) {
       $("review-status").textContent = t("Copy the exact words from the translation.");
       $("phrase").focus();
       return;
     }
-    const data = {kind, phrase, name: $("reviewer").value, county: county.name, rendered: $("translated-text").textContent,
+    const data = {kind, phrase, anonymous: true, county: county.name, rendered: $("translated-text").textContent,
       reason: kind === "flag" ? $("reason").value : "", correction: kind === "flag" ? $("correction").value : ""};
     try {
       if (shown.record) {
@@ -283,40 +298,29 @@
   $("match").addEventListener("click", () => openReview("approve"));
   $("report").addEventListener("click", () => openReview("flag"));
   $("cancel-review").addEventListener("click", () => { const trigger = reviewKind === "flag" ? "report" : "match"; resetReview(); $(trigger).focus(); });
-  function setScope() {
-    const part = $("scope").value === "phrase";
-    $("phrase-fields").hidden = !part;
-    $("phrase").required = part;
-  }
-  $("scope").addEventListener("change", setScope);
   document.addEventListener("selectionchange", () => {
     const selection = window.getSelection();
     if (selection?.isCollapsed || !$("translated-text").contains(selection?.anchorNode) ||
       !$("translated-text").contains(selection?.focusNode)) return;
     const phrase = selection.toString().trim();
-    if (phrase) { $("scope").value = "phrase"; setScope(); $("phrase").value = phrase; }
+    if (phrase) $("phrase").value = phrase;
   });
   $("country").addEventListener("change", () => {
     const supported = $("country").value === "US";
     $("coverage").hidden = supported;
     $("us-fields").disabled = !supported;
-  });
-  $("change-settings").addEventListener("click", () => {
-    $("county").value = search.label(county); $("language").value = language;
-    $("country").value = "US"; $("coverage").hidden = true; $("us-fields").disabled = false;
-    suggestLanguages();
-    setEditor(true);
-  });
-  $("cancel-settings").addEventListener("click", () => {
-    $("county").value = search.label(county);
-    $("language").value = locale.language();
-    $("country").value = "US";
-    $("us-fields").disabled = false;
-    $("coverage").hidden = true;
-    if (language !== locale.language()) chooseArea(selected.type);
-    else setEditor(false);
     $("setup-status").textContent = "";
-    $("change-settings").focus();
+    if (supported) applySettings();
+    else hideWarnings();
+  });
+  $("region").addEventListener("change", () => {
+    if (!search) return;
+    $("setup-status").textContent = "";
+    if (!search.resolve()) $("county").value = "";
+    search.suggest();
+    suggestLanguages();
+    applySettings();
+    if (!$("workspace").hidden) saveChoices();
   });
   $("warning-list").addEventListener("click", event => {
     const btn = event.target.closest("button[data-type]");
@@ -330,20 +334,32 @@
   });
   $("county").addEventListener("input", () => {
     if (!search) { changedDuringLoad = true; return; }
-    $("setup-status").textContent = ""; suggestLanguages();
+    $("setup-status").textContent = "";
+    if (search.resolve() !== county) hideWarnings();
+    suggestLanguages();
   });
-  $("language").addEventListener("input", () => { if (!search) changedDuringLoad = true; });
+  $("county").addEventListener("change", applySettings);
+  $("language").addEventListener("input", () => {
+    if (!search) changedDuringLoad = true;
+    if ($("language").value.trim() !== language) hideWarnings();
+  });
+  $("language").addEventListener("change", () => {
+    const value = $("language").value.trim();
+    if (value && !search?.resolve()) locale.setLanguage(value);
+    applySettings();
+  });
   window.addEventListener("alertgap:language", () => {
     if (settingLanguage) return;
     $("language").value = locale.language();
     if (!search) { changedDuringLoad = true; return; }
-    if ($("lookup").hidden && county) chooseArea(selected?.type);
-    else suggestLanguages();
+    applySettings();
+    suggestLanguages();
   });
   $("lookup").addEventListener("submit", event => {
     event.preventDefault();
     if (!search || $("country").value !== "US") return;
-    if (!chooseArea(selected?.type)) {
+    applySettings();
+    if ($("workspace").hidden) {
       $("setup-status").textContent = t("Choose a county and a language.");
       return;
     }
@@ -357,9 +373,11 @@
 
       templates = info.templates;
       localEvidence = local.counties;
-      search = AlertGapCounties.attach($("county"), $("county-list"), counties);
       const saved = optionalRead();
       const place = counties.find(c => c.fips === (params.get("county") || saved.county));
+      regionOptions();
+      if (saved.region && place?.fips.startsWith(saved.region)) $("region").value = saved.region;
+      search = AlertGapCounties.attach($("county"), $("county-list"), counties, c => c.fips.startsWith($("region").value));
       if (place && !$("county").value) $("county").value = search.label(place);
       if (!$("language").value) $("language").value = params.get("lang") || saved.language || locale.language();
       suggestLanguages();
