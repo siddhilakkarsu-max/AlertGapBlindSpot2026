@@ -16,11 +16,11 @@
     <a class="brand" href="index.html">AlertGap</a>
     <div data-language-picker></div>
     <nav aria-label="Main" data-i18n-label="Main">
-      <a href="index.html#local-alerts" data-i18n>Live alerts for my area</a>
       <a href="index.html" data-i18n>Gap map</a>
+      <a href="index.html#local-alerts" data-i18n>Live alerts for my area</a>
       <a href="check.html" class="active" aria-current="page" data-i18n>Check a translation</a>
-      <a href="translate.html" data-i18n>Translation library</a>
       <a href="practice.html" data-i18n>Practice alert</a>
+      <a href="translate.html" data-i18n>Translation library</a>
       <a href="brief.html" data-i18n>Gap brief</a>
       <a href="about.html" data-i18n>About</a>
     </nav>
@@ -68,6 +68,8 @@
       </fieldset>
     </form>
     <p id="setup-status" role="status">Loading counties…</p>
+    <p id="shared-load-note" class="helper" hidden data-i18n>Could not load shared translations.</p>
+    <p id="wording-load-note" class="helper" hidden data-i18n>Could not load the official translations. The English templates are available.</p>
     </aside>
     <div id="workspace" class="check-layout" hidden>
       <div class="reader">
@@ -146,6 +148,7 @@
   <script src="county-search.js"></script>
   <script src="country-list.js"></script>
   <script src="country-area.js"></script>
+  <script src="records.js"></script>
   <script src="review-store.js"></script>
   <script src="template-data.js"></script>
   <script src="canada-pilot.js"></script>

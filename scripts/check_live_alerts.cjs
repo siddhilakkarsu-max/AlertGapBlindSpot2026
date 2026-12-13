@@ -20,7 +20,7 @@ const { chromium } = require("playwright");
       make("expired",{expires:"2025-01-01T00:00:00Z"})], offline = false;
     await page.route("https://api.weather.gov/alerts/active**", route => offline ? route.abort()
       : route.fulfill({json:{features:data.map(properties => ({properties}))}}));
-    await page.route("https://api.weather.gov/alerts/urn:**", route => route.fulfill({contentType:"application/cap+xml",
+    await page.route("https://api.weather.gov/alerts/urn:**", route => offline ? route.abort() : route.fulfill({contentType:"application/cap+xml",
       body:'<alert><identifier>urn:test:one</identifier><info><language>ilo</language><description>Ilocano fixture</description><instruction>Instruction fixture</instruction></info></alert>'}));
     const base = process.env.ALERTGAP_URL || "http://127.0.0.1:8000/";
     await page.goto(base);
@@ -33,6 +33,11 @@ const { chromium } = require("playwright");
     await has("Fixture instruction");
     await page.waitForFunction(() => document.querySelector("#resident-status").textContent.includes("Maui"));
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
+    offline = true;
+    await page.reload();
+    await has("Ilocano fixture");
+    await page.waitForFunction(() => document.querySelector("#resident-status").textContent.includes("Saan a maala"));
+    offline = false;
     data = [original, update];
     await page.clock.fastForward(61000);
     await has("Revised fixture");
@@ -68,6 +73,32 @@ const { chromium } = require("playwright");
     await page.reload();
     await page.getByText("Live weather coverage is currently US only.").waitFor();
     assert.equal(await cards.count(),0);
+    // A newer international choice must hide any old US saved-place banner.
+    await page.evaluate(() => localStorage.setItem("alertgap-my-place",JSON.stringify({fips:"06085",name:"Santa Clara County, California",lang:"Spanish"})));
+    await page.reload();
+    assert.equal(await page.locator("#my-place").isVisible(),false);
+    const requested = [];
+    page.on("request",r => requested.push(r.url()));
+    const search = page.locator("#town-or-zip");
+    await page.locator("#lookup-place summary").click();
+    assert.ok(!requested.some(url => url.includes("town-counties.json") || url.includes("zip-counties.json")));
+    await search.fill("Springfield");
+    await page.locator("#find-counties").click();
+    await page.locator("#place-matches button").first().waitFor();
+    assert.ok(await page.locator("#place-matches button").count() > 1);
+    assert.equal(await page.locator("#search").inputValue(),"");
+    await search.fill("96793");
+    await page.locator("#find-counties").click();
+    await page.locator("#place-matches").getByRole("button",{name:"Maui County, Hawaii",exact:true}).click();
+    await page.locator("#save-lang").fill("Spanish");
+    await page.locator("#save-place button").click();
+    await page.locator("#map path.county").first().waitFor({state:"visible"});
+    assert.equal((await page.locator("#map path.county").count()),3222);
+    await page.waitForFunction(() => document.querySelector("#my-place").textContent.includes("Maui"));
+    assert.ok((await page.locator("#details a[href^='practice.html']").first().getAttribute("href")).includes("lang=Spanish"));
+    await page.locator("#forget-place").click();
+    assert.equal(await page.locator("#my-place").isVisible(),false);
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("alertgap-check-preferences")).county),"");
     assert.deepEqual(errors,[]);
     console.log("Passed saved county, agency translation, original, update, cancellation, expiry, offline reload, coverage and phone layout.");
   } finally { await browser.close(); }

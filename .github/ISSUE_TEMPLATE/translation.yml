@@ -8,7 +8,8 @@ body:
       value: |
         Translate one official FCC alert template. Keep the parts in [BRACKETS] exactly as written, in English:
         officials' systems fill them in. After you submit, two other GitHub users who speak the language
-        review it by commenting `/approve` or `/flag <what is wrong>`. To fix your wording, comment `/revise`
+        review it by copying the approval command for that version from AlertGap's library
+        or commenting `/flag <what is wrong>`. To fix your wording, comment `/revise`
         with the new text on the lines below it. That starts a new version and clears the reviews.
         Community translations are not official FCC wording.
   - type: input

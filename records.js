@@ -59,7 +59,7 @@ function placeholderProblems(english, translation) {
   for (const [p, n] of Object.entries(want)) {
     const got = have[p] || 0;
     if (got === 0) problems.push(`${p} is missing. Copy it in exactly as written, in English.`);
-    else if (got < n) problems.push(`${p} appears ${n} times in the English but ${got} in the translation.`);
+    else if (got !== n) problems.push(`${p} appears ${n} times in the English but ${got} in the translation.`);
   }
   for (const p of Object.keys(have)) {
     if (!(p in want)) problems.push(`${p} is not one of this alert's fill-in parts. Keep fill-in parts in English, exactly as in the official wording.`);
@@ -79,7 +79,17 @@ function itemProblems(item) {
 // A record's state: "flagged" (needs fixing), "approved" or "pending" (in review).
 function status(item) {
   if (item.flags.length || itemProblems(item).length) return "flagged";
-  return item.approvals.length >= APPROVALS_NEEDED ? "approved" : "pending";
+  return approvalCount(item) >= APPROVALS_NEEDED ? "approved" : "pending";
+}
+
+window.AlertGapRecordStatus = status;
+
+function approvalCount(item) {
+  const identity = name => String(name || "").trim().normalize("NFKC").replace(/\s+/g," ").toLowerCase();
+  const lastEdit = item.history?.slice().reverse().find(h => h.action?.startsWith("revised"));
+  const writer = item.editedBy || item.revisedBy || lastEdit?.by;
+  const writers = new Set(["", identity(item.submitter), identity(writer)]);
+  return new Set(item.approvals.map(r => identity(r.name)).filter(name => !writers.has(name))).size;
 }
 
 // ------------------------------------------------------- understanding checks
@@ -90,20 +100,23 @@ function status(item) {
 const CHECKS_KEY = "alertgap-understanding";
 
 function loadChecks() {
-  try { return JSON.parse(localStorage.getItem(CHECKS_KEY)) || []; } catch (e) { return []; }
+  try {
+    const rows = JSON.parse(localStorage.getItem(CHECKS_KEY));
+    return Array.isArray(rows) ? rows.filter(row => row && typeof row.lang === "string") : [];
+  } catch { return []; }
 }
 
 function saveCheck(result) {
   const all = loadChecks();
   all.push(result);
-  try { localStorage.setItem(CHECKS_KEY, JSON.stringify(all)); } catch (e) { /* storage blocked */ }
+  try { localStorage.setItem(CHECKS_KEY, JSON.stringify(all)); return true; } catch { return false; }
 }
 
 // Summary for one alert, language and version: how many checks, and how many got both questions right.
-function checkSummary(type, lang, version) {
+function checkSummary(type, lang, version, recordId = null) {
   const mine = loadChecks().filter(c => c.type === type && c.lang.toLowerCase() === lang.toLowerCase()
-    && String(c.version) === String(version));
-  return { total: mine.length, bothRight: mine.filter(c => c.danger && c.action).length };
+    && String(c.version) === String(version) && (c.recordId ?? null) === recordId);
+  return { total: mine.length, bothRight: mine.filter(c => c.danger && c.action && c.place !== false && c.deadline !== false).length };
 }
 
 // ------------------------------------------------------- shared library (GitHub)
@@ -114,8 +127,25 @@ function checkSummary(type, lang, version) {
 const REPO = "siddhilakkarsu-max/AlertGapBlindSpot2026";
 
 // Loads the shared records. Returns an empty list if the file is missing or can't be read.
-function loadShared() {
-  return fetch("data/translations.json").then(r => r.json()).then(d => d.records || []).catch(() => []);
+async function loadShared(onUnavailable) {
+  // The review workflow commits to main. GitHub Pages can still be serving an
+  // earlier build, so the published site checks the library on main directly.
+  const deployed = location.hostname === "siddhilakkarsu-max.github.io" &&
+    location.pathname.startsWith("/AlertGapBlindSpot2026/");
+  const source = deployed ? "https://raw.githubusercontent.com/" + REPO + "/main/data/translations.json" : "data/translations.json";
+  try {
+    const r = await fetch(source, {cache:"no-cache", signal:AbortSignal.timeout(8000)});
+    if (!r.ok) throw Error("Shared translations unavailable.");
+    const data = await r.json();
+    if (!Array.isArray(data.records)) throw Error("Invalid shared library.");
+    return data.records.filter(i => i?.shared === true && /^gh-\d+$/.test(i.id) &&
+      i.githubUrl === "https://github.com/" + REPO + "/issues/" + i.id.slice(3) &&
+      typeof i.type === "string" && typeof i.english === "string" && typeof i.translation === "string" &&
+      typeof i.language === "string" && Array.isArray(i.approvals) && Array.isArray(i.flags) && Array.isArray(i.history));
+  } catch {
+    onUnavailable?.();
+    return [];
+  }
 }
 
 // Link that opens GitHub's translation form with the given fields filled in.

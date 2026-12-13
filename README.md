@@ -12,9 +12,9 @@ AlertGap has five parts:
 1. **Gap map** (`index.html`): ranks every US county by how many residents speak a
    language the FCC's alerts won't cover, speak English less than "very well," and face
    high disaster risk. Also lists live NWS alerts in counties with a gap.
-2. **Practice alert** (`practice.html`): shows an official FCC alert template for a county,
-   with a "Change language" switch. It shows the FCC's 2028 coverage, an approved community
-   translation, or a plain "no reviewed version yet".
+2. **Practice alert** (`practice.html`): shows a fictional local example with official or
+   reviewed wording where available. A resident can listen with a matching device voice and
+   check the danger, action, affected place and deadline that appear in the example.
 3. **Community translation library** (`translate.html`): native speakers translate the 18
    official alert templates. A translation is approved only after two other people check
    it, and it can't be submitted or approved if it breaks the fill-in parts
@@ -54,6 +54,10 @@ after the ranked counties, never ranked as low risk.
 
 ## Live alerts for my area
 
+Town and ZIP search uses US Census 2020 place and ZIP-area boundaries. The resident picks
+the county when a search returns multiple matches. Postal-only ZIP codes and newer boundaries
+may be missing. The search downloads only the requested lookup file.
+
 The homepage checks the active US National Weather Service feed on opening and every minute
 while visible. Choose and save a county on the map, or use the US county and language already
 set in Check a translation. The panel shows the agency's actual wording and affected area.
@@ -62,7 +66,9 @@ County matches use NWS SAME codes. A missing match does not establish that an ar
 The panel checks the same alert's CAP message for agency wording in the selected language.
 If none is available, supported browsers can translate on the device. Machine wording is
 labeled and the original stays visible. The last successful county result is saved on this
-device. This feed does not cover all local evacuation orders or send closed-app notifications.
+device. Once the homepage has been cached on a supported browser, reopening it offline shows
+the last saved check and marks current conditions as unknown. This feed does not cover all
+local evacuation orders or send closed-app notifications.
 
 Run `node scripts/check_live_alerts.cjs` against a local server using the same Playwright
 environment as the review-flow test.
@@ -70,12 +76,15 @@ environment as the review-flow test.
 ## Shared translation library (how reviews work)
 
 Each shared translation is a GitHub issue made with the "Translation of an FCC alert" form. The
-library's "Submit to the shared library" button fills that form in. Reviewers comment `/approve`
-or `/flag <what is wrong>`; anyone can comment `/revise` with new wording below it, which starts a
+library's "Submit to the shared library" button fills that form in. Reviewers comment with the
+version-specific `/approve CODE` shown in the library, or `/flag <what is wrong>`.
+Anyone can comment `/revise` with new wording below it, which starts a
 new version and clears the reviews. A translation is approved after two approvals of the current
 version from two GitHub accounts other than the people who wrote it, and only if its fill-in parts
 are intact. The workflow `.github/workflows/translations.yml` runs `scripts/build_translations.py`
 after every issue or comment and commits `data/translations.json`, which the site reads.
+
+Approved corrections improve the shared translation library. AlertGap does not use review submissions to train a model.
 
 ## Run it
 

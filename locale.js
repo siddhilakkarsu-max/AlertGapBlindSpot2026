@@ -94,11 +94,11 @@ window.AlertLocale = (() => {
     picker.value = selected;
     updateNotice();
   }
-  function setLanguage(name) {
+  function setLanguage(name, persist = true) {
     if (typeof name !== "string" || !name.trim()) return;
     const previous = selected;
     setCurrent(name);
-    try {
+    if (persist) try {
       const saved = JSON.parse(localStorage.getItem(settingsKey) || "{}");
       localStorage.setItem(settingsKey, JSON.stringify({...saved, language:selected}));
       localStorage.setItem(standaloneKey, selected);
@@ -165,12 +165,16 @@ window.AlertLocale = (() => {
     "Main":["Kangrunaan","Principal","القائمة الرئيسية"]
   });
   setCurrent(restore());
+  function followSavedLanguage() {
+    const saved = restore();
+    if (saved !== selected) setLanguage(saved, false);
+  }
+  window.addEventListener("storage", event => {
+    if (event.key === settingsKey || event.key === standaloneKey || event.key === null) followSavedLanguage();
+  });
   // Back navigation can restore the old DOM after a selection on another page.
   window.addEventListener("pageshow", event => {
-    if (event.persisted) {
-      const saved = restore();
-      if (saved !== selected) setLanguage(saved);
-    }
+    if (event.persisted) followSavedLanguage();
   });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount, {once:true});
   else queueMicrotask(mount);

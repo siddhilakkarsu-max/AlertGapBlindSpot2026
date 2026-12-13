@@ -3,68 +3,64 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AlertGap: practice alert</title>
-  <meta name="claude:search" content="AlertGap practice alert: see an official FCC emergency alert template for your county, then switch languages to see whether a phone would show it in your language in 2028, an approved community translation, or only English.">
+  <title data-i18n>Practice alert</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="locale.css">
+  <script src="site-copy.js"></script>
+  <script src="check-copy.js"></script>
+  <script src="french-copy.js"></script>
+  <script src="locale.js"></script>
+  <script src="practice-copy.js"></script>
 </head>
 <body>
   <header>
     <h1>AlertGap</h1>
     <nav>
-      <a href="index.html">Gap map</a>
-      <a href="check.html">Check a translation</a>
-      <a href="practice.html" class="active">Practice alert</a>
-      <a href="translate.html">Translation library</a>
-      <a href="brief.html">Gap brief</a>
-      <a href="about.html">About</a>
+      <a href="index.html" data-i18n>Gap map</a>
+      <a href="index.html#local-alerts" data-i18n>Live alerts for my area</a>
+      <a href="check.html" data-i18n>Check a translation</a>
+      <a href="practice.html" class="active" aria-current="page" data-i18n>Practice alert</a>
+      <a href="translate.html" data-i18n>Translation library</a>
+      <a href="brief.html" data-i18n>Gap brief</a>
+      <a href="about.html" data-i18n>About</a>
     </nav>
+    <div data-language-picker></div>
   </header>
   <div id="my-place" class="my-place" hidden></div>
-
-  <!-- Practice alert page. practice.js fills the dropdowns, the alert text (#alert-text)
-       and the note under it (#alert-status). -->
+  <p data-language-notice hidden></p>
   <main class="practice">
     <section class="practice-controls">
-      <h2>Practice alert</h2>
-      <p>See what an emergency phone alert says, then switch languages to see what someone who
-        doesn't read English well would get.</p>
-
-      <label for="place">Place</label>
-      <input id="place" list="place-list" placeholder="Search a county, e.g. Maui County, Hawaii">
+      <h2 data-i18n>Practice alert</h2>
+      <label for="place" data-i18n>Pick a county</label>
+      <input id="place" list="place-list" autocomplete="off" placeholder="Maui County, Hawaii">
       <datalist id="place-list"></datalist>
-
-      <label for="type">Alert</label>
-      <select id="type"></select>
-
-      <label for="lang">Change language</label>
-      <select id="lang"></select>
-
-      <p class="note">The English wording is the FCC's official template. Highlighted places, times
-        and the sender are filled in for practice only, the way officials' systems fill them in.</p>
+      <p id="place-status" role="status"></p>
+      <label for="type" data-i18n>Pick a warning</label>
+      <select id="type" disabled></select>
+      <label for="lang" data-i18n>Language</label>
+      <input id="lang" list="practice-languages" autocomplete="off" disabled>
+      <datalist id="practice-languages"></datalist>
     </section>
-
-    <section class="phone-wrap" aria-live="polite">
-      <div id="live-note"></div>
+    <section class="phone-wrap">
       <div class="phone">
         <div class="phone-alert">
-          <p class="phone-title">Emergency Alert</p>
-          <p class="phone-practice">PRACTICE · NOT A REAL ALERT</p>
-          <p id="alert-text" class="phone-text"></p>
+          <p class="phone-title" data-i18n>Demo only</p>
+          <p id="alert-text" class="phone-text" dir="auto" aria-live="polite"></p>
         </div>
       </div>
-      <div id="alert-status" class="alert-status"></div>
-      <p><button type="button" id="listen" class="secondary">Listen (English)</button>
-        <button type="button" id="check-start" class="secondary">Check understanding</button></p>
-      <!-- Understanding check: picture questions answered from the alert alone. Filled by practice.js. -->
+      <div id="alert-status" class="alert-status" role="status"></div>
+      <p><button type="button" id="listen" class="secondary" disabled data-i18n>Listen</button>
+        <span id="audio-status" role="status"></span></p>
+      <button type="button" id="check-start" class="secondary" disabled data-i18n>Check understanding</button>
       <div id="check" class="check" hidden></div>
       <p id="check-summary" class="note"></p>
     </section>
   </main>
-
-  <!-- records.js must load first: practice.js uses its approval rules. -->
   <script src="prefs.js"></script>
   <script src="records.js"></script>
+  <script src="template-data.js"></script>
+  <script src="county-search.js"></script>
   <script src="practice.js"></script>
 </body>
 </html>

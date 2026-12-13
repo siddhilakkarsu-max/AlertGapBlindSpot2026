@@ -7,8 +7,14 @@ const PREFS_KEY = "alertgap-my-place";
 // Returns {fips, name, lang} or null if nothing is saved (or storage is blocked).
 function loadPrefs() {
   try {
-    const p = JSON.parse(localStorage.getItem(PREFS_KEY));
-    return p && p.fips ? p : null;
+    const saved = JSON.parse(localStorage.getItem(PREFS_KEY));
+    const choices = JSON.parse(localStorage.getItem("alertgap-check-preferences"));
+    if (choices?.country) {
+      if (choices.country !== "US" || !/^\d{5}$/.test(choices.county)) return null;
+      return {fips:choices.county, name:choices.countyName || (saved?.fips === choices.county && saved.name) || choices.county,
+        lang:choices.language || (saved?.fips === choices.county && saved.lang) || "English"};
+    }
+    return saved?.fips ? {...saved, lang:choices?.language || saved.lang} : null;
   } catch (e) {
     return null;
   }
@@ -21,7 +27,7 @@ function savePrefs(p) {
     const key = "alertgap-check-preferences", old = JSON.parse(localStorage.getItem(key) || "{}");
     const same = old.country === "US" && old.county === p.fips;
     localStorage.setItem(key, JSON.stringify({...old, country:"US", region:p.fips.slice(0,2),
-      county:p.fips, city:same ? old.city : "", language:p.lang || AlertLocale.language()}));
+      county:p.fips, countyName:p.name, city:same ? old.city : "", language:p.lang || window.AlertLocale?.language() || "English"}));
     if (p.lang) window.AlertLocale?.setLanguage(p.lang);
   } catch (e) { /* storage blocked */ }
   window.dispatchEvent(new Event("alertgap:place"));
@@ -34,7 +40,7 @@ function clearPrefs() {
     const previous = loadPrefs(), key = "alertgap-check-preferences";
     const old = JSON.parse(localStorage.getItem(key) || "{}");
     if (previous && old.country === "US" && old.county === previous.fips) {
-      localStorage.setItem(key, JSON.stringify({...old, county:"", city:"", region:""}));
+      localStorage.setItem(key, JSON.stringify({...old, county:"", countyName:"", city:"", region:""}));
     }
     localStorage.removeItem(PREFS_KEY);
     localStorage.removeItem("alertgap-last-local-alerts-v1");
@@ -53,12 +59,16 @@ function showMyPlace() {
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
   const q = new URLSearchParams({ county: p.fips, ...(p.lang ? { lang: p.lang } : {}) });
   box.hidden = false;
-  box.innerHTML = `<span>My place: <strong>${esc(p.name)}</strong>${p.lang ? ` · <strong>${esc(p.lang)}</strong>` : ""}</span>
-    <a href="practice.html?${q}">Practice alert</a>
-    <a href="brief.html?county=${encodeURIComponent(p.fips)}">Gap brief</a>
-    <a href="translate.html?${new URLSearchParams({ county: p.fips, name: p.name, ...(p.lang ? { lang: p.lang } : {}) })}">Translations</a>
-    <button type="button" class="link" id="forget-place">Forget</button>`;
+  const label = key => esc(window.AlertLocale?.t(key) || key);
+  box.innerHTML = `<span>${label("My place")} · <strong>${esc(p.name)}</strong>${p.lang ? ` · <strong>${esc(p.lang)}</strong>` : ""}</span>
+    <a href="practice.html?${q}">${label("Practice alert")}</a>
+    <a href="brief.html?county=${encodeURIComponent(p.fips)}">${label("Gap brief")}</a>
+    <a href="translate.html?${new URLSearchParams({ county: p.fips, name: p.name, ...(p.lang ? { lang: p.lang } : {}) })}">${label("Translation library")}</a>
+    <button type="button" class="link" id="forget-place">${label("Forget my place")}</button>`;
   document.getElementById("forget-place").addEventListener("click", clearPrefs);
 }
 
 document.addEventListener("DOMContentLoaded", showMyPlace);
+window.addEventListener("alertgap:language", showMyPlace);
+window.addEventListener("pageshow", showMyPlace);
+window.addEventListener("storage", showMyPlace);

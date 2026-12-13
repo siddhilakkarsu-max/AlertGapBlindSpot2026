@@ -11,8 +11,7 @@ window.ResidentAlerts = (() => {
   function selection() {
     const settings = read("alertgap-check-preferences") || {};
     const saved = loadPrefs();
-    return {country:settings.country || "US",
-      county:settings.country ? settings.county : saved?.fips,
+    return {country:settings.country || "US", county:saved?.fips,
       language:settings.language || saved?.lang || AlertLocale.language()};
   }
   function languageCode(name) {
@@ -20,8 +19,17 @@ window.ResidentAlerts = (() => {
       German:"de", Korean:"ko", Japanese:"ja", Vietnamese:"vi", Tagalog:"tl", Italian:"it", Hindi:"hi",
       Russian:"ru", Portuguese:"pt", Somali:"so", Navajo:"nv", "Haitian Creole":"ht",
       "Chinese (Simplified)":"zh-Hans", "Chinese (Traditional)":"zh-Hant"};
-    const key = Object.keys(codes).find(k => k.toLowerCase() === name.toLowerCase());
-    return codes[key] || (/^[a-z]{2,3}(-[a-zA-Z]{2,4})?$/.test(name) ? name : "");
+    const aliases = {ilokano:"ilo", español:"es", français:"fr", deutsch:"de", italiano:"it", português:"pt",
+      filipino:"fil", "tiếng việt":"vi", "العربية":"ar", "简体中文":"zh-Hans","繁體中文":"zh-Hant",
+      urdu:"ur",bengali:"bn",tamil:"ta",telugu:"te",lao:"lo",khmer:"km",persian:"fa","persian (farsi)":"fa",
+      punjabi:"pa",armenian:"hy",swahili:"sw",hebrew:"he",thai:"th",gujarati:"gu",ukrainian:"uk",polish:"pl",
+      greek:"el",nepali:"ne",burmese:"my",samoan:"sm",chamorro:"ch",marshallese:"mh",yoruba:"yo",
+      amharic:"am",tigrinya:"ti",yiddish:"yi"};
+    const folded = name.trim().toLowerCase();
+    const key = Object.keys(codes).find(k => k.toLowerCase() === folded);
+    if (key) return codes[key];
+    if (Object.hasOwn(aliases,folded)) return aliases[folded];
+    return /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(name) ? name : "";
   }
   const formatTime = value => new Date(value).toLocaleString(AlertLocale.code(), {year:"numeric", month:"short", day:"numeric", hour:"numeric", minute:"2-digit", timeZoneName:"short"});
   function body(box, a, lang) {
@@ -38,27 +46,42 @@ window.ResidentAlerts = (() => {
     const urn = id.replace(/^https:\/\/api\.weather\.gov\/alerts\//,"");
     return /^urn:[a-z0-9:._-]+$/i.test(urn) ? "https://api.weather.gov/alerts/" + encodeURI(urn) : "";
   }
+  // Cache only agency wording for identifiers still present in this county's
+  // last successful result. Keep machine output out of the agency cache.
+  function cachedWording(url, target, wording) {
+    const saved = read(cacheKey);
+    if (!url || !Array.isArray(saved?.alerts) || !saved.alerts.some(alert => officialURL(alert) === url)) return null;
+    if (!wording) return saved.translations?.[url]?.[target] || null;
+    saved.translations ||= {};
+    saved.translations[url] ||= {};
+    saved.translations[url][target] = wording;
+    try { localStorage.setItem(cacheKey, JSON.stringify(saved)); } catch { /* Offline storage is optional. */ }
+  }
   // Match the language on the same CAP message. Template examples cannot
   // supply the place, instructions or deadline of a live incident.
   async function translation(box, a, language, source, target, url) {
     const t = AlertLocale.t;
     const note = text(box, "p", t("Checking for a translation…"));
     if (target && url) {
+      function displayAgency(wording) {
+        note.textContent = t("Agency translation") + " · " + language;
+        body(box,wording,target);
+      }
+      const saved = cachedWording(url,target);
+      if (saved) { displayAgency(saved); return; }
       try {
-        const r = await fetch(url, {headers:{Accept:"application/cap+xml"}, signal:AbortSignal.timeout(8000)});
-        if (r.ok) {
-          const xml = new DOMParser().parseFromString(await r.text(), "application/xml");
-          const cap = xml.documentElement;
-          const field = (node, key) => [...node.children].find(x => x.localName === key)?.textContent.trim() || "";
-          const candidates = [...cap.children].filter(el => el.localName === "info" && matches(field(el,"language") || "en-US", target));
-          const info = candidates.length === 1 ? candidates[0] : null;
-          if (cap.localName === "alert" && field(cap,"identifier") === decodeURI(url.split("/").pop()) && info) {
-            const wording = Object.fromEntries(["headline","description","instruction"].map(k => [k,field(info,k)]));
-            if ((wording.description || wording.instruction) && (!a.instruction || wording.instruction)) {
-              note.textContent = t("Agency translation") + " · " + language;
-              body(box,wording,target);
-              return;
-            }
+        const raw = await AlertGapLive.read(url,"application/cap+xml","text",8000);
+        const xml = new DOMParser().parseFromString(raw, "application/xml");
+        const cap = xml.documentElement;
+        const field = (node, key) => [...node.children].find(x => x.localName === key)?.textContent.trim() || "";
+        const candidates = [...cap.children].filter(el => el.localName === "info" && matches(field(el,"language") || "en-US", target));
+        const info = candidates.length === 1 ? candidates[0] : null;
+        if (cap.localName === "alert" && field(cap,"identifier") === decodeURI(url.split("/").pop()) && info) {
+          const wording = Object.fromEntries(["headline","description","instruction"].map(k => [k,field(info,k)]));
+          if ((wording.description || wording.instruction) && (!a.instruction || wording.instruction)) {
+            cachedWording(url,target,wording);
+            displayAgency(wording);
+            return;
           }
         }
       } catch { /* Keep the source visible. */ }
@@ -95,8 +118,11 @@ window.ResidentAlerts = (() => {
   }
   function matches(source, target) {
     if (!target) return false;
-    const tag = source.toLowerCase(), wanted = target.toLowerCase();
-    return tag === wanted || tag.startsWith(wanted + "-");
+    try {
+      const actual = new Intl.Locale(source).maximize(), wanted = new Intl.Locale(target);
+      return actual.language === wanted.language && (!wanted.script || wanted.script === actual.script) &&
+        (!wanted.region || wanted.region === actual.region);
+    } catch { return source.toLowerCase() === target.toLowerCase(); }
   }
   function card(a, language) {
     const article = document.createElement("article"), t = AlertLocale.t;
@@ -133,15 +159,22 @@ window.ResidentAlerts = (() => {
       else if (!alerts.length) status += t("No active NWS alerts matched this county.");
       if (time) status += " " + t("Last checked {time}.", {time:formatTime(time)});
       if (checked && !failed && (saved?.time !== checked || saved?.name !== name)) {
-        try { localStorage.setItem(cacheKey, JSON.stringify({county:p.county,name,time:checked,alerts})); } catch { /* Storage full or disabled. */ }
+        const translations = {};
+        for (const a of alerts) {
+          const url = officialURL(a);
+          if (saved?.translations?.[url]) translations[url] = saved.translations[url];
+        }
+        try { localStorage.setItem(cacheKey, JSON.stringify({county:p.county,name,time:checked,alerts,translations})); } catch { /* Storage full or disabled. */ }
       }
     }
+    note.removeAttribute("data-i18n");
     if (note.textContent !== status) note.textContent = status;
     const signature = JSON.stringify([p,AlertLocale.code(),alerts]);
     if (signature !== previous) {
       previous = signature;
       list.replaceChildren(...alerts.map(a => card(a,p.language)));
     }
+    return AlertGapLive.nextExpiry(alerts);
   }
   return {render, selection};
 })();

@@ -1,10 +1,21 @@
 // Only complete snapshots replace the displayed feed. An update or cancellation
 // supersedes its referenced messages even if they appear later in the response.
 window.AlertGapLive = (() => {
-  const endpoint = "https://api.weather.gov/alerts/active?status=actual";
+  const endpoint = "https://api.weather.gov/alerts/active?status=actual&region_type=land";
   const canonical = id => String(id || "").replace(/^https:\/\/api\.weather\.gov\/alerts\//, "");
   function active(alert, now = Date.now()) {
-    return ![alert.ends, alert.expires].some(time => Date.parse(time) <= now);
+    return alert?.status === "Actual" && ["Alert","Update"].includes(alert.messageType) &&
+      ![alert.ends, alert.expires].some(time => Date.parse(time) <= now);
+  }
+  function nextExpiry(alerts) {
+    let soonest = Infinity;
+    for (const a of alerts) {
+      for (const value of [a.ends, a.expires]) {
+        const date = Date.parse(value);
+        if (Number.isFinite(date)) soonest = Math.min(soonest,date);
+      }
+    }
+    return soonest;
   }
   function index(features) {
     const actual = features.map(f => f.properties).filter(a => a?.status === "Actual");
@@ -26,6 +37,15 @@ window.AlertGapLive = (() => {
     }
     return byCounty;
   }
+  async function read(url, accept, method, timeout) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(),timeout);
+    try {
+      const response = await fetch(url,{headers:{Accept:accept},cache:"no-cache",signal:controller.signal});
+      if (!response.ok) throw Error("Feed unavailable");
+      return await response[method]();
+    } finally { clearTimeout(timer); }
+  }
   async function snapshot() {
     const seen = new Set(), features = [];
     let url = endpoint;
@@ -33,14 +53,12 @@ window.AlertGapLive = (() => {
       const page = new URL(url);
       if (page.origin !== "https://api.weather.gov" || page.pathname !== "/alerts/active" || seen.has(page.href)) throw Error("Invalid alert page");
       seen.add(page.href);
-      const r = await fetch(page.href, {headers:{Accept:"application/geo+json"}, cache:"no-cache", signal:AbortSignal.timeout(20000)});
-      if (!r.ok) throw Error("Feed unavailable");
-      const data = await r.json();
+      const data = await read(page.href,"application/geo+json","json",20000);
       if (!Array.isArray(data.features)) throw Error("Invalid alert data");
       features.push(...data.features);
       url = data.pagination?.next;
     }
     return index(features);
   }
-  return {active, snapshot};
+  return {active, nextExpiry, snapshot, read};
 })();

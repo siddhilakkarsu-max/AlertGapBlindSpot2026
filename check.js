@@ -13,7 +13,8 @@
     arabic: "ar", russian: "ru", italian: "it", korean: "ko", vietnamese: "vi", hindi: "hi", tagalog: "tl", japanese: "ja", swahili: "sw",
     portuguese: "pt", "haitian creole": "ht", "chinese (simplified)": "zh-Hans", "chinese (traditional)": "zh-Hant" };
   let area, usTemplates, loadingUS, usFailed = false;
-  let localEvidence = {}, locationChoice, displayPlace, language, selected, shown;
+  let localEvidence = {}, shared = [], sharedOffline = false, wordingOffline = false;
+  let locationChoice, displayPlace, language, selected, shown;
   const canada = window.AlertGapCanada;
   const world = window.AlertGapWorld;
   const providerFor = country => country === "US" ? catalog : country === "CA" ? canada : world;
@@ -24,7 +25,7 @@
   function saveChoices(choices, template) {
     const saved = {...choices, language: locale.language(), template: template || ""};
     try {
-      localStorage.setItem(prefKey, JSON.stringify(saved));
+      localStorage.setItem(prefKey, JSON.stringify({...saved, countyName:choices.county ? area.search.resolve()?.name || "" : ""}));
     } catch { $("setup-status").textContent = t("Your choices could not be saved on this device."); }
     // Deep links supply initial values. A reload should follow later choices.
     if (location.search) {
@@ -103,6 +104,8 @@
     const country = area.country();
     const isUS = country === "US";
     const supported = Boolean(country);
+    $("shared-load-note").hidden = !isUS || !sharedOffline;
+    $("wording-load-note").hidden = !isUS || !wordingOffline;
     const value = $("language").value.trim();
     settingLanguage = true;
     try { if (value) locale.setLanguage(value); } finally { settingLanguage = false; }
@@ -130,7 +133,7 @@
     suggestLanguages();
     if (!supported || !value || (isUS && $("county").value.trim() && !place)) {
       hideWarnings();
-      if (country) saveChoices(choices);
+      // An unfinished search should not replace the last usable location.
       return false;
     }
     if (place && !editingArea) $("county").value = area.search.label(place);
@@ -171,20 +174,41 @@
     if (locationChoice.country !== "US") keyParts.unshift(locationChoice.country);
     const key = reference && JSON.stringify(keyParts);
     if (reference?.kind === "official" || reference?.kind === "example") return {reference, key};
-    const slots = text => (text.match(/\[[^\[\]]+\]/g) || []).sort().join("|");
-    const expectedFields = slots(template.english);
-    const available = reviews.list().filter(r => (r.country || "US") === locationChoice.country && r.type === template.type && r.english === template.english &&
-      same(catalog.canonicalLanguage(r.language)) === same(name) && slots(r.translation) === expectedFields &&
-      (!r.seedKey || (r.seedKey === key && r.seedText === reference?.text)));
+    const matches = r => (r.country || "US") === locationChoice.country && r.type === template.type &&
+      r.english === template.english && same(catalog.canonicalLanguage(r.language)) === same(name) &&
+      !placeholderProblems(template.english, r.translation).length;
     const requested = params.get("record");
+    const published = shared.find(r => matches(r) && reviews.status(r) === "approved");
+    if (published && !requested) return sharedWording(published);
+    let localRecords;
+    try { localRecords = reviews.list(); }
+    catch (error) {
+      if (published) return sharedWording(published);
+      if (reference) return {reference, key};
+      throw error;
+    }
+    const available = localRecords.filter(r => matches(r) &&
+      (!r.seedKey || (r.seedKey === key && r.seedText === reference?.text)));
     available.sort((a,b) => Number(reviews.status(b) === "approved") - Number(reviews.status(a) === "approved")
       || Number(String(b.id) === requested) - Number(String(a.id) === requested)
       || Number(reviews.status(a) === "flagged") - Number(reviews.status(b) === "flagged") || b.id - a.id);
+    if (published && (!available.length || reviews.status(available[0]) !== "approved")) return sharedWording(published);
     if (available.length) return {record: available[0]};
-    if (reference?.kind === "draft") return {record: reviews.ensureDraft({key, country: locationChoice.country,
-      templateVersion: template.version, type: template.type, language: name,
-      english: template.english, translation: reference.text, submitter: "AlertGap draft", sourceUrl: reference.url})};
+    if (reference?.kind === "draft") {
+      try {
+        return {record: reviews.ensureDraft({key, country: locationChoice.country,
+          templateVersion: template.version, type: template.type, language: name,
+          english: template.english, translation: reference.text, submitter: "AlertGap draft", sourceUrl: reference.url})};
+      } catch {
+        // Keep the bundled draft readable when the device can't save a copy.
+        return {reference, key};
+      }
+    }
     return null;
+  }
+  function sharedWording(record) {
+    return {key: JSON.stringify(["shared", record.id, record.version, record.reviewCode || ""]),
+      reference: {kind:"shared", text:record.translation, version:record.version, url:record.githubUrl, id:record.id}};
   }
   function showFeedback() {
     const record = shown.record;
@@ -258,7 +282,9 @@
       status = t(label) + (record.seedKey && record.version === 1 ? " · " + t("AI draft") : "") + (record.dialect ? " · " + record.dialect : "");
       if (record.sourceUrl) { sourceLink.href = record.sourceUrl; $("translation-source-row").hidden = false; }
     } else if (reference) {
-      status = t(reference.kind === "example" ? "AlertGap example" : locationChoice.country === "CA" ? "Government wording" : "Official translation");
+      status = t(reference.kind === "shared" ? "Community-reviewed translation" : reference.kind === "draft" ? "Draft — needs review" :
+        reference.kind === "example" ? "AlertGap example" : locationChoice.country === "CA" ? "Government wording" : "Official translation");
+      if (reference.id) $("library-link").href = libraryLink(language) + "#translation-" + reference.id;
       sourceLink.href = reference.url;
       $("translation-source-row").hidden = false;
     }
@@ -394,8 +420,10 @@
     if (loadingUS) return;
     loadingUS = true;
     try {
-      const [data, info, local] = await Promise.all([json("data/counties.json"), json("data/fcc_templates.json"),
-        json("data/local_evidence.json").catch(() => ({counties:{}})), catalog.load()]);
+      const [data, info, local, published] = await Promise.all([json("data/counties.json"), json("data/fcc_templates.json"),
+        json("data/local_evidence.json").catch(() => ({counties:{}})), loadShared(() => { sharedOffline = true; }),
+        catalog.load().catch(() => { wordingOffline = true; })]);
+      shared = published;
       usTemplates = info.templates;
       localEvidence = local.counties;
       area.setCounties(data.counties);

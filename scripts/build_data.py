@@ -98,7 +98,9 @@ def moe_sum(moes):
 def download():
     import requests
     print("Census: C16001 (2020-2024) for all geographies...")
-    lines = requests.get(C16001_URL, timeout=600).text.split("\n")
+    census_response = requests.get(C16001_URL, timeout=600)
+    census_response.raise_for_status()
+    lines = census_response.text.splitlines()
     head = lines[0].split("|")
     census = {}
     for line in lines:
@@ -107,7 +109,9 @@ def download():
             census[row["GEO_ID"][9:]] = row
 
     print("FEMA: National Risk Index v1.20 county table...")
-    z = zipfile.ZipFile(io.BytesIO(requests.get(NRI_ZIP, timeout=600).content))
+    risk_response = requests.get(NRI_ZIP, timeout=600)
+    risk_response.raise_for_status()
+    z = zipfile.ZipFile(io.BytesIO(risk_response.content))
     name = next(n for n in z.namelist() if n.startswith("NRI_Table") and n.endswith(".csv"))
     nri = {r["STCOFIPS"].zfill(5): r
            for r in csv.DictReader(io.StringIO(z.read(name).decode("utf-8-sig")))}
@@ -140,9 +144,11 @@ def county_record(fips, get_c, get_r, names):
     # Missing is not zero: keep it as null so it is never shown or ranked as low risk.
     has_risk = score is not None and rating not in ("", "Insufficient Data")
     if has_risk:
-        hazards = {label: round(num(get_r(code + "_RISKS")) or 0, 1) for code, label in SHOWN.items()}
-        top = sorted(((label, round(num(get_r(code + "_RISKS")) or 0, 1))
-                      for code, label in ALL_HAZARDS.items()), key=lambda kv: -kv[1])[:3]
+        scores = {label: num(get_r(code + "_RISKS")) for code, label in ALL_HAZARDS.items()}
+        hazards = {label: round(scores[label], 1) if scores[label] is not None else None
+                   for label in SHOWN.values()}
+        top = sorted(((label, round(value, 1)) for label, value in scores.items() if value is not None),
+                     key=lambda kv: -kv[1])[:3]
     else:
         hazards, top = None, []
     pop = num(get_c("E001"))
@@ -166,7 +172,7 @@ def county_record(fips, get_c, get_r, names):
 # Readable county names ("Maui County, Hawaii") from the map file, with fixes for places the
 # map file names differently or leaves out.
 def county_names():
-    topo = json.load(open(os.path.join(DATA, "counties-albers-10m.json")))
+    topo = json.load(open(os.path.join(DATA, "counties-albers-10m.json"), encoding="utf-8"))
     states = {g["id"]: g["properties"]["name"] for g in topo["objects"]["states"]["geometries"]}
     names = {}
     for g in topo["objects"]["counties"]["geometries"]:
@@ -185,7 +191,7 @@ def county_names():
             kind = " County"
         names[fips] = f'{g["properties"]["name"]}{kind}, {st}'
     # Puerto Rico is not on the Albers USA map; its municipios come from the inset file.
-    pr = json.load(open(os.path.join(DATA, "pr-albers.json")))
+    pr = json.load(open(os.path.join(DATA, "pr-albers.json"), encoding="utf-8"))
     for g in pr["objects"]["counties"]["geometries"]:
         names[g["id"]] = f'{g["properties"]["name"]} Municipio, Puerto Rico'
     return names
