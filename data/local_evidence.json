@@ -1,0 +1,14 @@
+{
+  "note": "Named-language evidence from local sources. Kept separate from Census estimates and never added to them.",
+  "counties": {
+    "15009": [
+      {
+        "language": "Ilocano",
+        "evidence": "After the 2023 wildfires, the Hawaii Department of Health's Office of Language Access published Maui wildfire materials in Ilocano, including Lahaina and Upper Kula unsafe water advisories (September 2023) and re-entry hazard guidance.",
+        "source": "Hawaii Department of Health, Office of Language Access: Maui wildfire resources in Ilocano",
+        "url": "https://health.hawaii.gov/ola/maui-fire-ilocano/",
+        "dates": "August 2023 to February 2024"
+      }
+    ]
+  }
+}
