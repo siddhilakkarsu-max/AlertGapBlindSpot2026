@@ -46,34 +46,38 @@ async function openDetails(page, id) {
 
 // Checks the main menu links are visible and fit on the screen.
 async function assertNavigation(page) {
-  for (const path of ['index.html', 'translate.html', 'about.html', 'check.html']) {
+  for (const path of ['index.html', 'map.html', 'welcome.html', 'about.html']) {
     const link = page.locator('header nav a[href="' + path + '"]');
     await link.waitFor({state:'visible'});
     assert.ok((await link.innerText()).trim());
     const bounds = await link.boundingBox();
     assert.ok(bounds.x >= -1 && bounds.x + bounds.width <= page.viewportSize().width + 1);
   }
+  assert.equal(await page.locator('header nav a[href^="check.html"]').count(), 0);
 }
 
 // Checks each page's menu and heading switch to Ilocano and back when the site language changes.
 async function checkLocalizedPages(page) {
-  for (const path of ['index.html', 'translate.html', 'about.html', 'check.html']) {
-    await page.locator('header nav a[href="' + path + '"]').first().click();
+  for (const path of ['index.html', 'map.html', 'welcome.html', 'translate.html', 'about.html', 'check.html']) {
+    if (path === 'translate.html') await page.locator('main a[href="translate.html"]').click();
+    else if (path === 'check.html') await page.goto(new URL('check.html', site).href);
+    else await page.locator('header nav a[href="' + path + '"]').click();
     await page.reload();
     await page.waitForFunction(() => document.documentElement.lang === 'ilo');
     assert.equal(await page.locator('#site-language').inputValue(), 'Ilocano');
     await assertNavigation(page);
-    assert.notEqual(await page.locator('header nav a[href="index.html"]').innerText(), 'Gap map');
+    assert.notEqual(await page.locator('header nav a[href="map.html"]').innerText(), 'Gap map');
     const heading = page.locator('main h1, main h2').first();
     const localizedHeading = await heading.innerText();
     await page.locator('#site-language').selectOption('English');
     assert.notEqual(localizedHeading, await heading.innerText(), 'Heading should be translated on ' + path);
     await page.locator('#site-language').selectOption('Ilocano');
     assert.equal(await heading.innerText(), localizedHeading);
-    if (path === 'index.html') {
+    if (path === 'map.html') {
       await page.locator('#map-picture').waitFor();
       // The top-25 table is folded under its heading on the simpler home page; its rows still load.
-      await page.locator('#top-table tbody tr').first().waitFor({state:'attached'});
+      await openDetails(page, '#rankings');
+      await page.locator('#top-table tbody tr').first().waitFor();
       await page.locator('#search').fill(county);
       await page.locator('#search').press('Tab');
       const details = await page.locator('#details').innerText();
@@ -163,7 +167,7 @@ async function checkCanada(page) {
   await page.locator('#translation').fill('[LOCATION] Canadian pilot test wording.');
   await page.locator('#add-form button[type="submit"]').click();
   await page.locator('.entry').filter({hasText:'Canadian pilot test wording.'}).waitFor();
-  await page.locator('header nav a[href="check.html"]').click();
+  await page.locator('#back-check').click();
   await page.waitForFunction(() => document.querySelector('#translated-text').textContent.includes('Canadian pilot test wording.'));
   assert.match(await page.locator('#translated-text').innerText(), /Toronto/);
   await country.fill('Brazil');
@@ -189,11 +193,12 @@ async function checkCanada(page) {
   await page.locator('.entry').filter({hasText:'Check the Brazil demo wording'}).waitFor();
   await page.goto(new URL('translate.html?country=AR', site).href);
   assert.equal(await page.locator('.entry').filter({hasText:'Check the Brazil demo wording'}).count(), 0);
-  await page.goto(new URL('index.html', site).href);
-  await page.locator('#top-table tbody tr').first().waitFor({state:'attached'});   // folded under its heading
+  await page.goto(new URL('map.html', site).href);
+  await openDetails(page, '#rankings');
+  await page.locator('#top-table tbody tr').first().waitFor();
   assert.equal(await page.locator('#map').isVisible(), false);
   assert.equal(await page.locator('#map-coverage').isVisible(), true);
-  for (const path of ['index.html','translate.html','about.html','check.html']) {
+  for (const path of ['index.html','welcome.html','about.html','map.html']) {
     await page.locator('header nav a[href="' + path + '"]').click();
     await page.waitForURL(url => url.pathname.endsWith('/' + path));
     await assertNavigation(page);
@@ -248,13 +253,17 @@ async function checkSlowCountyLoad(browser) {
 
 // The main walkthrough: the main page, checker, reviews, languages and the library.
 async function exercise(page) {
-  // The old welcome page now forwards to the main page.
+  // Follow the resident path from All tools to live alerts, then open the checker from a county.
   await page.goto(new URL('welcome.html', site).href);
-  await page.waitForURL(/index\.html/);
-  await page.locator('#tool-live').click();
+  await page.getByRole('main').getByRole('link', {name:'View local alerts', exact:true}).click();
+  await page.waitForURL(url => url.pathname.endsWith('/index.html'));
   await page.locator('#resident-heading').waitFor();
-  // The home page opens the checker from its "Check a translation" tool card.
-  await page.locator('#tool-check').click();
+  assert.equal(await page.locator('main #map, a[href^="check.html"]').count(), 0);
+  await page.locator('header nav a[href="map.html"]').click();
+  assert.equal(await page.locator('a[href^="check.html"]:visible').count(), 0);
+  await page.locator('#search').fill(county);
+  await page.locator('#search').press('Enter');
+  await page.locator('#details a[href^="check.html?"]').click();
   await choose(page, 'Ilocano');
   await openDetails(page, '#english-disclosure');
   assert.equal(await page.locator('#original-text').getAttribute('lang'), 'en');
@@ -402,7 +411,7 @@ async function exercise(page) {
   assert.equal(await page.locator('#language').inputValue(), missingLanguage);
   await checkLibraryRules(page);
   await checkCanada(page);
-  await page.goto(site.href);
+  await page.goto(new URL('map.html', site).href);
   // The live table is folded under its heading on the simpler home page: open it first.
   await page.locator('#live summary').click();
   await page.locator('#live-table tbody tr').first().waitFor();

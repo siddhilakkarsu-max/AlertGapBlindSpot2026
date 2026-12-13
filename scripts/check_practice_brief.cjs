@@ -62,9 +62,31 @@ const base = process.env.ALERTGAP_URL || 'http://127.0.0.1:8000/';
     assert.equal((await download).suggestedFilename(),'alertgap-fcc-comment-draft.txt');
     await go('brief.html?county=72001');
     await page.getByText('No FEMA data.',{exact:true}).waitFor();
+    await page.getByRole('link',{name:'Back to the map',exact:true}).click();
+    assert.equal(new URL(page.url()).pathname.split('/').pop(),'map.html');
+    assert.equal(new URL(page.url()).searchParams.get('county'),'72001');
+    await page.locator('#details').filter({hasText:/Adjuntas/i}).waitFor();
+    await go('translate.html?county=17001');
+    await page.locator('#context').getByText(/Adams County/i).waitFor();
+    await page.getByRole('link',{name:'Back to the map',exact:true}).click();
+    assert.equal(new URL(page.url()).searchParams.get('county'),'17001');
+    await page.locator('#details').filter({hasText:/Adams County/i}).waitFor();
     await go('about.html');
-    assert.equal(await page.locator('nav a').count(),5);   // Home, See an alert, Check a translation, Translate, About
+    assert.deepEqual(await page.locator('header nav a').evaluateAll(items => items.map(item=>item.getAttribute('href'))),
+      ['index.html','map.html','welcome.html','about.html']);
     await page.locator('#coverage').waitFor();
+    await page.locator('header nav a[href="welcome.html"]').click();
+    const paths = await page.locator('main a:visible').evaluateAll(items => items.map(a=>new URL(a.href).pathname.split('/').pop()));
+    for (const route of ['index.html','map.html','practice.html','translate.html','brief.html']) {
+      assert.ok(paths.includes(route),'The home directory should include '+route);
+    }
+    await page.locator('#country-demos summary').click();
+    const otherCountries = page.locator('#demo-country');
+    await otherCountries.selectOption('CA');
+    await page.locator('#open-demo').click();
+    await page.locator('#workspace').waitFor();
+    assert.equal(await page.locator('#country').inputValue(),'Canada');
+    assert.match(await page.locator('#comparison .demo-label').innerText(),/demo/i);
     assert.deepEqual(errors,[]);
     console.log('Passed practice language, reviewed wording, audio routing, quiz persistence, mobile brief, download, missing risk and coverage.');
   } finally {await browser.close();}
