@@ -224,6 +224,7 @@ function showCounty(c) {
 
     <h4>Disaster risk (FEMA, 0–100, relative to other counties)</h4>
     ${riskHtml}
+    <p><a class="brief-link" href="brief.html?county=${c.fips}">Printable gap brief for this county →</a></p>
     ${translateLinks(c)}
   `;
 }
