@@ -9,6 +9,7 @@ window.AlertGapCounties = (() => {
     "011": ["Yiddish", "Pennsylvania Dutch"]
   };
   const normalize = text => text.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  // Adds county suggestions to a search box. Returns helpers to read the chosen county and label it.
   function attach(input, list, counties, include = () => true) {
     const counts = new Map();
     counties.forEach(c => counts.set(c.name, (counts.get(c.name) || 0) + 1));
@@ -16,12 +17,14 @@ window.AlertGapCounties = (() => {
     const rows = counties.map(county => ({ county, name: label(county), key: normalize(label(county)) }))
       .sort((a, b) => a.name.localeCompare(b.name));
     const matches = value => rows.filter(r => include(r.county) && (r.key.includes(value) || r.county.fips === value));
+    // Refreshes the suggestion list as the user types (at most 50 matches).
     function suggest() {
       const value = normalize(input.value);
       list.replaceChildren(...matches(value).slice(0, 50).map(r => new Option(r.name)));
     }
     input.addEventListener("input", suggest);
     suggest();
+    // Returns the county the box points to: an exact match, or the only match. Otherwise null.
     function resolve() {
       const value = normalize(input.value);
       if (!value) return null;

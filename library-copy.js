@@ -1,3 +1,5 @@
+// Interface text for the translation library page in Ilocano, Spanish and Arabic.
+// Each entry is: English text -> [Ilocano, Spanish, Arabic]. AI-assisted; needs review by fluent speakers.
 window.AlertGapLibraryCopy = {
   "AlertGap example in English": ["Pagarigan ti AlertGap iti Ingles", "Ejemplo de AlertGap en inglés", "مثال من AlertGap بالإنجليزية"],
   "Keep [LOCATION] for the selected area.": ["Bay-am ti [LOCATION] para iti napili a lugar.", "Conserva [LOCATION] para la zona elegida.", "أبقِ [LOCATION] للمنطقة المحددة."],

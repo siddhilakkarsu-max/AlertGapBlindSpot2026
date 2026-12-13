@@ -9,6 +9,7 @@ const county = 'Maui County, Hawaii';
 const city = 'Wailuku';
 const type = 'Fire Warning';
 
+// Opens "Pick a warning", chooses one, and checks the panel closes.
 async function pickWarning(page, warning) {
   const toggle = page.locator('#warning-toggle');
   await toggle.click();
@@ -18,6 +19,7 @@ async function pickWarning(page, warning) {
   assert.equal(await page.locator('#example-title').evaluate(el => el === document.activeElement), true);
 }
 
+// Fills in the county, city and language on the check page, shows the warnings and picks one.
 async function choose(page, language) {
   assert.equal(await page.locator('#county').isVisible(), true);
   await page.locator('#county').fill(county);
@@ -28,6 +30,7 @@ async function choose(page, language) {
   await pickWarning(page, type);
 }
 
+// Checks the page doesn't scroll sideways on a phone.
 async function verifyPhoneLayout(page) {
   const overflow = await page.evaluate(() =>
     document.documentElement.scrollWidth - document.documentElement.clientWidth
@@ -35,11 +38,13 @@ async function verifyPhoneLayout(page) {
   assert.ok(overflow <= 1, 'The review page overflows the phone horizontally');
 }
 
+// Opens a folded section if it's closed.
 async function openDetails(page, id) {
   const disclosure = page.locator(id);
   if (!await disclosure.evaluate(element => element.open)) await disclosure.locator('summary').click();
 }
 
+// Checks the main menu links are visible and fit on the screen.
 async function assertNavigation(page) {
   for (const path of ['index.html', 'translate.html', 'about.html', 'check.html']) {
     const link = page.locator('header nav a[href="' + path + '"]');
@@ -50,6 +55,7 @@ async function assertNavigation(page) {
   }
 }
 
+// Checks each page's menu and heading switch to Ilocano and back when the site language changes.
 async function checkLocalizedPages(page) {
   for (const path of ['index.html', 'translate.html', 'about.html', 'check.html']) {
     await page.locator('header nav a[href="' + path + '"]').first().click();
@@ -77,6 +83,7 @@ async function checkLocalizedPages(page) {
   }
 }
 
+// Checks the FCC, FEMA and Census source links are in the page's Sources footer.
 async function verifySources(page) {
   const sources = page.locator('footer#sources');
   await sources.waitFor();
@@ -88,6 +95,7 @@ async function verifySources(page) {
   }
 }
 
+// Selects a word in the translation, as a reviewer would to point at a phrase.
 async function selectPhrase(page) {
   return page.locator('#translated-text').evaluate(element => {
     const text = element.firstChild;
@@ -103,6 +111,7 @@ async function selectPhrase(page) {
   });
 }
 
+// Checks the Canada pilot: country search, provinces, cities and the English/French examples.
 async function checkCanada(page) {
   await page.goto(new URL('check.html', site).href);
   await page.locator('#site-language').selectOption('English');
@@ -192,6 +201,7 @@ async function checkCanada(page) {
   }
 }
 
+// Checks a county with no city chosen still shows its warnings.
 async function checkCountyWithoutCity(page) {
   await page.goto(new URL('check.html?country=US&region=06&county=06085&lang=English&template=Fire%20Warning', site).href);
   await page.locator('#workspace').waitFor();
@@ -215,6 +225,7 @@ async function checkCountyWithoutCity(page) {
   assert.doesNotMatch(await page.locator('#translated-text').innerText(), /Sunnyvale/);
 }
 
+// Checks the check page stays usable while the county data loads slowly.
 async function checkSlowCountyLoad(browser) {
   const page = await browser.newPage({viewport: {width: 390, height: 844}});
   let resume;
@@ -235,6 +246,7 @@ async function checkSlowCountyLoad(browser) {
   }
 }
 
+// The main walkthrough: welcome page, home page, checker, reviews, languages and the library.
 async function exercise(page) {
   await page.goto(new URL('welcome.html', site).href);
   await page.getByRole('link', {name:'View local alerts', exact:true}).click();
@@ -405,6 +417,7 @@ async function exercise(page) {
   }
 }
 
+// Checks the library's review rules: self-approval blocked, two approvals, revisions reset reviews.
 async function checkLibraryRules(page) {
   await page.waitForFunction(expected => document.querySelector('#alert-type').value === expected, type);
   const english = await page.locator('#english').inputValue();
@@ -419,6 +432,7 @@ async function checkLibraryRules(page) {
   await page.locator('#add-form button[type=submit]').click();
   const entry = page.locator('.entry').filter({ hasText: 'Regression test wording.' });
   await entry.waitFor();
+  // Approves, flags or revises one library entry as the given reviewer.
   async function libraryAction(name, kind, revised) {
     const button = entry.locator('button[data-kind="' + kind + '"]');
     if (!await button.isVisible()) await entry.locator('details summary').first().click();
@@ -446,6 +460,7 @@ async function checkLibraryRules(page) {
   await entry.locator('.approved').waitFor();
 }
 
+// Starts a phone-sized browser and runs every check above.
 async function main() {
   const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || undefined });
   try {

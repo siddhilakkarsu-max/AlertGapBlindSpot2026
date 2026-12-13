@@ -56,11 +56,13 @@ window.AlertGapWorld = (() => {
     ja: "Japanese", 日本語: "Japanese", sw: "Swahili", kiswahili: "Swahili"
   };
 
+  // The source of the safety guidance behind an example warning (IFRC).
   function source(type) {
     const example = find(type);
     return example ? {agency: "IFRC preparedness guidance", url: example.url} : null;
   }
 
+  // An example warning in the given language: the English original or an AI draft for review.
   function translation(type, language) {
     const example = find(type);
     if (!example) return null;
@@ -74,6 +76,7 @@ window.AlertGapWorld = (() => {
       source: original ? "AlertGap" : "AI draft translation (needs speaker review)", url: example.url};
   }
 
+  // Puts the chosen area into the example warning text.
   function render(text, area) {
     return text.replaceAll("[LOCATION]", () => area);
   }

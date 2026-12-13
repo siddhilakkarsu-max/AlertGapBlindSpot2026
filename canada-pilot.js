@@ -44,11 +44,13 @@ window.AlertGapCanada = (() => {
   ];
   const templates = examples.map(({type, english, version}) => ({type, english, version}));
 
+  // The government source for a Canadian example warning.
   function source(type) {
     const example = examples.find(entry => entry.type === type);
     return example ? {agency, url: example.url} : null;
   }
 
+  // The English or French wording of a Canadian example warning, or null for other languages.
   function translation(type, language) {
     const example = examples.find(entry => entry.type === type);
     if (!example) return null;
@@ -62,6 +64,7 @@ window.AlertGapCanada = (() => {
     };
   }
 
+  // Puts the chosen place into the example warning text.
   function render(text, city) {
     return text.replaceAll("[LOCATION]", () => city);
   }
