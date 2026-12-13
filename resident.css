@@ -108,11 +108,7 @@ body main.resident-page {
 .resident-page #resident-list h3 { margin-block: 0 .6rem; font-size: clamp(1.3rem, 2vw, 1.6rem); }
 .resident-page #resident-list article > p { margin-block: .35rem; }
 .resident-page #resident-list article small { display: block; margin-block-start: 1rem; font-weight: 650; }
-.resident-page .alert-summary ul { padding-inline-start: 1.4rem; }
-.resident-page .alert-summary li { margin-block: .45rem; }
-.resident-page .alert-full { margin-block: .6rem; }
-.resident-page .alert-full > summary { cursor: pointer; padding-block: .55rem; font-weight: 650; }
-.resident-page .alert-verbatim { white-space: pre-wrap; }
+.resident-page #resident-list article strong { display: block; margin-block: .7rem; }
 .resident-page #refresh-live { margin-inline: 0; }
 .resident-page #notification-signup details { margin-block-start: .9rem; }
 .resident-page #notification-signup form { max-inline-size: 32rem; }
