@@ -1,7 +1,7 @@
 // Only caches public files needed to reopen the main page and never alerts or reviews or personal
 // data
 const scope = self.registration.scope;
-const cacheName = "alertgap-home-v8:" + scope;
+const cacheName = "alertgap-home-v10:" + scope;
 const home = new URL("index.html", scope).href;
 const assets = new Set([
   "index.html", "style.css", "locale.css", "shell.css", "interior.css", "site-copy.js", "french-copy.js", "locale.js",
@@ -20,7 +20,7 @@ self.addEventListener("install", event => {
 });
 
 self.addEventListener("activate", event => event.waitUntil((async () => {
-  await Promise.all(["alertgap-home-v1:", "alertgap-home-v2:", "alertgap-home-v3:", "alertgap-home-v4:", "alertgap-home-v5:", "alertgap-home-v6:", "alertgap-home-v7:"].map(prefix => caches.delete(prefix + scope)));
+  await Promise.all(["alertgap-home-v1:", "alertgap-home-v2:", "alertgap-home-v3:", "alertgap-home-v4:", "alertgap-home-v5:", "alertgap-home-v6:", "alertgap-home-v7:", "alertgap-home-v8:", "alertgap-home-v9:"].map(prefix => caches.delete(prefix + scope)));
   await self.clients.claim();
 })()));
 

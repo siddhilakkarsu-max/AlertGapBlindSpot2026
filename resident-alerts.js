@@ -116,21 +116,18 @@ window.ResidentAlerts = (() => {
     try { localStorage.setItem(cacheKey, JSON.stringify(saved)); } catch { /* Offline storage is optional. */ }
   }
   // Matches the language within the same alert message
-  async function translation(box, a, language, source, target, url, signal, county, period) {
+  async function translation(a, source, target, url, signal, county) {
     const t = (key, params) => AlertLocale.inLanguage(target,key,params);
-    text(box,"h3",t("Weather alert"));
-    const note = text(box, "p", t("Checking for a translation…"));
-    if (period) box.append(period);
     const complete = wording => wording && (wording.description || wording.instruction) &&
       (!a.description || wording.description) && (!a.instruction || wording.instruction);
     if (target && url) {
       // Shows the agency translation of an alert
       function displayAgency(wording) {
-        showWording(box,wording,target,t("Agency translation"),period);
+        return {wording,lang:target,attribution:t("Agency translation")};
       }
       const agency = (a.agencyVariants || []).find(v => matches(v.language,target) && complete(v));
       const saved = agency || cachedWording(url,target);
-      if (complete(saved)) { displayAgency(saved); return; }
+      if (complete(saved)) return displayAgency(saved);
       try {
         const raw = await AlertGapLive.read(url,"application/cap+xml","text",5000,signal);
         if (signal.aborted) return;
@@ -150,21 +147,14 @@ window.ResidentAlerts = (() => {
           wording.areaDesc = areas(info).map(area => field(area,"areaDesc")).filter(Boolean).join("; ");
           if (complete(wording)) {
             cachedWording(url,target,wording);
-            displayAgency(wording);
-            return;
+            return displayAgency(wording);
           }
         }
       } catch { /* Keep the source visible. */ }
     }
     if (signal.aborted) return;
-    try {
-      const output = await AlertGapTranslation.translate(a,source,target,{signal});
-      if (!signal.aborted) showWording(box,output,target,t("Machine translation — needs review"),period);
-    } catch {
-      if (signal.aborted) return;
-      retryNeeded = true;
-      note.textContent = t("Translation unavailable in {language}.",{language});
-    }
+    const wording = await AlertGapTranslation.translate(a,source,target,{signal});
+    return {wording,lang:target,attribution:t("Machine translation — needs review")};
   }
   // True if an alert language matches the one wanted
   function matches(source, target) {
@@ -176,15 +166,74 @@ window.ResidentAlerts = (() => {
     } catch { return source.toLowerCase() === target.toLowerCase(); }
   }
   // One warning card with the event and sender and area and end time and wording
-  function card(a, language, signal, county) {
+  function card(records, language, signal, county) {
     const article = document.createElement("article");
-    const source = a.language || "en-US", target = languageCode(language), url = officialURL(a);
-    const box = document.createElement("div");
-    article.append(box);
-    const period = warningPeriod(a,target);
-    if (matches(source,target)) showWording(box,a,source,"",period);
-    else translation(box,a,language,source,target,url,signal,county,period);
-    if (url) text(article,"a",AlertLocale.inLanguage(target,"National Weather Service")).href = url;
+    const target = languageCode(language);
+    const t = (key,params) => AlertLocale.inLanguage(target,key,params);
+    const entries = records.map(record => {
+      const lang = record.language || "en-US";
+      const result = matches(lang,target) ? {wording:record,lang,attribution:""} : null;
+      return {record,lang,result,url:officialURL(record),failed:false};
+    });
+
+    function draw() {
+      const byWording = new Map();
+      for (const entry of entries) {
+        const result = entry.result;
+        const a = result?.wording;
+        const key = result ? JSON.stringify([result.lang,result.attribution,a.event,a.description,a.instruction,a.areaDesc]) : entry.failed;
+        if (!byWording.has(key)) byWording.set(key,[]);
+        byWording.get(key).push(entry);
+      }
+      const output = document.createDocumentFragment();
+      for (const members of byWording.values()) {
+        const first = members[0], result = first.result;
+        const box = document.createElement("div");
+        output.append(box);
+        const periods = document.createElement("div");
+        const headlines = members.map(({record,result}) => result?.wording === record && members.length > 1
+          ? AlertGapLive.sharedHeadline(record.headline) : result?.wording.headline);
+        const shared = headlines.every(value => value === headlines[0]);
+        for (const [i,member] of members.entries()) {
+          if (!shared && headlines[i]) text(periods,"p",headlines[i]);
+          const period = warningPeriod(member.record,target);
+          if (period) periods.append(period);
+          if (records.length > 1 && member.url) {
+            const windowLabel = period?.textContent;
+            const link = text(period || periods,"a",t("National Weather Service"));
+            link.before(" · ");
+            link.href = member.url;
+            if (windowLabel) link.setAttribute("aria-label",link.textContent + " · " + windowLabel);
+          }
+        }
+        if (result) {
+          const wording = {...result.wording,headline:shared ? headlines[0] : ""};
+          showWording(box,wording,result.lang,result.attribution,periods);
+        } else {
+          text(box,"h3",t("Weather alert"));
+          text(box,"p",first.failed ? t("Translation unavailable in {language}.",{language}) : t("Checking for a translation…"));
+          box.append(periods);
+        }
+        if (records.length === 1 && first.url) text(output,"a",t("National Weather Service")).href = first.url;
+      }
+      const activeLink = article.contains(document.activeElement) && document.activeElement.closest("a")?.href;
+      article.replaceChildren(output);
+      if (activeLink) [...article.querySelectorAll("a")].find(link => link.href === activeLink)?.focus({preventScroll:true});
+    }
+
+    draw();
+    for (const entry of entries.filter(entry => !entry.result)) {
+      translation(entry.record,entry.lang,target,entry.url,signal,county).then(result => {
+        if (signal.aborted) return;
+        entry.result = result;
+        draw();
+      }, () => {
+        if (signal.aborted) return;
+        retryNeeded = true;
+        entry.failed = true;
+        draw();
+      });
+    }
     return article;
   }
   // Shows this county warnings and labels the last saved result if the feed is down
@@ -232,7 +281,7 @@ window.ResidentAlerts = (() => {
       retryNeeded = false;
       generation?.abort();
       generation = new AbortController();
-      list.replaceChildren(...alerts.map(a => card(a,p.language,generation.signal,p.county)));
+      list.replaceChildren(...AlertGapLive.group(alerts).map(group => card(group,p.language,generation.signal,p.county)));
     }
     return AlertGapLive.nextExpiry(alerts);
   }
