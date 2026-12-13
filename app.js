@@ -12,11 +12,13 @@ const searchEl = document.getElementById("search");
 const t = AlertLocale.t;
 const fmt = value => value.toLocaleString(AlertLocale.code());
 const ui = (key, args) => escapeText(t(key, args));
+// Puts translated text into an element and stops the language module from overwriting it.
 const statusText = (el, key, args) => {
   el.removeAttribute("data-i18n");
   el.textContent = t(key, args);
 };
 
+// Fetches a JSON data file, or fails with a clear error if the file is missing.
 function getJSON(path) {
   return fetch(path).then(response => {
     if (!response.ok) throw Error("Unavailable: " + path);
@@ -35,6 +37,7 @@ getJSON("data/counties.json")
     AlertLocale.apply(statusEl);
   });
 
+// Runs once the county data loads: fills the search, tables and tool links, and starts the map.
 function draw(data) {
   GROUP_INFO = data.groups;
   const byFips = BY_FIPS;
@@ -47,6 +50,7 @@ function draw(data) {
   const picture = document.getElementById("map-picture");
   const coverage = document.getElementById("map-coverage");
   const pictureError = document.getElementById("map-error");
+  // Shows the map for US choices (or a note for other countries), loading the shapes the first time.
   function updatePicture() {
     let country;
     try { country = JSON.parse(localStorage.getItem("alertgap-check-preferences"))?.country; } catch { /* Default map. */ }
@@ -63,6 +67,7 @@ function draw(data) {
       drawLegend(color,maxPriority);
       pictureState = "ready";
       updatePicture();
+      jumpToHash();   // the map just made the page taller
     }).catch(() => { pictureState = "failed"; updatePicture(); });
   }
 
@@ -80,6 +85,7 @@ function draw(data) {
   fillTable(data.counties.slice(0, 25));
   updatePicture();
   updateTools(null);
+  jumpToHash();
   const saved = loadPrefs();
   if (saved && byFips.has(saved.fips)) localReady.then(() => {
     if (!shownFips && !searchEl.value.trim()) showCounty(byFips.get(saved.fips));
@@ -92,6 +98,15 @@ function draw(data) {
   });
 }
 
+// Links like index.html#gap-map (from the welcome page) jump before the data and the map load and
+// the page grows. Jump again once they have, at most three times, all during loading.
+let hashJumps = 0;
+function jumpToHash() {
+  if (location.hash.length < 2 || ++hashJumps > 3) return;
+  requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
+}
+
+// Draws every county on the map, colored by outreach priority, with a hover title for each.
 function drawCountyShapes(us, pr, byFips, color) {
   const svg = d3.select("#map");
   const path = d3.geoPath();   // shapes are already projected (Albers USA)
@@ -112,6 +127,7 @@ function drawCountyShapes(us, pr, byFips, color) {
     .attr("fill", d => fill(byFips.get(d.id)))
     .on("click", (event, d) => { const c = byFips.get(d.id); if (c) openCounty(c, true); })
     .append("title");
+  // Sets each county's hover title in the current site language.
   function renderTitles() {
     svg.selectAll(".county title").text(d => {
       const c = byFips.get(d.id);
@@ -148,7 +164,8 @@ function reliability(x) {
   return x.e > 0 && x.m > x.e / 2 ? ` <span class="flag">${ui("low reliability")}</span>` : "";
 }
 
-// ---------------------------------------------------------------- live NWS alerts
+// Live NWS alerts
+
 // The map and saved-place panel share a single NWS snapshot.
 let LIVE = {};          // county fips -> active NWS alerts touching it
 
@@ -173,6 +190,7 @@ function loadLive(byFips) {
   const retry = document.getElementById("refresh-live");
   const renderPersonal = () => ResidentAlerts.render(byFips, snapshot, checked, failed);
   let expiryTimer;
+  // Redraws the live warnings: the saved county's list, the live table and the county card box.
   function render() {
     clearTimeout(expiryTimer);
     let nextExpiry = renderPersonal();
@@ -202,6 +220,7 @@ function loadLive(byFips) {
     const liveBox = document.getElementById("county-live");
     if (liveBox && shownFips) liveBox.innerHTML = liveAlerts(shownFips, byFips.get(shownFips)?.name);
   }
+  // Fetches the latest warnings from the National Weather Service, at most once every 30 seconds.
   async function refresh() {
     renderPersonal();
     if (busy || Date.now() - lastAttempt < 30000) return;
@@ -320,6 +339,7 @@ function groupList(groups) {
 let shownFips = null;
 const BY_FIPS = new Map();
 loadLive(BY_FIPS);
+// Writes the county card: headline number, local language, risk, language form, buttons and details.
 function showCounty(c, force = false) {
   // Redrawing the same county would swallow a click on its links (search box blur fires "change").
   if (!force && c && c.fips === shownFips) return;
@@ -457,6 +477,7 @@ detailsEl.addEventListener("submit", event => {
     t(saved?.fips === c.fips && saved.lang === lang ? "Saved. The tools below now open for this county and language." : "Could not save your place.");
 });
 
+// Connects the county search box: suggestions while typing, "Show me" and the example button.
 function fillSearch(counties) {
   const list = document.getElementById("county-list");
   const countySearch = AlertGapCounties.attach(searchEl, list, counties);
@@ -498,6 +519,7 @@ function attachPlaceLookup(byFips) {
   const indexes = {};
   let request = 0;
   let statusKey = "";
+  // Shows a status message for the town/ZIP lookup, in the current site language.
   function announce(key) { statusKey = key; status.textContent = t(key); }
   window.addEventListener("alertgap:language", () => { if (statusKey) announce(statusKey); });
   input.addEventListener("input", () => { request++; matches.replaceChildren(); announce(""); });

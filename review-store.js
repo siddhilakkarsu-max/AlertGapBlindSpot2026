@@ -8,6 +8,7 @@ window.AlertGapReviews = (() => {
   const clean = value => typeof value === "string" ? value.trim() : "";
   const identity = value => clean(value).normalize("NFKC").replace(/\s+/g, " ").toLowerCase();
 
+  // Reads a list saved in this browser, or an empty list.
   function read(key) {
     try {
       const raw = localStorage.getItem(key);
@@ -18,6 +19,7 @@ window.AlertGapReviews = (() => {
     throw Error("Saved review data could not be read.");
   }
 
+  // Saves a list in this browser, or explains that it couldn't.
   function write(key, data) {
     try {
       localStorage.setItem(key, JSON.stringify(data));
@@ -26,6 +28,7 @@ window.AlertGapReviews = (() => {
     }
   }
 
+  // Keeps a link only if it's an ordinary web address (http or https).
   function safeUrl(value) {
     try {
       const url = new URL(value);
@@ -33,6 +36,7 @@ window.AlertGapReviews = (() => {
     } catch { return ""; }
   }
 
+  // Checks a saved or imported translation record and fills in fields that older records lack.
   function upgrade(item) {
     if (!item || !Number.isSafeInteger(item.id) || !clean(item.type) || !clean(item.english) ||
         !clean(item.language) || !clean(item.translation) || !clean(item.submitter)) {
@@ -44,6 +48,7 @@ window.AlertGapReviews = (() => {
     if (!Array.isArray(history) || !history.every(h => clean(h?.at) && clean(h.by) && clean(h.action))) {
       throw Error("Invalid translation history.");
     }
+    // Checks a list of approvals or flags: each needs a name.
     const reviews = value => {
       const rows = value ?? [];
       if (!Array.isArray(rows) || !rows.every(r => clean(r?.name))) throw Error("Invalid review list.");
@@ -60,12 +65,15 @@ window.AlertGapReviews = (() => {
       feedback: reviews(item.feedback)};
   }
 
+  // All translation records saved in this browser.
   function list() { return read(recordsKey).map(upgrade); }
 
+  // A record's status: approved, in review or needs fixing (rules in records.js).
   function status(item) {
     return window.AlertGapRecordStatus(item);
   }
 
+  // Rejects an empty translation or one with broken fill-in parts.
   function validateText(english, translation) {
     if (!clean(translation)) throw Error("Enter the translation.");
     if (placeholderProblems(english, translation).length) {
@@ -73,6 +81,7 @@ window.AlertGapReviews = (() => {
     }
   }
 
+  // Saves a new translation as version 1 (or reuses the saved copy of an AI draft).
   function insert(draft, key) {
     const rows = list();
     const text = clean(draft.translation);
@@ -97,6 +106,7 @@ window.AlertGapReviews = (() => {
     return item;
   }
 
+  // Changes one record, but only if nobody changed it since it was shown.
   function update({id, version}, change) {
     const rows = list();
     const item = rows.find(r => r.id === id);
@@ -106,6 +116,7 @@ window.AlertGapReviews = (() => {
     return item;
   }
 
+  // Builds one review entry (a check or a report) from the review form.
   function feedback(input, text) {
     const {kind} = input;
     const anonymous = input.anonymous === true;
@@ -121,6 +132,7 @@ window.AlertGapReviews = (() => {
       country: clean(input.country) || "US", region: clean(input.region), city: clean(input.city), county: clean(input.county), at: now()};
   }
 
+  // Adds an approval or a report to a record. The writer can't approve their own wording.
   function review(input) {
     return update(input, item => {
       const event = feedback(input, item.translation);
@@ -142,6 +154,7 @@ window.AlertGapReviews = (() => {
     });
   }
 
+  // Saves new wording as a new version and clears the earlier reviews.
   function revise(input) {
     return update(input, item => {
       const name = clean(input.name);
@@ -159,6 +172,7 @@ window.AlertGapReviews = (() => {
     });
   }
 
+  // Saves a check or report about wording that isn't a saved record (official, AI draft or shared).
   function reviewReference(input) {
     if (!clean(input.key) || !clean(input.english) || !clean(input.translation) || !clean(input.language) ||
         !clean(input.type) || !["official","draft","example","shared"].includes(input.source)) throw Error("Select an alert and language first.");
@@ -173,6 +187,7 @@ window.AlertGapReviews = (() => {
     return event;
   }
 
+  // Merges records from an exported file: adds new ones and keeps the longer history for the rest.
   function importRecords(records) {
     if (!Array.isArray(records)) throw Error("Choose an AlertGap export.");
     const rows = list();
@@ -219,6 +234,7 @@ window.AlertGapReviews = (() => {
     return {added, updated, conflicts};
   }
 
+  // Combines two lists without repeating entries.
   function join(a, b, key = JSON.stringify) {
     const result = a.slice();
     const seen = new Set(a.map(entry => key(entry)));

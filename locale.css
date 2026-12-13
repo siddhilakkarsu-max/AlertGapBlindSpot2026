@@ -1,3 +1,4 @@
+/* Styles for the site language menu in the header and the "some text is in English" notice. */
 .site-locale { display: inline-flex; flex-wrap: wrap; gap: .4rem; align-items: center; max-inline-size: 100%; }
 .site-locale label { font-size: 1rem; margin: 0; }
 .site-locale select { width: auto; max-inline-size: 100%; font-size: 1rem; min-block-size: 2.75rem; padding-inline: .5rem; }

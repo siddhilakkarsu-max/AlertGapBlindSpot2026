@@ -91,7 +91,7 @@ def moe_sum(moes):
     return round(math.sqrt(sum((m or 0) ** 2 for m in moes)))
 
 
-# ---------------------------------------------------------------- download
+# Downloading the source data
 
 # Downloads Census table C16001 (one row per geography; we keep counties, whose GEO_ID starts with
 # 0500000US) and FEMA's county table. Returns two dictionaries keyed by 5-digit county code.
@@ -118,7 +118,7 @@ def download():
     return census, nri
 
 
-# ---------------------------------------------------------------- transform
+# Turning the source data into county records
 
 def county_record(fips, get_c, get_r, names):
     """get_c(col) -> C16001 value (e.g. 'E032'); get_r(col) -> NRI value."""
@@ -197,6 +197,7 @@ def county_names():
     return names
 
 
+# Sorts counties by outreach priority (counties without FEMA data last) and saves data/counties.json.
 def write(counties):
     counties.sort(key=lambda c: (c["priority"] is None, -(c["priority"] or 0), -c["documented"]["e"]))
     out = {

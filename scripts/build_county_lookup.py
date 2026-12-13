@@ -14,12 +14,14 @@ from pathlib import Path
 DATA = Path(__file__).resolve().parent.parent / "data"
 
 
+# A town name in a simple form for matching: lowercase, no accents, no "city"/"town" ending.
 def place_key(name):
     # Strip Census legal/statistical designations while preserving names like Kansas City.
     name = re.sub(r" (?:city|town|village|borough|CDP|municipality|comunidad|zona urbana)$", "", name)
     return "".join(c for c in unicodedata.normalize("NFD", name.lower()) if not unicodedata.combining(c))
 
 
+# Builds the town -> counties and ZIP -> counties lookup files from the Census relationship files.
 def build(place_file, zip_file):
     counties = {c["fips"] for c in json.loads((DATA / "counties.json").read_text("utf-8"))["counties"]}
     places, zips = defaultdict(set), defaultdict(set)

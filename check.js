@@ -1,3 +1,6 @@
+// The "Check a translation" page (check.html).
+// The user picks an area and a language, reads a warning in that language next to the English,
+// and saves a check ("The meaning matches") or a report ("Report a problem") in this browser.
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
@@ -19,9 +22,11 @@
   const world = window.AlertGapWorld;
   const providerFor = country => country === "US" ? catalog : country === "CA" ? canada : world;
   const provider = () => providerFor(locationChoice.country);
+  // Reads the saved area and language choices, or an empty object if there are none.
   const optionalRead = () => {
     try { return JSON.parse(localStorage.getItem(prefKey)) || {}; } catch { return {}; }
   };
+  // Saves the area, language and chosen warning so the page reopens on them.
   function saveChoices(choices, template) {
     const saved = {...choices, language: locale.language(), template: template || ""};
     try {
@@ -38,11 +43,13 @@
       history.replaceState(null, "", url);
     }
   }
+  // Fetches a JSON data file, or fails with a clear error.
   async function json(path) {
     const res = await fetch(path);
     if (!res.ok) throw Error("Could not load " + path);
     return res.json();
   }
+  // Suggests languages for the chosen county: locally named ones first, then examples from its Census groups.
   function suggestLanguages() {
     const place = area.country() === "US" ? area.search.resolve() : null;
     const named = (localEvidence[place?.fips] || []).map(row => row.language);
@@ -53,14 +60,17 @@
     $("languages").replaceChildren(...choices.map(l => new Option(l)));
     $("suggestions").textContent = named.length ? t("Local language example: {languages}.", {languages: named.join(", ")}) : t("Enter your language.");
   }
+  // Hides the warning area until a usable place and language are chosen.
   function hideWarnings() {
     setWarningDrawer(false);
     $("saved-settings").hidden = true;
     $("workspace").hidden = true;
   }
+  // A warning's display name in the site language, e.g. "Fire warning".
   function warningName(type) {
     return t(type.slice(0, 1) + type.slice(1).toLowerCase());
   }
+  // Fills the "Pick a warning" panel with one button per warning, the current one marked.
   function renderChoices() {
     $("warning-list").replaceChildren(...ranked.map(({template}) => {
       const button = document.createElement("button");
@@ -80,6 +90,7 @@
     }));
     $("rank-note").textContent = ranked.some(r => r.hazard) ? t("Warnings linked to higher local risk appear first.") : t("Choose any warning below.");
   }
+  // Opens or closes the "Pick a warning" panel and moves keyboard focus sensibly.
   function setWarningDrawer(open, returnFocus) {
     const panel = $("template-panel");
     const reader = $("comparison").parentElement;
@@ -100,6 +111,7 @@
   function displayLanguage() {
     return language;
   }
+  // Reads the area and language fields and, if they are usable, shows the warnings for them.
   function applySettings(type, editingArea = false) {
     const country = area.country();
     const isUS = country === "US";
@@ -165,6 +177,7 @@
     if (keepDrawerOpen) setWarningDrawer(true);
     return true;
   }
+  // Finds the wording to show: an approved shared translation, a saved local one, the official one or an AI draft.
   function resolveWording(template) {
     const name = catalog.canonicalLanguage(language);
     const reference = locationChoice.country !== "US" ? provider().translation(template.type, name) : ["english", "en"].includes(same(name)) ?
@@ -206,10 +219,12 @@
     }
     return null;
   }
+  // Wraps an approved shared (GitHub-reviewed) translation in the form the page displays.
   function sharedWording(record) {
     return {key: JSON.stringify(["shared", record.id, record.version, record.reviewCode || ""]),
       reference: {kind:"shared", text:record.translation, version:record.version, url:record.githubUrl, id:record.id}};
   }
+  // Lists the earlier checks and reports for the translation on screen.
   function showFeedback() {
     const record = shown.record;
     const entries = record ? record.feedback.filter(e => e.version === record.version)
@@ -226,6 +241,7 @@
       list.append(li);
     }
   }
+  // Buttons under a saved report: download it, or open a pre-filled GitHub issue to send it to the team.
   function reportActions(event) {
     const actions = document.createElement("div");
     actions.className = "actions feedback-actions";
@@ -261,6 +277,7 @@
     actions.append(share);
     return actions;
   }
+  // Shows the chosen warning's translation, its source and status, and the review buttons.
   function displayWording() {
     const record = shown?.record;
     const reference = shown?.reference;
@@ -298,9 +315,11 @@
       catch { $("feedback").replaceChildren(); $("review-status").textContent = t("Saved feedback is unavailable in this browser."); }
     }
   }
+  // Link to the translation library for this place, language and warning.
   function libraryLink(lang) {
     return "translate.html?" + new URLSearchParams({...locationChoice, name: displayPlace, lang, template: selected.type});
   }
+  // Shows the chosen warning and remembers it.
   function showTemplate() {
     if (!selected) return;
     saveChoices(locationChoice, selected.type);
@@ -322,6 +341,7 @@
       $("translation-status").textContent = t("Could not open the review data.") + " " + t(error.message);
     }
   }
+  // Closes the review form.
   function closeReview() {
     reviewKind = "";
     $("review-form").hidden = true;
@@ -329,6 +349,7 @@
     $("report").setAttribute("aria-expanded", "false");
     $("explanation").open = false;
   }
+  // Opens the review form for "The meaning matches" (approve) or "Report a problem" (flag).
   function openReview(kind) {
     reviewKind = kind;
     $("review-form").hidden = false;
@@ -338,12 +359,14 @@
     $("save-report").textContent = kind === "flag" ? t("Save report") : t("Save check");
     $(kind === "approve" ? "save-report" : ($("phrase").value ? "correction" : "phrase")).focus();
   }
+  // Clears and closes the review form.
   function resetReview() {
     $("review-form").reset();
     $("review-status").textContent = "";
     $("feedback-details").open = false;
     closeReview();
   }
+  // Saves a check or a report for the translation on screen, after checking the form.
   function mark(kind) {
     if (!shown || !$("review-form").reportValidity()) return;
     const phrase = $("phrase").value.trim();
@@ -416,6 +439,7 @@
     else if (!$("setup-status").textContent && area.country())
       $("setup-status").textContent = t("Check the area and language.");
   });
+  // Loads the US data (counties, local languages, shared translations, FCC wording) the first time it's needed.
   async function loadUS(type) {
     if (loadingUS) return;
     loadingUS = true;

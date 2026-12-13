@@ -1,4 +1,8 @@
+// "Warnings right now for your county" on the home page.
+// Shows the active National Weather Service warnings for the saved county, with the agency's own
+// translation or an on-device machine translation (labeled) when one is available.
 window.ResidentAlerts = (() => {
+  // Adds an element with the given text to a parent element, and returns it.
   const text = (parent, tag, value) => {
     const node = document.createElement(tag);
     node.textContent = value;
@@ -8,12 +12,14 @@ window.ResidentAlerts = (() => {
   const cacheKey = "alertgap-last-local-alerts-v1";
   const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
   let previous = "";
+  // The saved country, county and alert language the warnings are shown for.
   function selection() {
     const settings = read("alertgap-check-preferences") || {};
     const saved = loadPrefs();
     return {country:settings.country || "US", county:saved?.fips,
       language:settings.language || saved?.lang || AlertLocale.language()};
   }
+  // The language code for a language name, used to match an agency's own translation.
   function languageCode(name) {
     const codes = {English:"en", Ilocano:"ilo", Spanish:"es", French:"fr", Arabic:"ar", Hmong:"hmn", Hawaiian:"haw",
       German:"de", Korean:"ko", Japanese:"ja", Vietnamese:"vi", Tagalog:"tl", Italian:"it", Hindi:"hi",
@@ -32,6 +38,7 @@ window.ResidentAlerts = (() => {
     return /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(name) ? name : "";
   }
   const formatTime = value => new Date(value).toLocaleString(AlertLocale.code(), {year:"numeric", month:"short", day:"numeric", hour:"numeric", minute:"2-digit", timeZoneName:"short"});
+  // Writes an alert's headline, description and instructions into a box, in the given language.
   function body(box, a, lang) {
     const content = document.createElement("div");
     content.lang = lang;
@@ -41,6 +48,7 @@ window.ResidentAlerts = (() => {
     }
     box.append(content);
   }
+  // The official National Weather Service page for an alert, or an empty string.
   function officialURL(a) {
     const id = a.id || a["@id"] || "";
     const urn = id.replace(/^https:\/\/api\.weather\.gov\/alerts\//,"");
@@ -63,6 +71,7 @@ window.ResidentAlerts = (() => {
     const t = AlertLocale.t;
     const note = text(box, "p", t("Checking for a translation…"));
     if (target && url) {
+      // Shows the agency's own translation of an alert.
       function displayAgency(wording) {
         note.textContent = t("Agency translation") + " · " + language;
         body(box,wording,target);
@@ -116,6 +125,7 @@ window.ResidentAlerts = (() => {
     };
     if (availability === "available") button.click();
   }
+  // True if an alert's language matches the language wanted (e.g. es-US matches Spanish).
   function matches(source, target) {
     if (!target) return false;
     try {
@@ -124,6 +134,7 @@ window.ResidentAlerts = (() => {
         (!wanted.region || wanted.region === actual.region);
     } catch { return source.toLowerCase() === target.toLowerCase(); }
   }
+  // One warning card: event, sender, area, end time, wording and translation if available.
   function card(a, language) {
     const article = document.createElement("article"), t = AlertLocale.t;
     text(article,"h3",a.event);
@@ -140,6 +151,7 @@ window.ResidentAlerts = (() => {
     if (url) text(article,"a",t("National Weather Service")).href = url;
     return article;
   }
+  // Draws "Warnings right now for your county" from the latest feed, or the last saved copy if offline.
   function render(counties, snapshot, checked, failed) {
     const p = selection(), t = AlertLocale.t;
     const list = document.getElementById("resident-list"), note = document.getElementById("resident-status");

@@ -5,6 +5,7 @@
 
 const store = window.AlertGapReviews;
 const tr = window.AlertLocale.t;
+// A translation's status (approved, in review or needs fixing), from the review store.
 function recordStatus(item) {
   return store.status(item);
 }
@@ -38,6 +39,7 @@ if (startLang.toLowerCase() === "english") startLang = "";
 let shared = [];
 const allItems = () => shared.concat(items);
 let items = [];
+// Reloads this browser's translations for the current country.
 function reload() {
   try { items = store.list().filter(item => (item.country || "US") === country).map(item => ({...item, shared:false})); }
   catch { message(document.getElementById("io-msg"), "This browser could not load your saved translations."); }
@@ -62,12 +64,15 @@ function message(el, key, vars = {}) {
   el.textContent = tr(key, vars);
 }
 
+// A label the language module can translate, with values like a version number filled in.
 function labelHtml(key, vars = {}) {
   return `<span data-i18n="${escapeHtml(key)}" data-i18n-vars="${escapeHtml(JSON.stringify(vars))}">${escapeHtml(tr(key, vars))}</span>`;
 }
 
+// Turns an alert name like "Fire Warning" into "Fire warning" for display.
 function typeKey(type) { return type.charAt(0) + type.slice(1).toLowerCase(); }
 
+// Turns a history entry like "approved version 2" into a translated label.
 function historyText(action) {
   if (action === "submitted") return labelHtml("Submitted");
   const matched = /^(approved|revised|checked|checked a phrase in|reported a problem with) version (\d+)$/.exec(action);
@@ -77,7 +82,7 @@ function historyText(action) {
   return labelHtml(key, {v:matched[2]});
 }
 
-// ---------------------------------------------------------------- add form
+// The add-a-translation form
 
 const typeSelect = $("alert-type");
 const englishBox = $("english");
@@ -182,7 +187,7 @@ $("submit-github").addEventListener("click", () => {
     sourceUrl: $("source-url").value.trim() }), "_blank", "noopener");
 });
 
-// ---------------------------------------------------------------- reviews
+// Reviewing a translation
 
 // Reads the reviewer's name from a record's review box; asks for it if it's empty.
 function reviewerName(item) {
@@ -219,7 +224,7 @@ $("library").addEventListener("click", e => {
   if (item) review(item, btn.dataset.kind);
 });
 
-// ---------------------------------------------------------------- export / import
+// Moving translations between browsers
 
 // "Export records": downloads every record in this browser as a JSON file.
 $("export").addEventListener("click", () => {
@@ -252,7 +257,7 @@ $("import").addEventListener("change", async e => {
   e.target.value = "";
 });
 
-// ---------------------------------------------------------------- render
+// Drawing the page
 
 // Changing the language filter by hand stops the map's language from taking over.
 $("filter").addEventListener("change", () => { $("filter").dataset.touched = "1"; render(); });

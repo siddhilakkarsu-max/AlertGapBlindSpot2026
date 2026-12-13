@@ -49,6 +49,7 @@ Promise.all([
   const selected = fips && data.counties.find(c => c.fips === fips);
   const residents = selected ? selected.documented.e : data.counties.reduce((sum,c) => sum+c.documented.e,0);
   const margin = selected ? selected.documented.m : moeSum(data.counties.map(c => c.documented.m));
+  // Shows a short summary line in the site language when the site isn't in English.
   function translateSummary() {
     const translated = AlertLocale.code() !== "en" && (!fips || selected);
     $("brief-summary").hidden = !translated;
@@ -77,7 +78,7 @@ Promise.all([
 // "Print or save as PDF" opens the browser's print dialog; print styles hide the site navigation.
 $("print").addEventListener("click", () => window.print());
 
-// ---------------------------------------------------------------- county brief
+// County brief
 
 // Table rows for census language groups, with margins of error and reliability flags.
 function groupRows(groups, info) {
@@ -160,7 +161,7 @@ function countyBrief(c, data, evidence) {
     ${SOURCES}`;
 }
 
-// ---------------------------------------------------------------- national brief
+// National brief
 
 // The national brief: totals across all counties, the top 10, named languages and the FCC draft.
 function nationalBrief(data, local) {
@@ -223,6 +224,7 @@ function nationalBrief(data, local) {
 // Rounded for prose: 1,831,037 -> "1.83 million", 15,676 -> "16,000".
 const approx = n => n >= 1e6 ? `${(n / 1e6).toFixed(2)} million` : fmt(Math.round(n / 1000) * 1000);
 
+// Builds the draft FCC comment text from the national numbers.
 function commentText(s) {
   const topList = s.top.slice(0, 5).map(c =>
     `  - ${c.name}: ${fmt(c.documented.e)} (±${fmt(c.documented.m)}), FEMA risk ${c.risk_score}`).join("\n");
