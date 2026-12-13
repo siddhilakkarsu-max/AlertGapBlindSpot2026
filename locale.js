@@ -1,3 +1,10 @@
+// Two separate settings:
+//   - the site language (buttons, headings, help text), chosen only with the "Language" menu in the
+//     header and saved under "alertgap-interface-language";
+//   - the alert language (which language's alerts and translations the tools show), set by the
+//     language box on each tool and saved with the area choices under "alertgap-check-preferences".
+// Choosing Ilocano alerts no longer turns the whole site into Ilocano. t() and code() follow the site
+// language; language() and setLanguage() are the alert language.
 // Interface copy only. Government messages, names and user submissions are separate.
 window.AlertLocale = (() => {
   "use strict";
@@ -13,24 +20,30 @@ window.AlertLocale = (() => {
   const words = { ilo: Object.create(null), es: Object.create(null), ar: Object.create(null), fr: Object.create(null) };
   const missing = new Set();
   const pendingOriginals = new WeakMap();
-  let selected = "English", current = locales[0], notice, picker;
+  let selected = "English", current = locales[0], notice, picker;   // selected = alert language, current = site language
   function lookup(name) {
     const folded = name.trim().normalize("NFKC").toLowerCase();
     return locales.find(l => l.name.toLowerCase() === folded || l.aliases.includes(folded));
   }
-  function setCurrent(value) {
+  // Alert language: any language name (Ilocano, Hmong, Spanish...). Uses the canonical name when known.
+  function setSelected(value) {
     const name = typeof value === "string" ? value.trim() : "";
-    const match = lookup(name);
-    selected = match?.name || name || "English";
-    current = match || locales[0];
+    selected = lookup(name)?.name || name || "English";
+  }
+  // Site language: one of the five interface languages, else English.
+  function setCurrent(value) {
+    current = lookup(typeof value === "string" ? value : "") || locales[0];
     document.documentElement.lang = current.code;
     document.documentElement.dir = current.code === "ar" ? "rtl" : "ltr";
   }
   function restore() {
     try {
       const saved = JSON.parse(localStorage.getItem(settingsKey) || "{}");
-      return saved?.language || localStorage.getItem(standaloneKey) || "English";
+      return saved?.language || "English";
     } catch { return "English"; }
+  }
+  function restoreInterface() {
+    try { return localStorage.getItem(standaloneKey) || "English"; } catch { return "English"; }
   }
   function add(catalogs) {
     for (const code of Object.keys(words)) Object.assign(words[code], catalogs[code] || {});
@@ -43,8 +56,7 @@ window.AlertLocale = (() => {
   function updateNotice() {
     if (!notice) return;
     let message = "";
-    if (!lookup(selected)) message = selected + " interface is unavailable. Showing English.";
-    else if (missing.size) message = ({ilo:"Dadduma a paset ti website ket iti Ingles.", es:"Algunas partes de esta página están en inglés.", ar:"بعض أجزاء هذه الصفحة معروضة بالإنجليزية.", fr:"Certains éléments de cette page sont en anglais."})[current.code] || "";
+    if (missing.size) message = ({ilo:"Dadduma a paset ti website ket iti Ingles.", es:"Algunas partes de esta página están en inglés.", ar:"بعض أجزاء هذه الصفحة معروضة بالإنجليزية.", fr:"Certains éléments de cette page sont en anglais."})[current.code] || "";
     if (notice.textContent !== message) notice.textContent = message;
     notice.hidden = !message;
   }
@@ -90,23 +102,32 @@ window.AlertLocale = (() => {
   function refreshPicker() {
     if (!picker) return;
     picker.replaceChildren(...locales.map(l => new Option(l.label, l.name)));
-    if (!lookup(selected)) picker.add(new Option(selected, selected));
-    picker.value = selected;
+    picker.value = current.name;
     updateNotice();
   }
+  // Changes the alert language only. Pages listen for "alertgap:language" and redraw their alerts.
   function setLanguage(name, persist = true) {
     if (typeof name !== "string" || !name.trim()) return;
     const previous = selected;
-    setCurrent(name);
+    setSelected(name);
     if (persist) try {
       const saved = JSON.parse(localStorage.getItem(settingsKey) || "{}");
       localStorage.setItem(settingsKey, JSON.stringify({...saved, language:selected}));
-      localStorage.setItem(standaloneKey, selected);
     } catch { /* The current page still uses the selected language. */ }
     if (previous === selected) return;
+    window.dispatchEvent(new CustomEvent("alertgap:language", {detail:{language:selected, code:current.code}}));
+  }
+  // Changes the site language only (the header menu). Redraws all marked text, then tells pages to
+  // redraw text they build themselves.
+  function setInterface(name, persist = true) {
+    const previous = current.code;
+    setCurrent(name);
+    if (persist) try { localStorage.setItem(standaloneKey, current.name); } catch { /* Not saved. */ }
+    if (previous === current.code) return;
     missing.clear();
     refreshPicker();
     apply();
+    updateNotice();
     window.dispatchEvent(new CustomEvent("alertgap:language", {detail:{language:selected, code:current.code}}));
   }
   function mount() {
@@ -117,12 +138,12 @@ window.AlertLocale = (() => {
     host.classList.add("site-locale");
     const label = document.createElement("label");
     label.htmlFor = "site-language";
-    label.dataset.i18n = "Language";
+    label.dataset.i18n = "Site language";
     picker = document.createElement("select");
     picker.id = "site-language";
     picker.dir = "auto";
     host.replaceChildren(label, picker);
-    picker.addEventListener("change", () => setLanguage(picker.value));
+    picker.addEventListener("change", () => setInterface(picker.value));
     notice = document.querySelector("[data-language-notice]");
     if (!notice) { notice = document.createElement("p"); notice.dataset.languageNotice = ""; header.after(notice); }
     notice.classList.add("locale-notice");
@@ -153,6 +174,7 @@ window.AlertLocale = (() => {
     "Machine translation — needs review":["Patarus ti makina — masapul a masukimat","Traducción automática pendiente de revisión","ترجمة آلية بحاجة إلى مراجعة"],
     "Pick a county, then save your place and language.":["Pilien ti county, kalpasanna idulin ti lugar ken pagsasaom.","Elige un condado y guarda tu lugar e idioma.","اختر مقاطعة ثم احفظ مكانك ولغتك."],
     "Language":["Pagsasao","Idioma","اللغة"],
+    "Site language":["Pagsasao ti website","Idioma del sitio","لغة الموقع"],
     "Gap map":["Mapa dagiti kurang a ballaag","Mapa de cobertura","خريطة التغطية"],
     "Check a translation":["Sukimaten ti patarus","Revisar una traducción","مراجعة ترجمة"],
     "Check an alert translation":["Sukimaten ti patarus ti ballaag","Revisar la traducción de una alerta","مراجعة ترجمة تنبيه"],
@@ -164,10 +186,13 @@ window.AlertLocale = (() => {
     "Pilot and outreach plans (English)":["Dagiti plano para iti panangpadas ken panagtrabaho iti komunidad (iti Ingles)","Planes de prueba y trabajo comunitario (en inglés)","خطط التجربة والتواصل المجتمعي (بالإنجليزية)"],
     "Main":["Kangrunaan","Principal","القائمة الرئيسية"]
   });
-  setCurrent(restore());
+  setSelected(restore());
+  setCurrent(restoreInterface());
   function followSavedLanguage() {
     const saved = restore();
     if (saved !== selected) setLanguage(saved, false);
+    const ui = restoreInterface();
+    if ((lookup(ui) || locales[0]).code !== current.code) setInterface(ui, false);
   }
   window.addEventListener("storage", event => {
     if (event.key === settingsKey || event.key === standaloneKey || event.key === null) followSavedLanguage();
@@ -178,5 +203,5 @@ window.AlertLocale = (() => {
   });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount, {once:true});
   else queueMicrotask(mount);
-  return { t, add, addRows, apply, setLanguage, language: () => selected, code: () => current.code };
+  return { t, add, addRows, apply, setLanguage, setInterface, language: () => selected, code: () => current.code };
 })();

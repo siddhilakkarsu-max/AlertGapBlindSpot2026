@@ -66,7 +66,8 @@ async function checkLocalizedPages(page) {
     assert.equal(await heading.innerText(), localizedHeading);
     if (path === 'index.html') {
       await page.locator('#map-picture').waitFor();
-      await page.locator('#top-table tbody tr').first().waitFor();
+      // The top-25 table is folded under its heading on the simpler home page; its rows still load.
+      await page.locator('#top-table tbody tr').first().waitFor({state:'attached'});
       await page.locator('#search').fill(county);
       await page.locator('#search').press('Tab');
       const details = await page.locator('#details').innerText();
@@ -180,7 +181,7 @@ async function checkCanada(page) {
   await page.goto(new URL('translate.html?country=AR', site).href);
   assert.equal(await page.locator('.entry').filter({hasText:'Check the Brazil demo wording'}).count(), 0);
   await page.goto(new URL('index.html', site).href);
-  await page.locator('#top-table tbody tr').first().waitFor();
+  await page.locator('#top-table tbody tr').first().waitFor({state:'attached'});   // folded under its heading
   assert.equal(await page.locator('#map').isVisible(), false);
   assert.equal(await page.locator('#map-coverage').isVisible(), true);
   for (const path of ['index.html','translate.html','about.html','check.html']) {
@@ -236,7 +237,8 @@ async function checkSlowCountyLoad(browser) {
 
 async function exercise(page) {
   await page.goto(site.href);
-  await page.getByRole('link', { name: 'Check an alert translation', exact: true }).first().click();
+  // The home page opens the checker from its "Check a translation" tool card.
+  await page.locator('#tool-check').click();
   await choose(page, 'Ilocano');
   await openDetails(page, '#english-disclosure');
   assert.equal(await page.locator('#original-text').getAttribute('lang'), 'en');
@@ -247,7 +249,8 @@ async function exercise(page) {
   assert.doesNotMatch(original + translation, /Maui County/);
   assert.notEqual(original, translation);
   assert.doesNotMatch(original + translation, /\[(LOCATION|SENDING AGENCY|TIME|URL)\]/);
-  assert.equal(await page.locator('html').getAttribute('lang'), 'ilo');
+  // Ilocano alerts no longer switch the site itself into Ilocano.
+  assert.equal(await page.locator('html').getAttribute('lang'), 'en');
   assert.equal(await page.locator('#reviewer, #scope, #change-settings').count(), 0);
   assert.equal(await page.locator('#county').isVisible(), true);
   await verifySources(page);
@@ -313,6 +316,8 @@ async function exercise(page) {
   assert.equal(await page.locator('#city').inputValue(), city);
   assert.equal(await page.locator('#language').inputValue(), 'Ilocano');
   assert.equal(await localFire.getAttribute('aria-pressed'), 'true');
+  // The site language is chosen only with the header menu; the alert language no longer changes it.
+  await page.locator('#site-language').selectOption('Ilocano');
   await checkLocalizedPages(page);
   const sidebar = page.locator('#area-sidebar');
   assert.equal(await sidebar.isVisible(), true);
@@ -334,7 +339,8 @@ async function exercise(page) {
   await checkLibraryRules(competing);
   await competing.close();
   await choose(page, 'Español');
-  assert.equal(await page.locator('html').getAttribute('lang'), 'es');
+  // Spanish alerts; the site keeps the language picked in its own menu.
+  assert.equal(await page.locator('#site-language').inputValue(), 'Ilocano');
   assert.match(await page.locator('#translated-text').innerText(), /ADVERTENCIA DE INCENDIO/);
   assert.match(await page.locator('#translated-text').innerText(), /Wailuku/);
   assert.doesNotMatch(await page.locator('#feedback').innerText(), /Please recheck the local wording/);
@@ -359,27 +365,30 @@ async function exercise(page) {
     }
   }
   await choose(page, 'Arabic');
-  assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
-  assert.equal(await page.locator('html').getAttribute('lang'), 'ar');
+  // Arabic alerts are laid out right to left; the site keeps its own language and direction.
+  assert.equal(await page.locator('#translated-text').evaluate(el => getComputedStyle(el).direction), 'rtl');
+  assert.equal(await page.locator('#translated-text').getAttribute('lang'), 'ar');
   await verifyPhoneLayout(page);
 
   const missingLanguage = 'QA missing language';
+  await page.locator('#site-language').selectOption('English');
   await choose(page, missingLanguage);
+  // An alert language with no interface translation leaves the site in its own language.
   assert.equal(await page.locator('html').getAttribute('lang'), 'en');
-  assert.match(await page.locator('[data-language-notice]').innerText(), /English/i);
   assert.match(await page.locator('#translation-status').innerText(), /no translation|unavailable|missing/i);
   assert.equal(await page.locator('#match').isVisible(), true);
   assert.equal(await page.locator('#match').isDisabled(), true);
   await page.locator('#library-link').click();
   await page.waitForURL(/translate\.html/);
   await page.reload();
-  assert.equal(await page.locator('#site-language').inputValue(), missingLanguage);
-  assert.match(await page.locator('[data-language-notice]').innerText(), /English/i);
+  assert.equal(await page.locator('#site-language').inputValue(), 'English');
   await page.waitForFunction(expected => document.querySelector('#language').value === expected, missingLanguage);
   assert.equal(await page.locator('#language').inputValue(), missingLanguage);
   await checkLibraryRules(page);
   await checkCanada(page);
   await page.goto(site.href);
+  // The live table is folded under its heading on the simpler home page: open it first.
+  await page.locator('#live summary').click();
   await page.locator('#live-table tbody tr').first().waitFor();
   const live = await page.locator('#live-table tbody').innerText();
   assert.match(live, /Flood Warning/);
@@ -387,6 +396,7 @@ async function exercise(page) {
   for (const fail of [route => route.abort(), route => route.fulfill({ status: 503, json: { detail: 'Offline' } })]) {
     await page.route('https://api.weather.gov/**', fail);
     await page.reload();
+    await page.locator('#live summary').click();
     await page.locator('#live-status').getByText(/reach the National Weather Service/i).waitFor();
     assert.equal(await page.locator('#live-table tbody tr').count(), 0);
     await page.unroute('https://api.weather.gov/**', fail);

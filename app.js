@@ -79,6 +79,7 @@ function draw(data) {
   attachPlaceLookup(byFips);
   fillTable(data.counties.slice(0, 25));
   updatePicture();
+  updateTools(null);
   const saved = loadPrefs();
   if (saved && byFips.has(saved.fips)) localReady.then(() => {
     if (!shownFips && !searchEl.value.trim()) showCounty(byFips.get(saved.fips));
@@ -109,7 +110,7 @@ function drawCountyShapes(us, pr, byFips, color) {
     .attr("class", "county")
     .attr("d", path)
     .attr("fill", d => fill(byFips.get(d.id)))
-    .on("click", (event, d) => showCounty(byFips.get(d.id)))
+    .on("click", (event, d) => { const c = byFips.get(d.id); if (c) openCounty(c, true); })
     .append("title");
   function renderTitles() {
     svg.selectAll(".county title").text(d => {
@@ -234,7 +235,7 @@ function loadLive(byFips) {
   // Clicking a county name in the live table opens its card.
   document.getElementById("live-table").addEventListener("click", e => {
     const b = e.target.closest("button[data-fips]");
-    if (b) { showCounty(byFips.get(b.dataset.fips)); document.getElementById("panel").scrollIntoView(); }
+    if (b) openCounty(byFips.get(b.dataset.fips), true);
   });
 }
 
@@ -254,16 +255,14 @@ function practiceParams(fips, tpl, event) {
 function liveAlerts(fips, name) {
   const list = LIVE[fips];
   if (!list || !list.length) return "";
+  const lang = (BY_FIPS.get(fips) && cardLanguage(BY_FIPS.get(fips))) || AlertLocale.language();
   const items = list.map(a => {
     const tpl = FCC_MATCH[a.event];
-    return `<li><strong>${escapeText(a.event)}</strong> · ${escapeText(a.senderName || "")}
-      ${a.expires ? `· ${ui("Until {time}", {time:new Date(a.expires).toLocaleString(AlertLocale.code())})}` : ""}
-      · ${ui("Alert language")} · ${escapeText(a.language || t("not stated"))}
-      ${tpl ? `<br><a class="brief-link" href="practice.html?${practiceParams(fips, tpl, a.event)}">${ui("Practice alert")}</a>
-                <br><a href="translate.html?${new URLSearchParams({ county: fips, name: name || fips, template: tpl })}">${ui("View template translations")}</a>`
-            : `<br><span class="note">${ui("No FCC template for this warning.")}</span>`}</li>`;
+    const q = new URLSearchParams({ county: fips, type: tpl || "", live: a.event, lang });
+    return `<li><strong>${escapeText(a.event)}</strong>${a.expires ? " · " + ui("Until {time}", {time:new Date(a.expires).toLocaleString(AlertLocale.code(), {weekday:"short", hour:"numeric", minute:"2-digit"})}) : ""}
+      ${tpl ? ` · <a href="practice.html?${q}">${ui("See it in {language}", {language: lang})}</a>` : ` · <span class="note">${ui("No FCC template for this warning.")}</span>`}</li>`;
   }).join("");
-  return `<div class="live-box"><h4>${ui("Active NWS alerts")}</h4><ul>${items}</ul></div>`;
+  return `<div class="live-box"><h4>${ui("Happening now (National Weather Service)")}</h4><ul>${items}</ul></div>`;
 }
 
 let GROUP_INFO = {};   // group code -> {name, class, note}, from counties.json
@@ -327,54 +326,120 @@ function showCounty(c, force = false) {
   shownFips = c ? c.fips : null;
   if (!c) {
     detailsEl.textContent = t("No data for this county.");
+    updateTools(null);
     return;
   }
+  const named = (LOCAL[c.fips] || []).map(x => x.language);
+  const lang = cardLanguage(c);
+  const d = c.documented;
+
+  // The headline in plain words, with the exact Census estimate beside it.
+  const headline = d.e > 0
+    ? `<p class="big">${ui("About {n} people", {n: fmt(roughly(d.e))})}</p>
+       <p>${ui("here speak English less than very well and speak a language phone alerts won't cover, even after 2028.")}
+         <span class="note">(${ui("Census estimate")} ${fmt(d.e)}${moe(d)}${reliability(d)})</span></p>`
+    : `<p class="big">${ui("Few or none")}</p>
+       <p>${ui("The Census finds almost no one here with limited English whose language the 2028 alerts won't cover.")}</p>`;
+
+  // Disaster risk in one line, in everyday words.
+  const RATING = { "Very High": "very high", "Relatively High": "high", "Relatively Moderate": "medium",
+                   "Relatively Low": "low", "Very Low": "very low" };
+  const riskLine = c.risk_score == null
+    ? ui("Disaster risk: no FEMA data (not the same as low risk)")
+    : ui("Disaster risk: {level}", {level: t(RATING[c.risk_rating] || c.risk_rating)}) +
+      (c.top_hazards.length ? ", " + ui("mostly {list}", {list: c.top_hazards.map(([h]) => t(h).toLowerCase()).join(", ")}) : "");
+
   const risk = c.risk_score == null
     ? `<p>${ui("No FEMA data")}. ${ui("FEMA has insufficient data to rank this county.")}</p>`
     : `<p>${ui("Overall score")}: <strong>${c.risk_score}</strong>${c.risk_rating ? ` (${ui(c.risk_rating)})` : ""}</p>
-       <ul>${Object.entries(c.hazards || {}).map(([h, s]) => `<li>${ui(h)}: <strong>${s == null ? ui("No FEMA data") : fmt(s)}</strong></li>`).join("")}</ul>
-       <p class="note">${ui("Highest local risk")}: ${c.top_hazards.length
-         ? c.top_hazards.map(([h, s]) => `${ui(h)} (${s})`).join(", ") : ui("None reported")}</p>`;
-  const practice = new URLSearchParams({county: c.fips});
-  practice.set("lang", loadPrefs()?.lang || AlertLocale.language());
+       <ul>${Object.entries(c.hazards || {}).map(([h, s]) => `<li>${ui(h)}: <strong>${s == null ? ui("No FEMA data") : fmt(s)}</strong></li>`).join("")}</ul>`;
 
   detailsEl.innerHTML = `
-    <h3>${c.name}</h3>
-    <p><a class="check-link" href="check.html?county=${encodeURIComponent(c.fips)}">${ui("Check an alert translation")}</a></p>
-    <div id="county-live">${liveAlerts(c.fips, c.name)}</div>
-    <p class="big">${fmt(c.documented.e)}${moe(c.documented)}</p>
-    <p>${ui("Residents aged five or older with limited English whose language group is outside FCC coverage.")}${reliability(c.documented)}</p>
-    <ul>${groupList(c.documented.groups)}</ul>
-    ${localEvidence(c.fips)}
+    <article class="county-card">
+      <h3>${c.name}</h3>
+      <div id="county-live">${liveAlerts(c.fips, c.name)}</div>
+      ${headline}
+      <ul class="facts">
+        ${named.length ? `<li>${ui("Language named by local sources")}: <strong>${named.map(escapeText).join(", ")}</strong></li>` : ""}
+        <li>${riskLine}</li>
+      </ul>
 
-    <h4>${ui("Possible gap")}: ${fmt(c.possible.e)}${moe(c.possible)}</h4>
-    <p class="note">${ui("These groups include languages with and without FCC templates.")}</p>
-    <ul>${groupList(c.possible.groups)}</ul>
+      ${saveForm(c, lang)}
 
-    <h4>${ui("Disaster risk compared with other counties (0–100)")}</h4>
-    ${risk}
-    <p><a class="brief-link" href="practice.html?${practice}">${ui("Practice alert")}</a><br>
-      <a class="brief-link" href="brief.html?county=${c.fips}">${ui("Gap brief")}</a></p>
-    ${translateLinks(c)}
-    ${saveForm(c)}
-  `;
+      <div class="actions">
+        <a class="big-button" id="card-practice">${ui("See the alert they'd get")}</a>
+        <a class="big-button" id="card-translate">${ui("Help translate")}</a>
+        <a class="big-button secondary" id="card-brief">${ui("Brief for officials")}</a>
+      </div>
+
+      <details class="more">
+        <summary>${ui("More details about this county")}</summary>
+        <h4>${ui("Language groups (Census)")}</h4>
+        <ul>${groupList(d.groups)}</ul>
+        ${localEvidence(c.fips)}
+        <h4>${ui("Possible gap")}: ${fmt(c.possible.e)}${moe(c.possible)}</h4>
+        <p class="note">${ui("These groups include languages with and without FCC templates.")}</p>
+        <ul>${groupList(c.possible.groups)}</ul>
+        <h4>${ui("Disaster risk compared with other counties (0–100)")}</h4>
+        ${risk}
+      </details>
+    </article>`;
+  updateTools(c, lang);
 }
 
-function saveForm(c) {
-  const saved = loadPrefs();
+// Rounds for the headline: 8,169 -> 8,200; 406 -> 410; 7 -> 7.
+function roughly(n) {
+  const step = n >= 1000 ? 100 : n >= 100 ? 10 : 1;
+  return Math.round(n / step) * step;
+}
+
+// Languages to suggest for a county: named by local sources first, then examples from its Census groups.
+function languageOptions(c) {
   const named = (LOCAL[c.fips] || []).map(x => x.language);
   const examples = c.documented.groups.concat(c.possible.groups)
     .filter(([code, e]) => e > 0 && GROUP_EXAMPLES[code]).flatMap(([code]) => GROUP_EXAMPLES[code]);
-  const options = [...new Set(named.concat(examples))];
-  const isSaved = saved?.fips === c.fips;
-  const current = isSaved ? saved.lang : (AlertLocale.language() || named[0]);
-  return `<form class="save-place" id="save-place">
-      <h4>${ui(isSaved ? "This is your saved place" : "Save as my place")}</h4>
-      <label for="save-lang">${ui("My language")}</label>
-      <input id="save-lang" list="save-lang-list" value="${escapeText(current || "")}">
-      <datalist id="save-lang-list">${options.map(l => `<option value="${escapeText(l)}"></option>`).join("")}</datalist>
-      <button type="submit" class="secondary">${ui("Save my place and language")}</button>
-      <p class="note">${ui("Saved only in this browser.")}</p>
+  return [...new Set(named.concat(examples, ["English", "Spanish"]))];
+}
+
+// The language the tools should open in for this county: the saved one, else a chosen alert language
+// other than English, else the language local sources name (Maui: Ilocano), else English.
+function cardLanguage(c) {
+  const saved = loadPrefs();
+  if (saved?.fips === c.fips && saved.lang) return saved.lang;
+  const chosen = AlertLocale.language();
+  if (chosen && chosen !== "English") return chosen;
+  return (LOCAL[c.fips] || [])[0]?.language || "English";
+}
+
+// Points the card buttons and the "What you can do here" tool cards at this county and language.
+// With no county chosen they open on the Maui County, Ilocano example.
+function updateTools(c, lang) {
+  const fips = c ? c.fips : "15009", name = c ? c.name : "Maui County, Hawaii";
+  const language = lang || (c ? "English" : "Ilocano");
+  const q = extra => new URLSearchParams({ county: fips, lang: language, ...extra });
+  const links = {
+    "tool-practice": "practice.html?" + q(), "tool-check": "check.html?" + q({ country: "US" }),
+    "tool-translate": "translate.html?" + q({ name }), "tool-brief": "brief.html?county=" + fips,
+    "card-practice": "practice.html?" + q(), "card-translate": "translate.html?" + q({ name }),
+    "card-brief": "brief.html?county=" + fips,
+  };
+  for (const [id, href] of Object.entries(links)) { const a = document.getElementById(id); if (a) a.href = href; }
+  const forEl = document.getElementById("tools-for");
+  if (forEl) forEl.textContent = c ? t("These open for {county} in {language}.", { county: name, language })
+                                   : t("Pick a county above, or open any tool with the Maui County, Ilocano example.");
+}
+
+// "Your language" and "Save as my county": sets the language the tools open in, and remembers the
+// county and language in this browser (the My place bar and "Warnings right now" then use them).
+function saveForm(c, lang) {
+  const saved = loadPrefs();
+  const isSaved = saved?.fips === c.fips && saved.lang === lang;
+  return `<form class="save-place card-lang" id="save-place">
+      <label for="save-lang">${ui("Your language")}</label>
+      <input id="save-lang" list="save-lang-list" value="${escapeText(lang || "")}">
+      <datalist id="save-lang-list">${languageOptions(c).map(l => `<option value="${escapeText(l)}"></option>`).join("")}</datalist>
+      <button type="submit" class="secondary">${ui("Save as my county and language")}</button>
+      <p class="note" id="save-status" role="status">${isSaved ? ui("This is your saved county.") : ui("Saved only in this browser.")}</p>
     </form>`;
 }
 
@@ -385,16 +450,44 @@ detailsEl.addEventListener("submit", event => {
   if (!c) return;
   const lang = document.getElementById("save-lang").value.trim();
   savePrefs({ fips: c.fips, name: c.name, lang });
+  if (lang) AlertLocale.setLanguage(lang);
+  updateTools(c, lang || "English");
   const saved = loadPrefs();
-  event.target.querySelector("h4").textContent = t(saved?.fips === c.fips && saved.lang === lang ? "Saved as your place" : "Could not save your place.");
+  document.getElementById("save-status").textContent =
+    t(saved?.fips === c.fips && saved.lang === lang ? "Saved. The tools below now open for this county and language." : "Could not save your place.");
 });
 
 function fillSearch(counties) {
   const list = document.getElementById("county-list");
   const countySearch = AlertGapCounties.attach(searchEl, list, counties);
-  searchEl.addEventListener("change", () => {
-    showCounty(countySearch.resolve());
+  const msg = document.getElementById("find-msg");
+  // Exact match first; otherwise the first county whose name starts with, then contains, the text.
+  function best(text) {
+    const found = countySearch.resolve();
+    if (found) return found;
+    const q = text.trim().toLowerCase();
+    if (!q) return null;
+    return counties.find(c => c.name.toLowerCase().startsWith(q)) || counties.find(c => c.name.toLowerCase().includes(q)) || null;
+  }
+  searchEl.addEventListener("change", () => { const c = countySearch.resolve(); if (c) openCounty(c); });
+  document.getElementById("find").addEventListener("submit", event => {
+    event.preventDefault();
+    const c = best(searchEl.value);
+    msg.textContent = c ? "" : t("No county found. Try a shorter name, like “Maui”, or search by town or ZIP below.");
+    if (c) openCounty(c, true);
   });
+  document.querySelectorAll("button[data-county]").forEach(b => b.addEventListener("click", () => {
+    const c = BY_FIPS.get(b.dataset.county);
+    if (b.dataset.lang) AlertLocale.setLanguage(b.dataset.lang);
+    if (c) openCounty(c, true);
+  }));
+}
+
+// Shows a county card, puts its name in the search box and brings the card into view.
+function openCounty(c, scroll = false) {
+  searchEl.value = c.name;
+  showCounty(c, true);
+  if (scroll) detailsEl.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 // A five-digit ZIP is a different identifier from a county FIPS code.
@@ -433,10 +526,8 @@ function attachPlaceLookup(byFips) {
         button.className = "secondary";
         button.textContent = c.name;
         button.onclick = () => {
-          searchEl.value = c.name;
-          showCounty(c);
           document.getElementById("lookup-place").open = false;
-          searchEl.focus();
+          openCounty(c, true);
         };
         return button;
       }));

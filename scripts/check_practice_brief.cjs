@@ -34,9 +34,10 @@ const base = process.env.ALERTGAP_URL || 'http://127.0.0.1:8000/';
       await page.locator('input[name="'+name+'"][value="'+value+'"]').check();
     }
     await page.locator('#check-done').click();
-    assert.match(await page.locator('#check').innerText(),/4 de 4/);
+    // Picking Spanish alerts keeps the site in English (the site language is a separate menu).
+    assert.match(await page.locator('#check').innerText(),/4 of 4/);
     await page.reload();
-    await page.locator('#check-summary').filter({hasText:'1 de 1'}).waitFor();
+    await page.locator('#check-summary').filter({hasText:'1 of 1'}).waitFor();
     await page.locator('#type').selectOption('Earthquake Warning');
     await page.locator('#check-start').click();
     assert.equal(await page.locator('#check fieldset').count(),2);
@@ -48,7 +49,8 @@ const base = process.env.ALERTGAP_URL || 'http://127.0.0.1:8000/';
     assert.equal(await page.locator('#alert-text').innerText(),'');
     await go('brief.html');
     await page.locator('#comment').waitFor();
-    assert.equal(await page.locator('#site-language').inputValue(),'Ilocano');
+    // Choosing Ilocano alerts on the practice page leaves the site language as it was.
+    assert.equal(await page.locator('#site-language').inputValue(),'English');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     await page.locator('#comment').fill('Test comment');
     await page.emulateMedia({media:'print'});
@@ -61,7 +63,7 @@ const base = process.env.ALERTGAP_URL || 'http://127.0.0.1:8000/';
     await go('brief.html?county=72001');
     await page.getByText('No FEMA data.',{exact:true}).waitFor();
     await go('about.html');
-    assert.equal(await page.locator('nav a').count(),7);
+    assert.equal(await page.locator('nav a').count(),5);   // Home, See an alert, Check a translation, Translate, About
     await page.locator('#coverage').waitFor();
     assert.deepEqual(errors,[]);
     console.log('Passed practice language, reviewed wording, audio routing, quiz persistence, mobile brief, download, missing risk and coverage.');
