@@ -1,14 +1,6 @@
 // Interface labels only and alert messages keep their agency wording
 (() => {
   const rows = {
-    "Issued":["Naipablaak","Emitido","وقت الإصدار","Émis le"],
-    "Full alert":["Kompleto a ballaag","Aviso completo","التنبيه الكامل","Alerte complète"],
-    "What":["Ania","Qué","ماذا","Quoi"],
-    "Where":["Sadino","Dónde","أين","Où"],
-    "When":["Kaano","Cuándo","متى","Quand"],
-    "Impacts":["Dagiti epekto","Efectos","التأثيرات","Conséquences"],
-    "Additional details":["Dadduma pay a detalye","Más detalles","تفاصيل إضافية","Précisions"],
-    "What to do":["Ti aramiden","Qué hacer","ما يجب فعله","Que faire"],
     "Weather alert":["Ballaag ti paniempo","Alerta meteorológica","تنبيه جوي","Alerte météo"],
     "Translation unavailable in {language}.":["Saan a magun-od ti patarus iti {language}.","Traducción no disponible en {language}.","الترجمة غير متاحة باللغة المحددة ({language}).","Traduction indisponible en {language}."],
     "This area will open next time.":["Daytoy a lugar ti lukatan iti sumaruno a panagbisita.","Esta zona se abrirá la próxima vez.","ستفتح هذه المنطقة في الزيارة القادمة.","Ce lieu s’ouvrira à votre prochaine visite."],

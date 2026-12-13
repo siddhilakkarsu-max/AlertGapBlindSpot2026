@@ -1,14 +1,14 @@
 // Only caches public files needed to reopen the main page and never alerts or reviews or personal
 // data
 const scope = self.registration.scope;
-const cacheName = "alertgap-home-v9:" + scope;
+const cacheName = "alertgap-home-v8:" + scope;
 const home = new URL("index.html", scope).href;
 const assets = new Set([
   "index.html", "style.css", "locale.css", "shell.css", "interior.css", "site-copy.js", "french-copy.js", "locale.js",
   "alerts.html", "welcome.html", "home.css", "welcome-copy.js", "welcome-tools.js",
   "assets/welcome-coast.webp", "assets/welcome-coast-mobile.webp", "data/national-counts.json",
   "prefs.js", "county-search.js", "data/county-names.json",
-  "live-feed.js", "live-translation.js", "alert-summary.js", "alert-groups.js", "resident-alerts.js", "resident-language.js", "notification-signup.js", "resident-page.js", "resident-copy.js", "resident.css", "offline-shell.js"
+  "live-feed.js", "live-translation.js", "resident-alerts.js", "resident-language.js", "notification-signup.js", "resident-page.js", "resident-copy.js", "resident.css", "offline-shell.js"
 ].map(path => new URL(path, scope).href));
 
 self.addEventListener("install", event => {
@@ -20,7 +20,7 @@ self.addEventListener("install", event => {
 });
 
 self.addEventListener("activate", event => event.waitUntil((async () => {
-  await Promise.all(["alertgap-home-v1:", "alertgap-home-v2:", "alertgap-home-v3:", "alertgap-home-v4:", "alertgap-home-v5:", "alertgap-home-v6:", "alertgap-home-v7:", "alertgap-home-v8:"].map(prefix => caches.delete(prefix + scope)));
+  await Promise.all(["alertgap-home-v1:", "alertgap-home-v2:", "alertgap-home-v3:", "alertgap-home-v4:", "alertgap-home-v5:", "alertgap-home-v6:", "alertgap-home-v7:"].map(prefix => caches.delete(prefix + scope)));
   await self.clients.claim();
 })()));
 
