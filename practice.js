@@ -46,6 +46,8 @@ Promise.all([
   const fips = params.get("county") || (saved && saved.fips);
   const lang = params.get("lang") || (!params.get("county") && saved ? saved.lang : null);
   setCounty(counties.find(x => x.fips === fips) || null, params.get("type"), lang);
+  // Add the shared library (GitHub-reviewed) and redraw.
+  loadShared().then(r => { records = r.concat(load()); fillLanguages(el("lang").value); show(); });
   // Opened from a live alert on the map: say which real alert this template matches.
   if (params.get("live") && county) {
     el("live-note").innerHTML = `<p class="live-box">The National Weather Service has an active
@@ -154,8 +156,9 @@ function show() {
       speakable = false;
       const by = approved.approvals.map(a => escP(a.name)).join(" and ");
       status = `<p><span class="badge approved">Community translation</span>
+        ${approved.shared ? `<span class="badge shared">Reviewed on GitHub</span>` : `<span class="badge local">This browser only</span>`}
         ${escP(lang)}${approved.dialect ? ` (${escP(approved.dialect)})` : ""}, version ${approved.version},
-        translated by ${escP(approved.submitter)}, approved by ${by}.
+        translated by ${escP(approved.submitter)}${approved.revisedBy ? `, revised by ${escP(approved.revisedBy)}` : ""}, approved by ${by}${approved.shared ? ` (<a href="${escP(approved.githubUrl)}">see reviews</a>)` : ""}.
         Not official FCC wording, and phones won't show it as an alert template.</p>
         <details><summary>Show the official English</summary><p class="phone-english">${english}</p></details>`;
     } else {

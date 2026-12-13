@@ -105,3 +105,22 @@ function checkSummary(type, lang, version) {
     && String(c.version) === String(version));
   return { total: mine.length, bothRight: mine.filter(c => c.danger && c.action).length };
 }
+
+// ------------------------------------------------------- shared library (GitHub)
+// Shared translations are GitHub issues reviewed by GitHub accounts. A GitHub Action turns them
+// into data/translations.json (scripts/build_translations.py), which every visitor loads.
+// Shared records look like local ones, plus shared: true, githubUrl and a string id like "gh-12".
+
+const REPO = "siddhilakkarsu-max/AlertGapBlindSpot2026";
+
+// Loads the shared records. Returns an empty list if the file is missing or can't be read.
+function loadShared() {
+  return fetch("data/translations.json").then(r => r.json()).then(d => d.records || []).catch(() => []);
+}
+
+// Link that opens GitHub's translation form with the given fields filled in.
+function githubSubmitUrl(f) {
+  const q = new URLSearchParams({ template: "translation.yml", title: `[Translation] ${f.type} in ${f.language}`,
+    alert: f.type, language: f.language, dialect: f.dialect || "", translation: f.translation || "", source: f.sourceUrl || "" });
+  return `https://github.com/${REPO}/issues/new?${q}`;
+}

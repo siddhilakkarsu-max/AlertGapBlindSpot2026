@@ -25,6 +25,10 @@ let startLang = (params.get("lang") || (savedPlace && savedPlace.lang) || "").tr
 if (startLang.toLowerCase() === "english") startLang = "";   // nothing to translate into
 // All translation records saved in this browser (see records.js).
 let items = load();
+let shared = [];   // records from the shared library on GitHub (loaded below)
+
+// Shared records first, then this browser's own.
+const allItems = () => shared.concat(items);
 
 // ---------------------------------------------------------------- storage
 
@@ -88,6 +92,8 @@ fetch("data/fcc_templates.json")
     showTemplate();
     showPlaceholderHint();
     render();
+    // Then add the shared library and draw again.
+    loadShared().then(r => { shared = r; render(); });
   })
   .catch(() => { englishBox.value = "Could not load the FCC templates."; });
 
@@ -122,6 +128,21 @@ $("add-form").addEventListener("submit", e => {
   $("translation").value = "";
   showPlaceholderHint();
   render();
+});
+
+// "Submit to the shared library": opens GitHub's translation form filled in from this form,
+// after the same fill-in check. Reviews then happen on GitHub with signed-in accounts.
+$("submit-github").addEventListener("click", () => {
+  const problems = placeholderProblems(englishBox.value, $("translation").value);
+  if (!$("language").value.trim() || !$("translation").value.trim() || problems.length) {
+    showPlaceholderHint();
+    $("add-msg").textContent = problems.length ? "Not sent: fix the fill-in parts listed above."
+      : "Fill in the language and your translation first.";
+    return;
+  }
+  window.open(githubSubmitUrl({ type: typeSelect.value, language: $("language").value.trim(),
+    dialect: $("dialect").value.trim(), translation: $("translation").value.trim(),
+    sourceUrl: $("source-url").value.trim() }), "_blank", "noopener");
 });
 
 // ---------------------------------------------------------------- reviews
@@ -229,7 +250,7 @@ $("filter").addEventListener("change", () => { $("filter").dataset.touched = "1"
 // The 18 FCC templates for one language: what's approved, in review, flagged or not started.
 function checklist(lang) {
   if (!templates.length) return "";
-  const mine = items.filter(i => i.language.toLowerCase() === lang.toLowerCase());
+  const mine = allItems().filter(i => i.language.toLowerCase() === lang.toLowerCase());
   const rank = { approved: 3, pending: 2, flagged: 1 };
   const rows = templates.map(t => {
     const best = mine.filter(i => i.type === t.type)
@@ -253,13 +274,13 @@ function render() {
   let chosen = filter.value;
   // A language picked on the map (or typed in the form) leads, until the filter is changed.
   if (startLang && !filter.dataset.touched) chosen = startLang;
-  const langs = [...new Set(items.map(i => i.language).concat(chosen ? [chosen] : []))].sort();
+  const langs = [...new Set(allItems().map(i => i.language).concat(chosen ? [chosen] : []))].sort();
   filter.innerHTML = '<option value="">All languages</option>' +
     langs.map(l => `<option ${l === chosen ? "selected" : ""}>${escapeHtml(l)}</option>`).join("");
 
   $("progress").innerHTML = chosen ? checklist(chosen) : "";
 
-  const shown = items.filter(i => !chosen || i.language === chosen);
+  const shown = allItems().filter(i => !chosen || i.language === chosen);
   if (!shown.length) {
     $("library").innerHTML = "<p>No translations yet. Be the first to add one.</p>";
     return;
@@ -282,13 +303,16 @@ function render() {
         <div class="entry-head">
           <strong>${escapeHtml(i.type)}</strong> · ${lang} · version ${i.version}
           <span class="badge ${st}">${label}</span>
+          ${i.shared ? `<span class="badge shared">Shared · reviewed on GitHub</span>` : `<span class="badge local">This browser only</span>`}
         </div>
         <p class="english">${escapeHtml(i.english)}</p>
         <p class="translation">${escapeHtml(i.translation)}</p>
         <p class="meta">Translated by ${escapeHtml(i.submitter)}${i.approvals.length ? " · Approved by " + i.approvals.map(a => escapeHtml(a.name)).join(", ") : ""}
-          ${i.sourceUrl ? ` · Adapted from <a href="${escapeHtml(i.sourceUrl)}">this source</a>` : ""}</p>
+          ${/^https?:\/\//.test(i.sourceUrl || "") ? ` · Adapted from <a href="${escapeHtml(i.sourceUrl)}">this source</a>` : ""}</p>
         ${flags ? `<ul class="flags">${flags}</ul>` : ""}
         ${phProblems.length ? `<ul class="flags">${phProblems.map(p => `<li>Fill-in parts: ${escapeHtml(p)}</li>`).join("")}</ul>` : ""}
+        ${i.shared ? `<p class="meta">Reviewers sign in with GitHub. <a href="${escapeHtml(i.githubUrl)}">Review on GitHub</a>:
+          comment <code>/approve</code>, <code>/flag what is wrong</code>, or <code>/revise</code> with new wording below it.</p>` : `
         <details>
           <summary>Review or revise</summary>
           <div class="review">
@@ -304,6 +328,7 @@ function render() {
             <p class="note" id="rv-msg-${i.id}" role="status"></p>
           </div>
         </details>
+        <p class="meta"><a href="${escapeHtml(githubSubmitUrl(i))}">Send to the shared library on GitHub</a></p>`}
         <details>
           <summary>Evidence record</summary>
           <ul class="history">${history}</ul>
