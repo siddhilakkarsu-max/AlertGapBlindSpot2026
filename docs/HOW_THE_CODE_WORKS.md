@@ -66,8 +66,11 @@ data/local_evidence.json holds named languages from local sources, keyed by coun
 Right now it has one entry: Ilocano in Maui, from the Hawaii Department of Health. It is
 kept separate from the census numbers and never added to them.
 
-data/counties-albers-10m.json holds the county shapes for the map, from the us-atlas
-package. The vendor folder holds d3 and topojson-client, the two libraries the map uses.
+data/counties-albers-10m.json holds the county shapes for the map: the Census Bureau's 2023
+cartographic boundaries, already projected to fit the map, from the us-atlas-2023 package.
+It includes Connecticut's planning regions. It leaves out Puerto Rico, so
+data/pr-albers.json holds Puerto Rico's 78 municipios, projected into a small inset at the
+bottom right by scripts/make_pr_inset.mjs (a Node script; run it only if the shapes change). The vendor folder holds d3 and topojson-client, the two libraries the map uses.
 They are copied into the repo so the site works without loading anything from another
 website.
 
@@ -91,21 +94,21 @@ square root of the sum of the squared margins (moe_sum). If FEMA has no rating f
 county, risk and priority are left null instead of zero, so missing data never looks like
 low risk.
 
-county_names() builds readable names from the map file. It handles parishes in Louisiana,
-independent cities in Virginia, Baltimore, St. Louis and Carson City, Connecticut's newer
-planning regions, and Puerto Rico, which the map file doesn't include and so gets labeled
-by code.
+county_names() builds readable names from the map files. It handles parishes in Louisiana,
+independent cities in Virginia, Baltimore, St. Louis and Carson City, Connecticut's planning
+regions, and Puerto Rico's municipios (named from the inset file).
 
 write() sorts by priority and saves data/counties.json.
 
 
 ## The gap map: index.html and app.js
 
-When the page loads, app.js fetches counties.json and the county shapes, then calls
-draw().
+When the page loads, app.js fetches counties.json, the county shapes and the Puerto Rico
+inset, then calls draw().
 
 draw() colors each county by its priority score using a log scale, because a few very large
-counties would otherwise make every other county look the same. Clicking a county calls
+counties would otherwise make every other county look the same. Counties where FEMA has no
+rating get their own gray, so they don't look like "no gap". Clicking a county calls
 showCounty(). draw() also fills the search box (fillSearch), the top-25 table (fillTable)
 and the legend (drawLegend), and starts the live alert feed (loadLive).
 
@@ -265,6 +268,4 @@ to start with no translations, because records stay in the browser.
 ## Known limits in the code
 
 Translations live in one browser, and reviewer names are typed, not verified. The live
-alert table only uses the National Weather Service feed. The map file doesn't include
-Puerto Rico or Connecticut's planning regions, so they appear in search and on cards but
-not on the map. The full list of limits is on the About page.
+alert table only uses the National Weather Service feed. Puerto Rico is an inset, not to scale. The full list of limits is on the About page.

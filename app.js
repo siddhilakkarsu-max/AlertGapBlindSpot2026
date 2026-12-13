@@ -1,7 +1,9 @@
 // AlertGap map: loads data/counties.json (made by scripts/build_data.py)
 // and US county shapes, then shades each county by its priority score.
 
-const COUNTY_SHAPES = "data/counties-albers-10m.json";
+const COUNTY_SHAPES = "data/counties-albers-10m.json";   // 2023 Census shapes, 50 states + DC
+const PR_SHAPES = "data/pr-albers.json";                 // Puerto Rico inset (scripts/make_pr_inset.mjs)
+const NO_RISK_FILL = "#c9ced6";   // FEMA has no rating: shown apart from "no gap"
 
 const statusEl = document.getElementById("status");
 const detailsEl = document.getElementById("details");
@@ -11,10 +13,10 @@ const fmt = d3.format(",");
 
 // Start here: load the county data and the county shapes together, then draw the map.
 // If either file is missing, show a message instead.
-Promise.all([d3.json("data/counties.json"), d3.json(COUNTY_SHAPES)])
-  .then(([data, us]) => {
+Promise.all([d3.json("data/counties.json"), d3.json(COUNTY_SHAPES), d3.json(PR_SHAPES)])
+  .then(([data, us, pr]) => {
     statusEl.textContent = "";
-    draw(data, us);
+    draw(data, us, pr);
   })
   .catch(() => {
     statusEl.textContent =
@@ -23,7 +25,7 @@ Promise.all([d3.json("data/counties.json"), d3.json(COUNTY_SHAPES)])
 
 // Draws the map and fills everything that depends on the data:
 // county colors, click handling, state borders, legend, live alerts, search box and top-25 table.
-function draw(data, us) {
+function draw(data, us, pr) {
   GROUP_INFO = data.groups;
   const byFips = new Map(data.counties.map(c => [c.fips, c]));
   BY_FIPS = byFips;
@@ -36,8 +38,12 @@ function draw(data, us) {
   const svg = d3.select("#map");
   const path = d3.geoPath();   // shapes are already projected (Albers USA)
 
-  // Turn the compact map file into one shape per county.
-  const shapes = topojson.feature(us, us.objects.counties).features;
+  // Turn the compact map files into one shape per county, Puerto Rico's municipios included.
+  const shapes = topojson.feature(us, us.objects.counties).features
+    .concat(topojson.feature(pr, pr.objects.counties).features);
+
+  // County color: priority if FEMA rated it, a separate gray if FEMA has no rating, light gray if no gap.
+  const fill = c => !c ? "#eeeeee" : c.priority == null ? NO_RISK_FILL : c.priority > 0 ? color(c.priority) : "#eeeeee";
 
   svg.append("g")
     .selectAll("path")
@@ -45,10 +51,7 @@ function draw(data, us) {
     .join("path")
     .attr("class", "county")
     .attr("d", path)
-    .attr("fill", d => {
-      const c = byFips.get(d.id);
-      return c && c.priority > 0 ? color(c.priority) : "#eeeeee";
-    })
+    .attr("fill", d => fill(byFips.get(d.id)))
     .on("click", (event, d) => showCounty(byFips.get(d.id)))
     .append("title")
     .text(d => {
@@ -61,6 +64,14 @@ function draw(data, us) {
     .datum(topojson.mesh(us, us.objects.states, (a, b) => a !== b))
     .attr("class", "states")
     .attr("d", path);
+
+  // Puerto Rico inset: outline, a frame and a label (not to scale with the rest of the map).
+  svg.append("path")
+    .datum(topojson.merge(pr, pr.objects.counties.geometries))
+    .attr("class", "states")
+    .attr("d", path);
+  svg.append("rect").attr("class", "inset-frame").attr("x", 850).attr("y", 548).attr("width", 112).attr("height", 54);
+  svg.append("text").attr("class", "inset-label").attr("x", 854).attr("y", 559).text("Puerto Rico");
 
   drawLegend(color, maxPriority);
   loadLive(byFips);
@@ -334,5 +345,6 @@ function drawLegend(color, max) {
   document.getElementById("legend").innerHTML =
     "<span>Outreach priority (documented gap × FEMA risk):</span>" +
     stops.map(v => `<span class="key"><i style="background:${color(v)}"></i>${fmt(v)}+</span>`).join("") +
-    `<span class="key"><i style="background:#eeeeee"></i>none</span>`;
+    `<span class="key"><i style="background:#eeeeee"></i>none</span>` +
+    `<span class="key"><i style="background:${NO_RISK_FILL}"></i>no FEMA data</span>`;
 }
