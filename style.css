@@ -1,3 +1,8 @@
+/* AlertGap styles, shared by every page.
+   Order: page basics, map page, forms and buttons, tables, translation library,
+   county card extras, gap brief, practice alert. Print styles are inside the gap brief part. */
+
+/* ---- page basics: body, header, navigation, page width ---- */
 body {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -28,6 +33,7 @@ nav a.active { color: #1d2733; font-weight: 600; border-bottom: 2px solid #9a341
 main { max-width: 1200px; margin: 0 auto; padding: 20px 24px 48px; }
 main.narrow { max-width: 720px; }
 
+/* ---- map page: intro text, map and county card side by side, county shapes, legend ---- */
 .intro { font-size: 17px; max-width: 780px; }
 
 .layout { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
@@ -46,6 +52,7 @@ main.narrow { max-width: 720px; }
 
 .big { font-size: 32px; font-weight: 700; margin: 4px 0; color: #9a3412; }
 
+/* ---- forms and buttons ---- */
 label { display: block; font-size: 14px; font-weight: 600; margin: 12px 0 4px; }
 input, select, textarea {
   width: 100%;
@@ -68,6 +75,7 @@ button {
 }
 button.secondary { background: #ffffff; color: #1f3a5f; border: 1px solid #1f3a5f; }
 
+/* ---- tables (top-25, live alerts) and small gray notes ---- */
 .table-box { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e6e9ed; }
@@ -75,6 +83,7 @@ th { color: #4a5563; }
 
 .note { font-size: 13px; color: #4a5563; }
 
+/* ---- translation library: each record, its status badge, flags and review box ---- */
 .entry { border-top: 1px solid #e6e9ed; padding: 12px 0; }
 .entry-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .english { color: #4a5563; margin: 6px 0; }
@@ -88,6 +97,7 @@ th { color: #4a5563; }
 
 .review { margin-top: 8px; max-width: 420px; }
 .review label { font-weight: 500; }
+/* ---- margins of error, reliability flags, local evidence, sources, export/import ---- */
 .moe { color: #4a5563; font-size: 0.85em; }
 .flag { font-size: 12px; background: #fef3c7; color: #78350f; padding: 1px 6px; border-radius: 8px; }
 #details li { margin-bottom: 6px; }
@@ -100,6 +110,7 @@ th { color: #4a5563; }
 details { margin-top: 8px; }
 summary { cursor: pointer; color: #1f3a5f; }
 .history { font-size: 13px; color: #4a5563; }
+/* ---- live alert box on a county card, language buttons, library banner and checklist ---- */
 .live-box { border: 1px solid #f0b4a8; background: #fff5f2; border-radius: 6px; padding: 8px 12px; margin: 8px 0; }
 .live-box h4 { margin: 4px 0; color: #9a3412; }
 button.link { margin: 0; padding: 0; background: none; color: #1f3a5f; text-decoration: underline; font: inherit; text-align: left; }

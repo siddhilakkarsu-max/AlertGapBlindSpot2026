@@ -20,6 +20,8 @@
     </nav>
   </header>
 
+  <!-- Gap map page. app.js draws the map into #map, the county card into #details,
+       the live alerts into #live-table and the top 25 into #top-table. -->
   <main>
     <section class="intro">
       <p>
@@ -47,6 +49,7 @@
       </aside>
     </div>
 
+    <!-- Live NWS alerts in counties with a gap; filled by loadLive() in app.js. -->
     <section id="live">
       <h2>Live now: active weather alerts in gap counties</h2>
       <p id="live-status" class="note">Checking the National Weather Service...</p>
@@ -87,6 +90,7 @@
     </section>
   </main>
 
+  <!-- d3 and topojson-client draw the map; they are copied into vendor/ so nothing loads from other sites. -->
   <script src="vendor/d3.min.js"></script>
   <script src="vendor/topojson-client.min.js"></script>
   <script src="app.js"></script>

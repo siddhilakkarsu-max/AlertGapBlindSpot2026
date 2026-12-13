@@ -9,6 +9,8 @@ const searchEl = document.getElementById("search");
 
 const fmt = d3.format(",");
 
+// Start here: load the county data and the county shapes together, then draw the map.
+// If either file is missing, show a message instead.
 Promise.all([d3.json("data/counties.json"), d3.json(COUNTY_SHAPES)])
   .then(([data, us]) => {
     statusEl.textContent = "";
@@ -19,9 +21,12 @@ Promise.all([d3.json("data/counties.json"), d3.json(COUNTY_SHAPES)])
       "No data yet. Run  python scripts/build_data.py  to create data/counties.json.";
   });
 
+// Draws the map and fills everything that depends on the data:
+// county colors, click handling, state borders, legend, live alerts, search box and top-25 table.
 function draw(data, us) {
   GROUP_INFO = data.groups;
   const byFips = new Map(data.counties.map(c => [c.fips, c]));
+  // The highest priority score sets the dark end of the color scale.
   const maxPriority = d3.max(data.counties, c => c.priority) || 1;
 
   // Log scale, because a few big counties would otherwise wash out everything.
@@ -30,6 +35,7 @@ function draw(data, us) {
   const svg = d3.select("#map");
   const path = d3.geoPath();   // shapes are already projected (Albers USA)
 
+  // Turn the compact map file into one shape per county.
   const shapes = topojson.feature(us, us.objects.counties).features;
 
   svg.append("g")
@@ -61,10 +67,12 @@ function draw(data, us) {
   fillTable(data.counties.slice(0, 25));
 }
 
+// Returns " ±1,234" for an estimate's margin of error, or nothing if there is none.
 function moe(x) {
   return x.m ? ` <span class="moe">±${fmt(x.m)}</span>` : "";
 }
 
+// Returns a "low reliability" tag when the margin of error is large compared with the estimate.
 function reliability(x) {
   // Census guidance: a margin of error larger than half the estimate means low reliability.
   return x.e > 0 && x.m > x.e / 2 ? ' <span class="flag">low reliability</span>' : "";
@@ -86,6 +94,8 @@ const FCC_MATCH = {
   "Boil Water Advisory": "Boil Water Advisory",
 };
 
+// Fetches active National Weather Service alerts, matches each one to the counties it covers,
+// and fills the "Live now" table with counties that have a documented gap, biggest gap first.
 function loadLive(byFips) {
   const statusEl2 = document.getElementById("live-status");
   fetch(NWS_URL, { headers: { Accept: "application/geo+json" } })
@@ -94,6 +104,7 @@ function loadLive(byFips) {
       LIVE = {};
       for (const f of j.features || []) {
         const a = f.properties;
+        // Skip tests, exercises and cancellations; keep new alerts and updates.
         if (a.status !== "Actual" || !["Alert", "Update"].includes(a.messageType)) continue;
         // SAME codes look like "015009": a leading 0, then state + county FIPS.
         for (const same of (a.geocode && a.geocode.SAME) || []) {
@@ -115,16 +126,19 @@ function loadLive(byFips) {
     })
     .catch(() => { statusEl2.textContent = "Couldn't reach the National Weather Service right now."; });
 
+  // Clicking a county name in the live table opens its card.
   document.getElementById("live-table").addEventListener("click", e => {
     const b = e.target.closest("button[data-fips]");
     if (b) { showCounty(byFips.get(b.dataset.fips)); document.getElementById("panel").scrollIntoView(); }
   });
 }
 
+// Makes outside text (like alert names from the weather service) safe to put into the page.
 function escapeText(s) {
   return String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 }
 
+// The "Active NWS alerts now" box on a county card: each alert, and whether an FCC template matches it.
 function liveAlerts(fips, name) {
   const list = LIVE[fips];
   if (!list || !list.length) return "";
@@ -142,6 +156,7 @@ function liveAlerts(fips, name) {
 let GROUP_INFO = {};   // group code -> {name, class, note}, from counties.json
 let LOCAL = {};        // county fips -> named-language evidence, from local_evidence.json
 
+// Load named languages from local sources (e.g. Ilocano in Maui). If the file fails, cards just skip that box.
 fetch("data/local_evidence.json").then(r => r.json()).then(d => { LOCAL = d.counties; }).catch(() => {});
 
 // Example languages inside each census group (national examples, not county counts).
@@ -155,11 +170,13 @@ const GROUP_EXAMPLES = {
   "011": ["Yiddish", "Pennsylvania Dutch"],
 };
 
+// One language button that opens the translation library for this county and language.
 function translateLink(c, lang) {
   const q = new URLSearchParams({ county: c.fips, name: c.name, lang });
   return `<a class="lang-chip" href="translate.html?${q}">${escapeText(lang)}</a>`;
 }
 
+// The row of language buttons on a county card.
 function translateLinks(c) {
   // Named local evidence first, then example languages from groups with people in this county.
   const named = (LOCAL[c.fips] || []).map(x => x.language);
@@ -176,6 +193,7 @@ function translateLinks(c) {
       <a class="lang-chip other" href="translate.html?${new URLSearchParams({ county: c.fips, name: c.name })}">Another language…</a></p>`;
 }
 
+// The "Local evidence (named language)" box on a county card, with its source link.
 function localEvidence(fips) {
   const items = LOCAL[fips];
   if (!items) return "";
@@ -185,6 +203,8 @@ function localEvidence(fips) {
     `<p class="note">From a local source, kept separate from the Census estimate above.</p></div>`;
 }
 
+// List items for census language groups: name, estimate, margin of error, reliability and note.
+// Groups with no one in them are left out.
 function groupList(groups) {
   const rows = groups.map(([code, e, m]) => ({ ...GROUP_INFO[code], e, m })).filter(g => g.e > 0);
   if (!rows.length) return "<li>None reported</li>";
@@ -192,7 +212,9 @@ function groupList(groups) {
     ${g.note ? `<br><span class="note">${g.note}</span>` : ""}</li>`).join("");
 }
 
+// Which county card is showing now, so the same card isn't redrawn.
 let shownFips = null;
+// Writes the county card on the right side of the map page.
 function showCounty(c) {
   // Redrawing the same county would swallow a click on its links (search box blur fires "change").
   if (c && c.fips === shownFips) return;
@@ -201,6 +223,7 @@ function showCounty(c) {
     detailsEl.innerHTML = "<p>No data for this county.</p>";
     return;
   }
+  // FEMA risk part of the card, or a "No FEMA data" note when FEMA has no rating.
   const riskHtml = c.risk_score == null
     ? `<p><strong>No FEMA data.</strong> FEMA's National Risk Index rates this area
         "Insufficient Data", so it is not ranked by outreach priority. Missing is not the same as low risk.</p>`
@@ -230,6 +253,7 @@ function showCounty(c) {
   `;
 }
 
+// Fills the search box suggestions with every county name; picking one opens its card.
 function fillSearch(counties, byFips) {
   const list = document.getElementById("county-list");
   const byName = new Map();
@@ -244,6 +268,7 @@ function fillSearch(counties, byFips) {
   });
 }
 
+// Fills the top-25 table under the map.
 function fillTable(rows) {
   const tbody = document.querySelector("#top-table tbody");
   tbody.innerHTML = rows.map((c, i) => `
@@ -256,6 +281,7 @@ function fillTable(rows) {
     </tr>`).join("");
 }
 
+// Draws the color key under the map.
 function drawLegend(color, max) {
   const stops = [1, 10, 100, 1000, 10000, 100000].filter(v => v <= max);
   document.getElementById("legend").innerHTML =

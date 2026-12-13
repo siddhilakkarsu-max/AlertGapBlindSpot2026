@@ -20,6 +20,8 @@
     </nav>
   </header>
 
+  <!-- Translation library page. library.js runs the form (#add-form), the checklist (#progress)
+       and the list of records (#library). records.js holds the shared record rules. -->
   <main>
     <section class="intro">
       <p>
@@ -32,6 +34,7 @@
     <div id="context"></div>
 
     <div class="layout">
+      <!-- Left: add a translation. The fill-in check shows in #placeholder-hint as you type. -->
       <section class="card" id="add-card">
         <h2>Add a translation</h2>
         <form id="add-form">
@@ -64,6 +67,7 @@
         </form>
       </section>
 
+      <!-- Right: language filter, 18-alert checklist, export/import, and every record with its review box. -->
       <section class="card grow">
         <h2>Library</h2>
         <label for="filter">Show language</label>
@@ -107,6 +111,7 @@
     </p>
   </main>
 
+  <!-- records.js must load first: library.js uses its functions. -->
   <script src="records.js"></script>
   <script src="library.js"></script>
 </body>
