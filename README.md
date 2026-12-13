@@ -7,9 +7,9 @@ more languages. The deadline is now **June 12, 2028**, and until then alerts go 
 English and Spanish only. Even in 2028, the 13 languages are the most common
 *nationwide*, so languages concentrated in specific disaster-prone places are left out.
 
-Start at **Live alerts** (`index.html`) to choose a U.S. county and read its current weather warnings. **All tools** (`welcome.html`) includes a bilingual example and links to the other tools.
+AlertGap has five parts:
 
-1. **Gap map** (`map.html`): ranks US counties by how many residents speak a
+1. **Gap map** (`index.html`): ranks every US county by how many residents speak a
    language the FCC's alerts won't cover, speak English less than "very well," and face
    high disaster risk. Also lists live NWS alerts in counties with a gap.
 2. **Practice alert** (`practice.html`): shows a fictional local example with official or
@@ -58,10 +58,9 @@ Town and ZIP search uses US Census 2020 place and ZIP-area boundaries. The resid
 the county when a search returns multiple matches. Postal-only ZIP codes and newer boundaries
 may be missing. The search downloads only the requested lookup file.
 
-Choose a county on the live alerts page to see its weather warnings. The page remembers the
-county on this device and checks the National Weather Service while the page is open.
-Choosing a county on the gap map opens its planning information. Its **View live alerts**
-link takes that county directly to the warnings page. The live result shows the agency's wording and affected area.
+The homepage checks the active US National Weather Service feed on opening and every minute
+while visible. Choose and save a county on the map, or use the US county and language already
+set in Check a translation. The panel shows the agency's actual wording and affected area.
 County matches use NWS SAME codes. A missing match does not establish that an area is safe.
 
 The panel checks the same alert's CAP message for agency wording in the selected language.
@@ -89,7 +88,7 @@ Approved corrections improve the shared translation library. AlertGap does not u
 
 ## Run it
 
-Choose a county on the gap map to see **Check an alert translation**. For a demo elsewhere, choose a country under **All tools**. Both routes open `check.html`. Choose a language. You can also specify a region or city.
+The **Check an alert translation** button opens `check.html`. Choose a country and language. You can add a region, US county, or city. Leaving the city blank uses the most specific area already selected.
 All 250 entries in the source catalog have examples. The US and Canada use government wording. The other 248 use AlertGap flood and heat examples based on IFRC preparedness guidance. Their bundled translations start as drafts for community review.
 For 126 other countries and areas, Sources links to the issuing agency's record in the World Meteorological Organization directory.
 In the US, adding a county sorts the 18 warnings by available local hazard scores. The Canadian city field suggests 20 cities and also accepts typed names.

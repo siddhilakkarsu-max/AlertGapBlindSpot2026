@@ -1,7 +1,6 @@
 // Interface copy for practice and printable brief controls. Agency wording stays separate.
 (() => {
   const rows = {
-    "Press Check understanding to answer questions about the warning.": ["Pilien ti Sukimaten ti pannakaawat tapno sungbatan dagiti saludsod maipapan iti ballaag.","Pulsa Comprobar comprensión para responder preguntas sobre la alerta.","اضغط على زر التحقق من الفهم للإجابة عن أسئلة حول التنبيه.","Sélectionnez Vérifier la compréhension pour répondre aux questions sur l’alerte."],
     "Where it works": ["Sadino ti sakupenna","Cobertura","نطاق التغطية","Couverture"],
     "United States — live National Weather Service alerts, county data and 18 government demo templates.": ["Estados Unidos — dagiti agdama a ballaag ti National Weather Service, datos ti county ken 18 a pagwadan ti gobierno.","Estados Unidos: alertas activas del servicio meteorológico, datos por condado y 18 plantillas oficiales de demostración.","الولايات المتحدة: تنبيهات الطقس الحالية وبيانات المقاطعات و18 نموذجًا حكوميًا للتجربة.","États-Unis : alertes météo en direct, données par comté et 18 modèles officiels pour les démonstrations."],
     "Canada — government tornado and blizzard demos in English and French.": ["Canada — pagwadan ti gobierno para iti alipugpog ken bagyo ti niebe iti Ingles ken Frances.","Canadá: ejemplos oficiales de tornado y ventisca en inglés y francés.","كندا: أمثلة حكومية لتحذيرات الأعاصير والعواصف الثلجية بالإنجليزية والفرنسية.","Canada : exemples officiels de tornade et de blizzard en anglais et en français."],

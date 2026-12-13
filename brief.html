@@ -28,24 +28,24 @@
   </style>
 </head>
 <body>
-  <a class="skip-main" href="#main" data-i18n>Skip to content</a>
   <header class="no-print">
     <a class="site-brand" href="index.html"><span class="signal-mark" aria-hidden="true"></span>AlertGap</a>
     <nav aria-label="Main" data-i18n-label="Main">
-      <a href="index.html" data-i18n>Live alerts</a>
-      <a href="map.html" data-i18n>Gap map</a>
-      <a href="welcome.html" data-i18n>All tools</a>
+      <a href="index.html" data-i18n>Home</a>
+      <a href="practice.html" data-i18n>See an alert</a>
+      <a href="check.html" data-i18n>Check a translation</a>
+      <a href="translate.html" data-i18n>Translate</a>
       <a href="about.html" data-i18n>About</a>
     </nav>
     <div data-language-picker></div>
   </header>
   <div id="my-place" class="my-place" hidden></div>
   <p data-language-notice hidden></p>
-  <main id="main" tabindex="-1" class="narrow brief">
+  <main class="narrow brief">
     <h1 class="no-print" data-i18n>Gap brief</h1>
 
     <!-- Short help for first-time users; collapsible. -->
-    <details class="howto">
+    <details class="howto" open>
       <summary data-i18n>How to use this page</summary>
       <ol>
         <li data-i18n>This page sums up one county for its emergency manager: who the alerts will miss, local languages and disaster risk.</li>
@@ -55,7 +55,7 @@
     </details>
     <p class="no-print toolbar">
       <button type="button" id="print" disabled data-i18n>Print or save as PDF</button>
-      <a id="back-map" href="map.html" data-i18n>Back to the map</a>
+      <a href="index.html" data-i18n>Back to the map</a>
     </p>
     <p id="brief-summary" hidden></p>
     <p id="brief-language" data-i18n>Report in English</p>

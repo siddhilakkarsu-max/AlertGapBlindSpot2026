@@ -1,7 +1,5 @@
 // French interface copy. Official alert text comes from its agency catalog.
 window.AlertGapFrenchCopy = {
-  "Two other speakers must each review and approve the wording in the library.": "Deux autres personnes qui parlent la langue doivent chacune vérifier et approuver le texte dans la bibliothèque.",
-  "Browse translations": "Parcourir les traductions",
   "My place": "Mon lieu",
   "Forget my place": "Effacer mon lieu",
   "Zero priority": "Priorité nulle",

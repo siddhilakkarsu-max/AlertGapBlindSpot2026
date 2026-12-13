@@ -3,97 +3,229 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title data-i18n>Live alerts for my area</title>
-  <meta name="description" content="Choose a U.S. county to see current National Weather Service warnings and available translations.">
+  <title data-i18n>AlertGap: emergency alerts in your language</title>
+  <meta name="claude:search" content="AlertGap gap map: a US county map shaded by how many residents speak a language that 2028 emergency phone alerts will not cover, weighted by disaster risk. Click or search a county to see its main uncovered languages and hazards, plus a top-25 table.">
   <link rel="icon" href="data:,">
-  <script>
-    // Old links into the map should still open the same part of the map.
-    if (["#gap-map","#map-section","#map","#panel","#details","#live","#top-table","#live-table","#rankings"].includes(location.hash)) {
-      location.replace("map.html" + location.search + location.hash);
-    } else if (["#tools", "#tools-heading", "#tools-for"].includes(location.hash)) {
-      location.replace("welcome.html" + location.search + "#tools");
-    }
-  </script>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="locale.css">
   <link rel="stylesheet" href="shell.css">
   <link rel="stylesheet" href="interior.css">
-  <link rel="stylesheet" href="resident.css">
-  <script defer src="site-copy.js"></script>
-  <script defer src="french-copy.js"></script>
-  <script defer src="resident-copy.js"></script>
-  <script defer src="locale.js"></script>
-  <script defer src="prefs.js"></script>
-  <script defer src="county-search.js"></script>
-  <script defer src="live-feed.js"></script>
-  <script defer src="resident-alerts.js"></script>
-  <script defer src="resident-page.js"></script>
-  <script defer src="offline-shell.js"></script>
+  <link rel="stylesheet" href="home.css">
+  <script src="site-copy.js"></script>
+  <script src="french-copy.js"></script>
+  <script src="locale.js"></script>
+  <script src="home-copy.js"></script>
 </head>
 <body>
-  <a class="resident-skip" href="#local-alerts" data-i18n>Skip to live alerts</a>
   <header>
     <a class="site-brand" href="index.html"><span class="signal-mark" aria-hidden="true"></span>AlertGap</a>
     <nav aria-label="Main" data-i18n-label="Main">
-      <a href="index.html" aria-current="page" data-i18n>Live alerts</a>
-      <a href="map.html" data-i18n>Gap map</a>
-      <a href="welcome.html" data-i18n>All tools</a>
+      <a href="index.html" class="active" aria-current="page" data-i18n>Home</a>
+      <a href="practice.html" data-i18n>See an alert</a>
+      <a href="check.html" data-i18n>Check a translation</a>
+      <a href="translate.html" data-i18n>Translate</a>
       <a href="about.html" data-i18n>About</a>
     </nav>
     <div data-language-picker></div>
   </header>
+  <div id="my-place" class="my-place" hidden></div>
   <p data-language-notice hidden></p>
-  <main class="resident-page">
-    <h1 id="resident-heading" data-i18n>Live alerts for my area</h1>
-    <p class="resident-intro" data-i18n>Find weather warnings from the U.S. National Weather Service.</p>
-    <section id="local-alerts" aria-labelledby="resident-heading">
-      <div id="area-picker">
-        <h2 data-i18n>Choose an area</h2>
-        <form id="find" autocomplete="off">
-          <label for="search" data-i18n>Type your county name</label>
-          <input id="search" type="search" placeholder="e.g. Adams County, Illinois" data-i18n-placeholder="e.g. Adams County, Illinois" dir="auto" disabled>
-        </form>
-        <p id="find-msg" class="note" role="status"></p>
-        <div id="county-matches" class="resident-matches"></div>
-        <button id="retry-counties" type="button" class="secondary" hidden data-i18n>Try again</button>
-        <details id="lookup-place">
-          <summary data-i18n>Find my county by town or ZIP</summary>
-          <form id="lookup-place-form">
-            <label for="town-or-zip" data-i18n>Town name or five-digit ZIP</label>
-            <input id="town-or-zip" type="text" autocomplete="off" required>
-            <button id="find-counties" type="submit" disabled data-i18n>Find counties</button>
-          </form>
-          <p id="place-match-status" class="note" role="status"></p>
-          <div id="place-matches" class="resident-matches"></div>
-        </details>
-        <button id="cancel-area" type="button" class="secondary" hidden data-i18n>Keep current area</button>
-      </div>
 
-      <div id="area-settings" hidden>
-        <div class="resident-selection">
-          <h2 tabindex="-1" id="current-area" dir="auto"></h2>
-          <button id="change-area" type="button" class="secondary" data-i18n>Change area</button>
+  <!-- Line icons from Lucide (ISC license, vendor/LICENSE-lucide.txt), copied in so nothing loads from
+       another site. Use one with <svg class="icon"><use href="#i-NAME"/></svg>. -->
+  <svg width="0" height="0" class="icon-sprite" aria-hidden="true">
+    <symbol id="i-smartphone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2" ry="2"/><path d="M12 18h.01"/></symbol>
+    <symbol id="i-languages" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></symbol>
+    <symbol id="i-pen-line" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 21h8"/><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></symbol>
+    <symbol id="i-triangle-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-file-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  </svg>
+
+  <!-- The one main page, top to bottom:
+         1. the problem and the county search, beside a sample warning in two languages;
+         2. three key facts (filled in from the county data by app.js);
+         3. the county card (#details) once a county is chosen;
+         4. the tools, each opening on the chosen county and language;
+         5. live warnings for the saved county, the map, and the live and top-25 tables. -->
+  <main class="home">
+    <section class="hero-split" aria-labelledby="headline">
+      <div class="hero-copy">
+        <h1 id="headline"><span data-i18n>Emergency alerts,</span> <em data-i18n>in your language.</em></h1>
+        <p class="hero-lead" data-i18n>From June 2028, US phone alerts will come in English and 13 other languages. Millions of people speak a language that still won't be covered. AlertGap shows where they live and helps communities translate and check the alerts.</p>
+        <div id="panel">
+          <form id="find" class="find" autocomplete="off">
+            <label for="search" class="find-label" data-i18n>Find your county</label>
+            <div class="find-row">
+              <span class="find-icon"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg></span>
+              <input id="search" list="county-list" placeholder="Type your county, e.g. Maui" data-i18n-placeholder="Type your county, e.g. Maui">
+              <datalist id="county-list"></datalist>
+              <button type="submit" data-i18n>Show me</button>
+            </div>
+          </form>
+          <p class="try"><span data-i18n>New here? Try an example:</span>
+            <button type="button" class="link" data-county="15009" data-lang="Ilocano">Maui County, Hawaii (Ilocano)</button>
+          </p>
+          <p id="find-msg" class="note" role="status"></p>
+          <details id="lookup-place">
+            <summary data-i18n>Don't know your county? Find it by town or ZIP code</summary>
+            <form id="lookup-place-form">
+              <label for="town-or-zip" data-i18n>Town name or five-digit ZIP</label>
+              <input id="town-or-zip" type="text" required autocomplete="off">
+              <button id="find-counties" type="submit" disabled data-i18n>Find counties</button>
+            </form>
+            <p id="place-match-status" role="status"></p>
+            <div id="place-matches"></div>
+          </details>
         </div>
-        <div class="resident-language">
-          <label for="save-lang" data-i18n>Alert language</label>
-          <input id="save-lang" list="warning-languages" maxlength="100" autocomplete="off" dir="auto">
-          <datalist id="warning-languages"></datalist>
+      </div>
+      <!-- Sample warning in two languages (FCC wording), from the original welcome page. -->
+      <figure class="warning-scene" aria-labelledby="scene-title">
+        <picture aria-hidden="true">
+          <source media="(max-width: 40rem)" srcset="assets/welcome-coast-mobile.webp">
+          <img src="assets/welcome-coast.webp" alt="" width="1440" height="720">
+        </picture>
+        <div class="warning-sheet">
+          <div id="scene-title"><span class="example-label" data-i18n>Demo only</span>
+            <strong data-i18n>Tsunami warning</strong>
+          </div>
+          <dl class="language-pair">
+            <div lang="en" dir="ltr"><dt>English</dt><dd>Get away from coastal waters. Move to high ground or inland now.</dd></div>
+            <div class="example-translation" lang="es" dir="ltr"><dt>Español</dt><dd>Aléjese ahora mismo de las aguas costeras y diríjase a terrenos elevados o hacia el interior.</dd></div>
+          </dl>
         </div>
-      </div>
-      <div id="result">
-        <p id="resident-status" role="status"></p>
-        <p id="last-checked" class="note"></p>
-        <div id="resident-list"></div>
-        <button id="refresh-live" type="button" class="secondary" hidden data-i18n>Refresh alerts</button>
-      </div>
-      <div id="place-memory" hidden>
-        <span id="memory-status"></span>
-        <button type="button" id="forget-place" class="link" data-i18n>Forget my place</button>
-      </div>
-      <noscript><p>Turn on JavaScript to choose your county, or visit the <a href="https://www.weather.gov/">National Weather Service</a>.</p></noscript>
+      </figure>
     </section>
-    <p class="resident-source"><a href="https://www.weather.gov/" data-i18n>National Weather Service</a>
-      <span data-i18n>Local evacuation orders may come from a different agency.</span></p>
+
+    <!-- Key facts. The numbers are worked out from data/counties.json when the page loads. -->
+    <section class="key-facts" aria-label="Key facts" data-i18n-label="Key facts">
+      <div class="fact">
+        <span class="fact-icon"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg></span>
+        <p><strong id="fact-total">1.8 million</strong> <span data-i18n>people with limited English speak a language the 2028 alerts won't cover</span></p>
+      </div>
+      <div class="fact">
+        <span class="fact-icon"><svg class="icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg></span>
+        <p><strong id="fact-risk">1.2 million</strong> <span data-i18n>of them live in counties with high disaster risk</span></p>
+      </div>
+      <div class="fact">
+        <span class="fact-icon"><svg class="icon" aria-hidden="true"><use href="#i-languages"/></svg></span>
+        <p><strong>18</strong> <span data-i18n>official alert messages to translate and check</span></p>
+      </div>
+    </section>
+
+    <div id="details" aria-live="polite"></div>
+
+    <section class="tools" aria-labelledby="tools-heading">
+      <h2 id="tools-heading" data-i18n>What you can do here</h2>
+      <p id="tools-for" class="note"></p>
+      <div class="tool-grid">
+        <a class="tool" id="tool-practice" href="practice.html?county=15009&amp;lang=Ilocano">
+          <span class="tool-icon"><svg class="icon" aria-hidden="true"><use href="#i-smartphone"/></svg></span>
+          <span class="tool-text"><strong data-i18n>See an alert</strong>
+          <span data-i18n>What a warning looks like on a phone, in your language.</span></span>
+          <svg class="icon tool-arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+        </a>
+        <a class="tool" id="tool-check" href="check.html?county=15009&amp;lang=Ilocano&amp;country=US">
+          <span class="tool-icon"><svg class="icon" aria-hidden="true"><use href="#i-languages"/></svg></span>
+          <span class="tool-text"><strong data-i18n>Check a translation</strong>
+          <span data-i18n>Read a translated warning and say whether it's right.</span></span>
+          <svg class="icon tool-arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+        </a>
+        <a class="tool" id="tool-translate" href="translate.html?county=15009&amp;lang=Ilocano&amp;name=Maui+County%2C+Hawaii">
+          <span class="tool-icon"><svg class="icon" aria-hidden="true"><use href="#i-pen-line"/></svg></span>
+          <span class="tool-text"><strong data-i18n>Translate an alert</strong>
+          <span data-i18n>Translate an official warning. Two other speakers review it.</span></span>
+          <svg class="icon tool-arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+        </a>
+        <a class="tool" id="tool-live" href="#local-alerts">
+          <span class="tool-icon"><svg class="icon" aria-hidden="true"><use href="#i-triangle-alert"/></svg></span>
+          <span class="tool-text"><strong data-i18n>Warnings right now</strong>
+          <span data-i18n>Active weather warnings for your county.</span></span>
+          <svg class="icon tool-arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+        </a>
+        <a class="tool" id="tool-brief" href="brief.html?county=15009">
+          <span class="tool-icon"><svg class="icon" aria-hidden="true"><use href="#i-file-text"/></svg></span>
+          <span class="tool-text"><strong data-i18n>Brief for officials</strong>
+          <span data-i18n>A printable page for your county's emergency manager.</span></span>
+          <svg class="icon tool-arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+        </a>
+        <a class="tool" id="tool-map" href="#map-section">
+          <span class="tool-icon"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg></span>
+          <span class="tool-text"><strong data-i18n>Gap map</strong>
+          <span data-i18n>Every county, shaded by who the alerts will miss.</span></span>
+          <svg class="icon tool-arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+        </a>
+      </div>
+    </section>
+
+    <section id="local-alerts" class="live-section" aria-labelledby="resident-heading">
+      <h2 id="resident-heading" data-i18n>Warnings right now for your county</h2>
+      <p id="resident-status" role="status" data-i18n>Checking the National Weather Service...</p>
+      <div id="resident-list"></div>
+      <a href="#search" data-i18n>Pick a county</a>
+      <button id="refresh-live" class="secondary" type="button" data-i18n>Refresh alerts</button>
+    </section>
+
+    <section id="map-section" class="map-section">
+      <h2 id="gap-map" data-i18n>Gap map</h2>
+      <p class="note" data-i18n>Darker counties have more people the alerts will miss, in places with higher disaster risk. Click a county to see it.</p>
+      <p id="map-coverage" hidden data-i18n>The gap map and county data cover the United States. You can still search the US data below.</p>
+      <div id="map-picture" hidden>
+        <svg id="map" viewBox="0 0 975 610" role="img"
+             aria-label="Map of US counties shaded by alert language gap" data-i18n-label="Map of US counties shaded by alert language gap"></svg>
+      </div>
+      <p id="map-error" role="status" hidden data-i18n>The map image could not load. You can still search for a county.</p>
+      <div id="legend"></div>
+      <p id="status" data-i18n>Loading data...</p>
+    </section>
+
+    <!-- Live NWS alerts in counties with a gap; filled by loadLive() in app.js. -->
+    <details id="live" class="more">
+      <summary data-i18n>All weather warnings now in counties with a gap</summary>
+      <p id="live-status" class="note" data-i18n>Checking the National Weather Service...</p>
+      <div class="table-box">
+        <table id="live-table">
+          <thead>
+            <tr><th data-i18n>County</th><th data-i18n>Documented gap</th><th data-i18n>Active NWS alerts</th><th data-i18n>Alert language</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="note" data-i18n>Source: National Weather Service. Local evacuation orders and other alerts may be missing.</p>
+    </details>
+
+    <details class="more">
+      <summary data-i18n>Top 25 counties</summary>
+      <div class="table-box">
+        <table id="top-table">
+          <thead>
+            <tr>
+              <th>#</th><th data-i18n>County</th><th data-i18n>Documented gap*</th>
+              <th data-i18n>Possible gap†</th><th data-i18n>FEMA risk (0–100)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="note" data-i18n>*Estimated residents aged five and older with limited English in a language group outside FCC coverage. ± shows the margin of error.</p>
+      <p class="note" data-i18n>†Mixed groups contain both covered and uncovered languages. Rankings combine the documented gap with FEMA risk.</p>
+      <p class="note" data-i18n>Sources: US Census ACS 2020–2024 (C16001) and FEMA National Risk Index v1.20.</p>
+      <p class="note"><span data-i18n>Town and ZIP search uses 2020 Census areas. Some postal ZIPs and newer boundaries are missing.</span>
+        <a href="https://www2.census.gov/geo/docs/reference/codes2020/national_place_by_county2020.txt">US Census · Places</a> ·
+        <a href="https://www.census.gov/geographies/reference-files/time-series/geo/relationship-files.2020.html">US Census · ZIP areas</a></p>
+    </details>
   </main>
+
+  <!-- d3 and topojson-client draw the map; they are copied into vendor/ so nothing loads from other sites. -->
+  <script src="prefs.js"></script>
+  <!-- Map rendering libraries load after the county controls and live feed. -->
+  <script src="county-search.js"></script>
+  <script src="live-feed.js"></script>
+  <script src="resident-alerts.js"></script>
+  <script src="app.js"></script>
+  <script src="offline-shell.js"></script>
 </body>
 </html>
