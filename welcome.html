@@ -11,14 +11,19 @@
   <link rel="stylesheet" href="welcome.css">
   <script defer src="welcome-copy.js"></script>
   <script defer src="locale.js"></script>
+  <script defer src="home-copy.js"></script>
 </head>
 <body class="welcome">
+  <!-- Welcome page: what AlertGap is, a sample warning in two languages, and links to the tools.
+       First-time visitors to the site root are sent here; welcome-copy.js holds its translations. -->
   <a class="skip-home" href="#main" data-i18n>Skip to content</a>
   <header>
     <a class="site-brand" href="welcome.html" aria-current="page"><span class="signal-mark" aria-hidden="true"></span>AlertGap</a>
     <nav aria-label="Main" data-i18n-label="Main">
-      <a href="index.html#gap-map" data-i18n>Gap map</a>
-      <a href="translate.html" data-i18n>Translation library</a>
+      <a href="index.html" data-i18n>Home</a>
+      <a href="practice.html" data-i18n>See an alert</a>
+      <a href="check.html" data-i18n>Check a translation</a>
+      <a href="translate.html" data-i18n>Translate</a>
       <a href="about.html" data-i18n>About</a>
     </nav>
     <div data-language-picker></div>
