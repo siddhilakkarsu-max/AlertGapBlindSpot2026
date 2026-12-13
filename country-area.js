@@ -2,7 +2,6 @@
 window.AlertGapArea = (() => {
   const $ = id => document.getElementById(id);
   const normalize = value => value.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const supported = code => code === "US" || code === "CA";
   const catalog = window.AlertGapCountryList;
   const codes = new Set(catalog.map(row => row[0]));
 
@@ -32,7 +31,7 @@ window.AlertGapArea = (() => {
         const keys = [label, original, english?.of(id) || original, iso3, id];
         if (id === "GB") keys.push("UK");
         return {id, label, keys: keys.map(normalize)};
-      }).sort((a,b) => Number(supported(b.id)) - Number(supported(a.id)) || a.label.localeCompare(b.label, locale.code()));
+      }).sort((a,b) => a.label.localeCompare(b.label, locale.code()));
       if (!editing) input.value = rows.find(row => row.id === code).label;
     }
     function close() {
@@ -143,7 +142,11 @@ window.AlertGapArea = (() => {
     const locale = window.AlertLocale;
     const initial = codes.has(saved.country) ? saved.country : suggestedCountry();
     const form = $("lookup"), region = $("region"), county = $("county"), city = $("city");
-    const emit = type => form.dispatchEvent(new CustomEvent("alertgap:area-" + type, {bubbles: true}));
+    const regionText = $("region-text"), hint = $("city-hint");
+    function emit(type) {
+      updateHint();
+      form.dispatchEvent(new CustomEvent("alertgap:area-" + type, {bubbles: true}));
+    }
     const canada = () => window.AlertGapCanada?.regions || [];
     let activeCountry = initial, regions = [], countySearch, countiesReady = false;
     let lastCounty = saved.county || "", previousRegion = "", canRestore = true;
@@ -153,22 +156,51 @@ window.AlertGapArea = (() => {
       suggest: () => countySearch?.suggest()
     };
     function updateCities() {
-      city.setCustomValidity("");
       const names = canada().find(r => r.code === region.value)?.cities || [];
       $("city-list").replaceChildren(...(activeCountry === "CA" ? names : []).map(name => new Option(name)));
-      city.disabled = activeCountry === "CA" && !region.value;
     }
     function cityName() {
       const value = city.value.trim();
       if (activeCountry !== "CA") return value;
-      return canada().find(r => r.code === region.value)?.cities.find(name => normalize(name) === normalize(value)) || "";
+      return canada().find(r => r.code === region.value)?.cities.find(name => normalize(name) === normalize(value)) || value;
+    }
+    function regionValue() {
+      return region.hidden ? regionText.value.trim() : region.value;
+    }
+    function fillCountyState(place) {
+      if (place && !region.value) {
+        region.value = place.fips.slice(0, 2);
+        previousRegion = region.value;
+      }
+    }
+    function broaderPlace() {
+      const countyMatch = search.resolve();
+      if (countyMatch) return countyMatch.name;
+      if (regionValue()) return region.hidden ? regionValue() : region.selectedOptions[0].text;
+      return $("country").value.trim();
+    }
+    function updateHint() {
+      const place = broaderPlace();
+      hint.hidden = !place || Boolean(city.value.trim()) || $("us-fields").hidden;
+      hint.textContent = hint.hidden ? "" : locale.t("Leave blank to use {place}.", {place});
     }
     function regionOptions(selected) {
       const isCanada = activeCountry === "CA";
+      const hasOptions = isCanada || activeCountry === "US";
+      region.hidden = region.disabled = !hasOptions;
+      regionText.hidden = regionText.disabled = hasOptions;
       const label = $("region-label");
-      label.dataset.i18n = isCanada ? "Province or territory" : "State or territory";
+      label.htmlFor = hasOptions ? region.id : regionText.id;
+      label.dataset.i18n = isCanada ? "Province or territory (optional)" :
+        (hasOptions ? "State or territory (optional)" : "Region (optional)");
       locale.apply(label);
-      const prompt = isCanada ? "Choose a province or territory" : "All states and territories";
+      if (!hasOptions) {
+        regionText.value = selected || "";
+        region.replaceChildren();
+        previousRegion = regionText.value;
+        return;
+      }
+      const prompt = isCanada ? "All provinces and territories" : "All states and territories";
       const empty = new Option(locale.t(prompt), "");
       empty.dataset.i18n = prompt;
       const options = (isCanada ? canada() : regions).map(r =>
@@ -176,10 +208,9 @@ window.AlertGapArea = (() => {
       region.replaceChildren(empty, ...options);
       region.value = [...region.options].some(o => o.value === selected) ? selected : "";
       previousRegion = region.value;
-      region.required = isCanada;
     }
     function showFields(code) {
-      const active = supported(code);
+      const active = codes.has(code);
       const authorityList = $("country-authorities");
       const records = window.AlertGapWmoAuthorities[code] || [];
       authorityList.replaceChildren(...records.map(([id, name]) => {
@@ -195,16 +226,12 @@ window.AlertGapArea = (() => {
       authorityList.hidden = records.length === 0;
       $("us-fields").hidden = !active;
       $("us-fields").disabled = !active;
-      $("coverage").hidden = !code || active;
       $("county-row").hidden = code !== "US";
       county.disabled = code !== "US";
-      $("city-hint").hidden = code !== "CA";
       if (code === "CA") {
         city.setAttribute("list", "city-list");
-        city.setAttribute("aria-describedby", "city-hint");
       } else {
         city.removeAttribute("list");
-        city.removeAttribute("aria-describedby");
       }
     }
     const country = countryPicker(initial, () => {
@@ -226,9 +253,11 @@ window.AlertGapArea = (() => {
     regionOptions(saved.region);
     window.addEventListener("alertgap:language", () => {
       if (activeCountry === "CA") regionOptions(region.value);
+      updateHint();
     });
-    if (supported(initial)) city.value = saved.city || "";
+    city.value = saved.city || "";
     updateCities();
+    updateHint();
     function setCounties(counties) {
       if (countiesReady || !counties.length) return;
       countiesReady = true;
@@ -245,13 +274,15 @@ window.AlertGapArea = (() => {
       const place = canRestore && counties.find(c => c.fips === saved.county);
       regionOptions(canRestore && (!place || place.fips.startsWith(saved.region || "")) ? saved.region : region.value);
       if (place && !county.value) county.value = search.label(place);
+      fillCountyState(search.resolve());
       search.suggest();
+      updateHint();
     }
     region.addEventListener("change", () => {
       canRestore = false;
       const moved = previousRegion && region.value && previousRegion !== region.value;
       if (activeCountry === "CA" || !search.resolve()) {
-        if (activeCountry === "CA" || moved || county.value) city.value = "";
+        if (moved || county.value) city.value = "";
         county.value = lastCounty = "";
       }
       previousRegion = region.value;
@@ -259,22 +290,29 @@ window.AlertGapArea = (() => {
       updateCities();
       emit("change");
     });
-    county.addEventListener("input", () => { canRestore = false; emit("input"); });
+    regionText.addEventListener("input", () => emit(regionText.value.trim() ? "input" : "change"));
+    regionText.addEventListener("change", () => {
+      if (previousRegion && regionValue() && previousRegion !== regionValue()) city.value = "";
+      previousRegion = regionValue();
+      emit("change");
+    });
+    county.addEventListener("input", () => { canRestore = false; emit(county.value.trim() ? "input" : "change"); });
     county.addEventListener("change", () => {
       const place = search.resolve();
+      fillCountyState(place);
+      search.suggest();
       if (lastCounty && place && place.fips !== lastCounty) city.value = "";
       lastCounty = place?.fips || "";
       emit("change");
     });
-    city.addEventListener("input", () => { city.setCustomValidity(""); emit("input"); });
+    city.addEventListener("input", () => emit(city.value.trim() ? "input" : "change"));
     city.addEventListener("change", () => {
       const name = cityName();
-      if (activeCountry === "CA" && city.value && !name) city.setCustomValidity(locale.t("Choose a city from the pilot list."));
       if (name) city.value = name;
       emit("change");
     });
     setCounties(initialCounties);
-    return {country, region: () => region.value, city: cityName, search, setCounties};
+    return {country, region: regionValue, city: cityName, placeName: () => cityName() || broaderPlace(), search, setCounties};
   }
   return {attach};
 })();

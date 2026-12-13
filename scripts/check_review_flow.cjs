@@ -40,12 +40,23 @@ async function openDetails(page, id) {
   if (!await disclosure.evaluate(element => element.open)) await disclosure.locator('summary').click();
 }
 
+async function assertNavigation(page) {
+  for (const path of ['index.html', 'translate.html', 'about.html', 'check.html']) {
+    const link = page.locator('header nav a[href="' + path + '"]');
+    await link.waitFor({state:'visible'});
+    assert.ok((await link.innerText()).trim());
+    const bounds = await link.boundingBox();
+    assert.ok(bounds.x >= -1 && bounds.x + bounds.width <= page.viewportSize().width + 1);
+  }
+}
+
 async function checkLocalizedPages(page) {
   for (const path of ['index.html', 'translate.html', 'about.html', 'check.html']) {
     await page.locator('header nav a[href="' + path + '"]').first().click();
     await page.reload();
     await page.waitForFunction(() => document.documentElement.lang === 'ilo');
     assert.equal(await page.locator('#site-language').inputValue(), 'Ilocano');
+    await assertNavigation(page);
     assert.notEqual(await page.locator('header nav a[href="index.html"]').innerText(), 'Gap map');
     const heading = page.locator('main h1, main h2').first();
     const localizedHeading = await heading.innerText();
@@ -54,6 +65,7 @@ async function checkLocalizedPages(page) {
     await page.locator('#site-language').selectOption('Ilocano');
     assert.equal(await heading.innerText(), localizedHeading);
     if (path === 'index.html') {
+      await page.locator('#map-picture').waitFor();
       await page.locator('#top-table tbody tr').first().waitFor();
       await page.locator('#search').fill(county);
       await page.locator('#search').press('Tab');
@@ -129,7 +141,8 @@ async function checkCanada(page) {
   assert.equal(await page.locator('#warning-toggle').getAttribute('aria-expanded'), 'false');
   await page.locator('#language').fill('QA Canada language');
   await page.locator('#show-templates').click();
-  assert.equal(await page.locator('#review-panel').isVisible(), false);
+  assert.equal(await page.locator('#review-panel').isVisible(), true);
+  assert.equal(await page.locator('#match').isDisabled(), true);
   await page.locator('#library-link').click();
   await page.waitForURL(/translate\.html/);
   const source = page.locator('#english');
@@ -145,12 +158,59 @@ async function checkCanada(page) {
   assert.match(await page.locator('#translated-text').innerText(), /Toronto/);
   await country.fill('Brazil');
   await country.press('Enter');
-  assert.equal(await page.locator('#coverage').isVisible(), true);
-  assert.equal(await page.locator('#review-panel').isVisible(), false);
+  await page.locator('#site-language').selectOption('English');
+  await pickWarning(page, 'Heat Warning');
+  await openDetails(page, '#english-disclosure');
+  assert.match(await page.locator('#original-text').innerText(), /Brazil/);
+  assert.equal(await page.locator('#city').inputValue(), '');
+  await page.locator('#language').fill('Portuguese');
+  await page.locator('#show-templates').click();
+  assert.match(await page.locator('#translated-text').innerText(), /calor/i);
+  assert.match(await page.locator('#translation-status').innerText(), /draft/i);
+  await page.locator('#report').click();
+  await page.locator('#correction').fill('Check the Brazil demo wording');
+  await page.locator('#save-report').click();
   await page.reload();
-  await page.locator('#coverage').waitFor();
-  assert.equal(await page.locator('#workspace').isVisible(), false);
+  await openDetails(page, '#feedback-details');
+  assert.match(await page.locator('#feedback').innerText(), /Brazil demo wording/);
   assert.equal(await country.inputValue(), 'Brazil');
+  await page.locator('#library-link').click();
+  await page.locator('.entry').filter({hasText:'Check the Brazil demo wording'}).waitFor();
+  await page.goto(new URL('translate.html?country=AR', site).href);
+  assert.equal(await page.locator('.entry').filter({hasText:'Check the Brazil demo wording'}).count(), 0);
+  await page.goto(new URL('index.html', site).href);
+  await page.locator('#top-table tbody tr').first().waitFor();
+  assert.equal(await page.locator('#map').isVisible(), false);
+  assert.equal(await page.locator('#map-coverage').isVisible(), true);
+  for (const path of ['index.html','translate.html','about.html','check.html']) {
+    await page.locator('header nav a[href="' + path + '"]').click();
+    await page.waitForURL(url => url.pathname.endsWith('/' + path));
+    await assertNavigation(page);
+    assert.equal(await page.locator('main').isVisible(), true);
+  }
+}
+
+async function checkCountyWithoutCity(page) {
+  await page.goto(new URL('check.html?country=US&region=06&county=06085&lang=English&template=Fire%20Warning', site).href);
+  await page.locator('#workspace').waitFor();
+  assert.equal(await page.locator('#county').inputValue(), 'Santa Clara County, California');
+  assert.equal(await page.locator('#city').inputValue(), '');
+  assert.equal(await page.locator('#city').evaluate(el => el.required), false);
+  assert.match(await page.locator('label[for=city]').innerText(), /optional/i);
+  assert.match(await page.locator('#translated-text').innerText(), /Santa Clara County/);
+  const [color, background] = await page.locator('#warning-toggle').evaluate(el => {
+    const style = getComputedStyle(el);
+    return [style.color, style.backgroundColor];
+  });
+  assert.equal(color, 'rgb(255, 255, 255)');
+  assert.ok(background !== color && background !== 'rgba(0, 0, 0, 0)');
+  await page.locator('#city').fill('Sunnyvale');
+  await page.locator('#city').press('Tab');
+  assert.match(await page.locator('#translated-text').innerText(), /Sunnyvale/);
+  await page.locator('#city').fill('');
+  await page.locator('#city').press('Tab');
+  assert.match(await page.locator('#translated-text').innerText(), /Santa Clara County/);
+  assert.doesNotMatch(await page.locator('#translated-text').innerText(), /Sunnyvale/);
 }
 
 async function checkSlowCountyLoad(browser) {
@@ -290,6 +350,7 @@ async function exercise(page) {
     await page.setViewportSize({ width, height: 844 });
     await verifyPhoneLayout(page);
     if (width === 1280) {
+      await page.waitForFunction(() => getComputedStyle(document.querySelector('.reader')).transform === 'none');
       const aside = await page.locator('#area-sidebar').boundingBox();
       const warning = await page.locator('#comparison').boundingBox();
       assert.ok(aside.x + aside.width <= warning.x + 1 || warning.x + warning.width <= aside.x + 1,
@@ -306,7 +367,8 @@ async function exercise(page) {
   assert.equal(await page.locator('html').getAttribute('lang'), 'en');
   assert.match(await page.locator('[data-language-notice]').innerText(), /English/i);
   assert.match(await page.locator('#translation-status').innerText(), /no translation|unavailable|missing/i);
-  assert.equal(await page.locator('#match').isVisible(), false);
+  assert.equal(await page.locator('#match').isVisible(), true);
+  assert.equal(await page.locator('#match').isDisabled(), true);
   await page.locator('#library-link').click();
   await page.waitForURL(/translate\.html/);
   await page.reload();
@@ -389,9 +451,10 @@ async function main() {
       } }] },
     }));
     await exercise(page);
+    await checkCountyWithoutCity(page);
     await checkSlowCountyLoad(browser);
     assert.deepEqual(errors, [], 'The browser reported an uncaught error');
-    console.log('Passed: worldwide country search, US city examples, Canadian bilingual warnings and library round trip, warning drawer, anonymous reports, 200% text, RTL, versioning, and live-feed isolation.');
+    console.log('Passed: county-only and country-only demos, city overrides, country-specific reviews, map coverage, localized navigation, warning drawer, 200% text, and live-feed isolation.');
   } finally {
     await browser.close();
   }

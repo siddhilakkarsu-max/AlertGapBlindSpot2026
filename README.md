@@ -42,10 +42,10 @@ not count people who will miss a future alert.
 
 ## Run it
 
-The **Check an alert translation** button opens `check.html`. Type or browse a country, choose a region and enter a city.
-The picker uses the 250 countries and areas from the AlertGap source catalog. The US and Canada have demo warnings.
+The **Check an alert translation** button opens `check.html`. Choose a country and language. You can add a region, US county, or city. Leaving the city blank uses the most specific area already selected.
+All 250 entries in the source catalog have examples. The US and Canada use government wording. The other 248 use AlertGap flood and heat examples based on IFRC preparedness guidance. Their bundled translations start as drafts for community review.
 For 126 other countries and areas, Sources links to the issuing agency's record in the World Meteorological Organization directory.
-In the US, adding a county sorts the 18 warnings by available local hazard scores. Canadian provinces and territories have 20 pilot cities.
+In the US, adding a county sorts the 18 warnings by available local hazard scores. The Canadian city field suggests 20 cities and also accepts typed names.
 **Pick a warning** opens a side panel with every example for that country. Choosing one returns to the warning in the selected language.
 The checker remembers the city, language and warning. Other language choices without interface translations use an
 explicit English interface fallback. Warning translation availability is tracked separately.
@@ -58,7 +58,7 @@ The importer skips rows with mismatched fields and two Spanish warning rows with
 See `scripts/import_fcc_translations.py` to reproduce the import. Two Ilocano examples (fire and earthquake)
 start as AI drafts. They need fluent-speaker review. County census data suggests language groups;
 the resident chooses their language. The Canadian pilot uses bilingual government excerpts for [tornado](https://www.canada.ca/en/services/environment/weather/severeweather/severe-thunderstorms-tornadoes.html) and [blizzard](https://www.canada.ca/en/services/environment/weather/severeweather/weather-alerts.html) warnings.
-Canadian examples use the selected city. City-level hazard rankings and live Canadian alerts are outside this pilot.
+Canadian examples use the selected area. City-level hazard rankings and live Canadian alerts are outside this pilot.
 
 Reports are saved in the current browser. A reviewer can download a report or open a GitHub issue draft
 to send it to the team. Community approvals use distinct self-entered names. A wording edit starts a

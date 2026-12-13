@@ -1,6 +1,9 @@
 // Interface copy only. Government messages and community submissions retain their original wording.
 // Entries are ordered Ilocano, Spanish, Arabic.
 window.AlertGapSiteCopy = {
+  "The gap map and county data cover the United States. You can still search the US data below.": ["Ti mapa ken dagiti datos ti kondado ket para iti Estados Unidos. Mabalinmo latta a biruken dagiti datos ti US iti baba.","El mapa y los datos por condado cubren Estados Unidos. Puedes buscar en esos datos más abajo.","تغطي الخريطة وبيانات المقاطعات الولايات المتحدة. يمكنك البحث في هذه البيانات أدناه."],
+  "The map image could not load. You can still search for a county.": ["Saan a nalukatan ti ladawan ti mapa. Mabalinmo latta ti agbiruk iti kondado.","No se pudo cargar la imagen del mapa. Puedes buscar un condado.","تعذّر تحميل صورة الخريطة. لا يزال بإمكانك البحث عن مقاطعة."],
+  "Search above for a US county.": ["Birukem iti ngato ti kondado iti Estados Unidos.","Busca arriba un condado de Estados Unidos.","ابحث أعلاه عن مقاطعة أمريكية."],
   "AlertGap: about": ["Maipapan iti AlertGap","Acerca de AlertGap","عن AlertGap"],
   "AlertGap: community translation library": ["AlertGap · Pagurnongan dagiti patarus","AlertGap · Biblioteca de traducciones","AlertGap · مكتبة الترجمات"],
   "AlertGap: who emergency alerts will still miss": ["AlertGap · Mapa dagiti pagsasao ken ballaag","AlertGap · Mapa de idiomas y alertas","AlertGap · خريطة اللغات والتنبيهات"],

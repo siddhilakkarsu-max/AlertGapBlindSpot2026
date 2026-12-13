@@ -1,4 +1,6 @@
 window.AlertGapLibraryCopy = {
+  "AlertGap example in English": ["Pagarigan ti AlertGap iti Ingles", "Ejemplo de AlertGap en inglés", "مثال من AlertGap بالإنجليزية"],
+  "Keep [LOCATION] for the selected area.": ["Bay-am ti [LOCATION] para iti napili a lugar.", "Conserva [LOCATION] para la zona elegida.", "أبقِ [LOCATION] للمنطقة المحددة."],
   "Canadian example in English": ["Pagarigan ti Canada iti Ingles", "Ejemplo canadiense en inglés", "مثال كندي بالإنجليزية"],
   "Keep [LOCATION] so the checker can insert the city.": ["Bay-am ti [LOCATION] tapno maiserrek ti siudad.", "Conserva [LOCATION] para que la aplicación inserte la ciudad.", "أبقِ [LOCATION] لكي يضع التطبيق اسم المدينة مكانها."],
   "All alerts are approved for this language.": ["Naaprobaran amin a ballaag iti daytoy a pagsasao.", "Todos los avisos están aprobados en este idioma.", "تم اعتماد جميع التحذيرات بهذه اللغة."],

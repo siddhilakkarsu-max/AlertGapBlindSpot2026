@@ -1,6 +1,17 @@
 // Interface labels for the checker: Ilocano, Spanish, Arabic. Advisory text
 // comes separately from the FCC or the versioned translation library.
 window.AlertGapCheckCopy = {
+  "Flood warning": ["Ballaag maipapan iti layus", "Aviso de inundación", "تحذير من فيضان"],
+  "Heat warning": ["Ballaag maipapan iti nakaro a pudot", "Aviso de calor", "تحذير من الحر"],
+  "IFRC preparedness guidance": ["Dagiti pagannurotan ti IFRC iti panagsagana", "Guía de preparación de la Federación Internacional de la Cruz Roja y de la Media Luna Roja", "إرشادات التأهب من الاتحاد الدولي لجمعيات الصليب الأحمر والهلال الأحمر"],
+  "AlertGap example": ["Pagarigan ti AlertGap", "Ejemplo de AlertGap", "مثال من AlertGap"],
+  "Check the area and language.": ["Kitaem ti lugar ken pagsasao.", "Revisa la zona y el idioma.", "تحقق من المنطقة واللغة."],
+  "City or town (optional)": ["Siudad wenno ili (no kayatmo)", "Ciudad o localidad (opcional)", "المدينة أو البلدة (اختياري)"],
+  "Region (optional)": ["Rehion (no kayatmo)", "Región (opcional)", "المنطقة (اختياري)"],
+  "State or territory (optional)": ["Estado wenno teritorio (no kayatmo)", "Estado o territorio (opcional)", "الولاية أو الإقليم (اختياري)"],
+  "Province or territory (optional)": ["Probinsia wenno teritorio (no kayatmo)", "Provincia o territorio (opcional)", "المقاطعة أو الإقليم (اختياري)"],
+  "All provinces and territories": ["Amin a probinsia ken teritorio", "Todas las provincias y territorios", "كل المقاطعات والأقاليم"],
+  "Leave blank to use {place}.": ["Bay-am a blangko tapno mausar ti {place}.", "Deja este campo vacío para usar {place}.", "اترك الحقل فارغًا لاستخدام {place}."],
   "Canadian warning examples": ["Dagiti pagarigan ti ballaag iti Canada", "Ejemplos de avisos de Canadá", "أمثلة للتحذيرات الكندية"],
   "Canadian provinces, territories and cities": ["Dagiti probinsia, teritorio ken siudad ti Canada", "Provincias, territorios y ciudades de Canadá", "مقاطعات كندا وأقاليمها ومدنها"],
   "Government wording": ["Sasao ti gobierno", "Texto del gobierno", "نص حكومي"],

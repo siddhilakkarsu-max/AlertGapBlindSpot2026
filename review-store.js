@@ -164,7 +164,7 @@ window.AlertGapReviews = (() => {
 
   function reviewReference(input) {
     if (!clean(input.key) || !clean(input.english) || !clean(input.translation) || !clean(input.language) ||
-        !clean(input.type) || !["official","draft"].includes(input.source)) throw Error("Select an alert and language first.");
+        !clean(input.type) || !["official","draft","example"].includes(input.source)) throw Error("Select an alert and language first.");
     const event = {...feedback(input, input.translation), key: input.key, english: input.english, translation: input.translation,
       type: input.type, language: input.language, source: input.source, templateVersion: input.templateVersion || templateVersion};
     const rows = read(referenceKey);

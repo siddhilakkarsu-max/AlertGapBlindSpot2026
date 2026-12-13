@@ -10,3 +10,21 @@ body:not(.checker) main :is(.intro, .note, label), body:not(.checker) main.narro
 body:not(.checker) main { overflow-wrap: anywhere; }
 body:not(.checker) .layout > * { max-width: 100%; box-sizing: border-box; }
 body:not(.checker) textarea, body:not(.checker) input { text-align: start; }
+
+header nav { min-inline-size: 0; max-inline-size: 100%; }
+header nav a { overflow-wrap: anywhere; }
+@media (max-width: 52rem) {
+  body:not(.checker) header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: .25rem .65rem;
+    padding: .55rem 1rem;
+  }
+  body:not(.checker) header .site-locale {
+    grid-column: 2; grid-row: 1;
+    justify-self: end; justify-content: flex-end; min-width: 0;
+  }
+  body:not(.checker) header nav { grid-column: 1 / -1; }
+  header nav a { display: inline-flex; align-items: center; min-block-size: 2.75rem; box-sizing: border-box; }
+}

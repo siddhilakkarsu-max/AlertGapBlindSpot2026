@@ -10,12 +10,14 @@
   const prefKey = "alertgap-check-preferences";
   const same = value => value.trim().normalize("NFKC").toLowerCase();
   const langCodes = { ilocano: "ilo", ilokano: "ilo", spanish: "es", english: "en", french: "fr", german: "de",
-    arabic: "ar", russian: "ru", italian: "it", korean: "ko", vietnamese: "vi", hindi: "hi", tagalog: "tl",
+    arabic: "ar", russian: "ru", italian: "it", korean: "ko", vietnamese: "vi", hindi: "hi", tagalog: "tl", japanese: "ja", swahili: "sw",
     portuguese: "pt", "haitian creole": "ht", "chinese (simplified)": "zh-Hans", "chinese (traditional)": "zh-Hant" };
   let area, usTemplates, loadingUS, usFailed = false;
-  let localEvidence = {}, locationChoice, language, selected, shown;
+  let localEvidence = {}, locationChoice, displayPlace, language, selected, shown;
   const canada = window.AlertGapCanada;
-  const provider = () => locationChoice.country === "CA" ? canada : catalog;
+  const world = window.AlertGapWorld;
+  const providerFor = country => country === "US" ? catalog : country === "CA" ? canada : world;
+  const provider = () => providerFor(locationChoice.country);
   const optionalRead = () => {
     try { return JSON.parse(localStorage.getItem(prefKey)) || {}; } catch { return {}; }
   };
@@ -46,7 +48,7 @@
     const countyGroups = place ? place.documented.groups.concat(place.possible.groups)
       .filter(([, count]) => count > 0).sort((a,b) => b[1] - a[1]) : [];
     const examples = [...new Set(countyGroups.flatMap(([code]) => AlertGapCounties.examples[code] || []))];
-    const choices = [...new Set([...named, ...examples, ...(area.country() === "CA" ? canada.languages : []), "English", ...catalog.languages])];
+    const choices = [...new Set([...named, ...examples, "English", ...providerFor(area.country()).languages, ...catalog.languages])];
     $("languages").replaceChildren(...choices.map(l => new Option(l)));
     $("suggestions").textContent = named.length ? t("Local language example: {languages}.", {languages: named.join(", ")}) : t("Enter your language.");
   }
@@ -97,10 +99,10 @@
     const nativeName = $("site-language")?.selectedOptions[0]?.textContent;
     return nativeName || language;
   }
-  function applySettings(type) {
+  function applySettings(type, editingArea = false) {
     const country = area.country();
     const isUS = country === "US";
-    const supported = isUS || country === "CA";
+    const supported = Boolean(country);
     const value = $("language").value.trim();
     settingLanguage = true;
     try { if (value) locale.setLanguage(value); } finally { settingLanguage = false; }
@@ -108,11 +110,11 @@
     $("retry").hidden = true;
     document.querySelectorAll("[data-sources-for]").forEach(row => { row.hidden = row.dataset.sourcesFor !== country; });
     $("template-source").parentElement.hidden = !supported;
-    $("template-source").textContent = t(isUS ? "FCC warning templates" : "Canadian warning examples");
+    $("template-source").textContent = t(isUS ? "FCC warning templates" : country === "CA" ? "Canadian warning examples" : "IFRC preparedness guidance");
     if (supported) {
-      const sources = isUS ? catalog : canada;
+      const sources = providerFor(country);
       const currentType = locationChoice?.country === country && selected ? selected.type :
-        (isUS ? "Fire Warning" : canada.templates[0].type);
+        (isUS ? "Fire Warning" : sources.templates[0].type);
       $("template-source").href = sources.source(currentType).url;
     }
     $("translation-source-row").hidden = true;
@@ -126,42 +128,49 @@
     const place = isUS ? area.search.resolve() : null;
     const choices = {country, region: area.region(), county: place?.fips || "", city: area.city()};
     suggestLanguages();
-    if (!supported || !value || !choices.city || !(choices.region || place) || (isUS && $("county").value && !place)) {
+    if (!supported || !value || (isUS && $("county").value.trim() && !place)) {
       hideWarnings();
       if (country) saveChoices(choices);
       return false;
     }
+    if (place && !editingArea) $("county").value = area.search.label(place);
     const samePlace = locationChoice && Object.keys(choices).every(key => choices[key] === locationChoice[key]);
     if (samePlace && language === locale.language() && !$("workspace").hidden && !type) {
       if (shown) displayWording();
       return true;
     }
-    const keepType = type || (samePlace ? selected?.type : null);
+    const sameCatalogAndRisk = locationChoice?.country === country && locationChoice.county === choices.county;
+    const keepType = type || (sameCatalogAndRisk ? selected?.type : null);
+    const switchingLanguage = samePlace && language !== locale.language();
+    const keepOriginalOpen = switchingLanguage && $("english-disclosure").open;
+    const keepDrawerOpen = switchingLanguage && $("workspace").hasAttribute("data-drawer-open");
     locationChoice = choices;
     language = locale.language();
-    if (place) $("county").value = area.search.label(place);
+    displayPlace = area.placeName();
     $("language").value = language;
-    $("area-summary").textContent = choices.city + " · " + displayLanguage();
+    $("area-summary").textContent = displayPlace + " · " + displayLanguage();
     $("saved-settings").hidden = false;
     $("setup-status").textContent = "";
-    const templates = isUS ? usTemplates : canada.templates;
+    const templates = isUS ? usTemplates : provider().templates;
     ranked = provider().ranks(place, templates);
     selected = templates.find(item => item.type === keepType) || ranked[0].template;
     setWarningDrawer(false);
     $("workspace").hidden = false;
     renderChoices();
     showTemplate();
+    if (keepOriginalOpen) $("english-disclosure").open = true;
+    if (keepDrawerOpen) setWarningDrawer(true);
     return true;
   }
   function resolveWording(template) {
     const name = catalog.canonicalLanguage(language);
-    const reference = locationChoice.country === "CA" ? canada.translation(template.type, name) : ["english", "en"].includes(same(name)) ?
+    const reference = locationChoice.country !== "US" ? provider().translation(template.type, name) : ["english", "en"].includes(same(name)) ?
       {kind: "official", text: template.english, version: "FCC DA 25-12", source: catalog.source(template.type).agency,
         url: catalog.source(template.type).url} : catalog.translation(template.type, name);
     const keyParts = [template.type, reference?.version, same(name)];
     if (locationChoice.country !== "US") keyParts.unshift(locationChoice.country);
     const key = reference && JSON.stringify(keyParts);
-    if (reference?.kind === "official") return {reference, key};
+    if (reference?.kind === "official" || reference?.kind === "example") return {reference, key};
     const slots = text => (text.match(/\[[^\[\]]+\]/g) || []).sort().join("|");
     const expectedFields = slots(template.english);
     const available = reviews.list().filter(r => (r.country || "US") === locationChoice.country && r.type === template.type && r.english === template.english &&
@@ -172,7 +181,8 @@
       || Number(String(b.id) === requested) - Number(String(a.id) === requested)
       || Number(reviews.status(a) === "flagged") - Number(reviews.status(b) === "flagged") || b.id - a.id);
     if (available.length) return {record: available[0]};
-    if (reference?.kind === "draft") return {record: reviews.ensureDraft({key, type: template.type, language: name,
+    if (reference?.kind === "draft") return {record: reviews.ensureDraft({key, country: locationChoice.country,
+      templateVersion: template.version, type: template.type, language: name,
       english: template.english, translation: reference.text, submitter: "AlertGap draft", sourceUrl: reference.url})};
     return null;
   }
@@ -232,7 +242,12 @@
     const reference = shown?.reference;
     const sourceLink = $("translation-source");
     $("translation-source-row").hidden = true;
-    $("review-panel").hidden = !shown;
+    $("review-panel").hidden = false;
+    $("report").disabled = $("match").disabled = !shown;
+    if (!shown) {
+      $("feedback").replaceChildren();
+      $("feedback-details").hidden = true;
+    }
     $("library-link").textContent = shown ? t("Open translation library") : t("Submit a translation");
     let status = t("No translation yet.");
     if (record) {
@@ -243,13 +258,13 @@
       status = t(label) + (record.seedKey && record.version === 1 ? " · " + t("AI draft") : "") + (record.dialect ? " · " + record.dialect : "");
       if (record.sourceUrl) { sourceLink.href = record.sourceUrl; $("translation-source-row").hidden = false; }
     } else if (reference) {
-      status = t(locationChoice.country === "CA" ? "Government wording" : "Official translation");
+      status = t(reference.kind === "example" ? "AlertGap example" : locationChoice.country === "CA" ? "Government wording" : "Official translation");
       sourceLink.href = reference.url;
       $("translation-source-row").hidden = false;
     }
     $("translation-status").textContent = status;
     const text = record?.translation || reference?.text;
-    $("translated-text").textContent = text ? provider().render(text, locationChoice.city) : "";
+    $("translated-text").textContent = text ? provider().render(text, displayPlace) : "";
     if (!text) $("english-disclosure").open = true;
     $("translated-text").lang = langCodes[same(catalog.canonicalLanguage(language))] || "";
     if (shown) {
@@ -258,7 +273,7 @@
     }
   }
   function libraryLink(lang) {
-    return "translate.html?" + new URLSearchParams({...locationChoice, name: locationChoice.city, lang, template: selected.type});
+    return "translate.html?" + new URLSearchParams({...locationChoice, name: displayPlace, lang, template: selected.type});
   }
   function showTemplate() {
     if (!selected) return;
@@ -268,7 +283,7 @@
     $("comparison").hidden = false;
     $("example-title").textContent = warningName(selected.type);
     $("english-disclosure").open = false;
-    $("original-text").textContent = provider().render(selected.english, locationChoice.city);
+    $("original-text").textContent = provider().render(selected.english, displayPlace);
     $("language-title").textContent = displayLanguage();
     $("library-link").href = libraryLink(catalog.canonicalLanguage(language));
     resetReview();
@@ -319,7 +334,7 @@
         shown.record = reviews.review({...data, id: shown.record.id, version: shown.record.version});
       } else {
         reviews.reviewReference({...data, key: shown.key, english: selected.english, translation: shown.reference.text,
-          type: selected.type, language, source: "official", templateVersion: shown.reference.version});
+          type: selected.type, language, source: shown.reference.kind, templateVersion: shown.reference.version});
       }
       resetReview();
       displayWording();
@@ -342,9 +357,7 @@
     if (phrase) $("phrase").value = phrase;
   });
   $("lookup").addEventListener("alertgap:area-input", () => {
-    hideWarnings();
-    $("setup-status").textContent = "";
-    suggestLanguages();
+    applySettings(undefined, true);
   });
   $("lookup").addEventListener("alertgap:area-change", () => applySettings());
   $("warning-list").addEventListener("click", event => {
@@ -365,9 +378,6 @@
       setWarningDrawer(false, $("warning-toggle"));
     }
   });
-  $("language").addEventListener("input", () => {
-    if ($("language").value.trim() !== language) hideWarnings();
-  });
   $("language").addEventListener("change", () => applySettings());
   window.addEventListener("alertgap:language", () => {
     if (settingLanguage) return;
@@ -377,8 +387,8 @@
   $("lookup").addEventListener("submit", event => {
     event.preventDefault();
     if (applySettings()) $("example-title").focus();
-    else if (!$("setup-status").textContent && ["US", "CA"].includes(area.country()))
-      $("setup-status").textContent = t("Choose a region, city and language.");
+    else if (!$("setup-status").textContent && area.country())
+      $("setup-status").textContent = t("Check the area and language.");
   });
   async function loadUS(type) {
     if (loadingUS) return;

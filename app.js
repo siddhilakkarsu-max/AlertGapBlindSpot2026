@@ -15,18 +15,18 @@ const statusText = (el, key, args) => {
   el.textContent = t(key, args);
 };
 
-Promise.all([d3.json("data/counties.json"), d3.json(COUNTY_SHAPES)])
-  .then(([data, us]) => {
+d3.json("data/counties.json")
+  .then(data => {
     statusEl.removeAttribute("data-i18n");
     statusEl.textContent = "";
-    draw(data, us);
+    draw(data);
   })
   .catch(() => {
     statusEl.dataset.i18n = "County data could not load. Reload to try again.";
     AlertLocale.apply(statusEl);
   });
 
-function draw(data, us) {
+function draw(data) {
   GROUP_INFO = data.groups;
   const byFips = new Map(data.counties.map(c => [c.fips, c]));
   const maxPriority = d3.max(data.counties, c => c.priority) || 1;
@@ -34,6 +34,44 @@ function draw(data, us) {
   // Log scale, because a few big counties would otherwise wash out everything.
   const color = d3.scaleSequentialLog(d3.interpolateOrRd).domain([1, maxPriority]);
 
+  let pictureState = "empty";
+  const picture = document.getElementById("map-picture");
+  const coverage = document.getElementById("map-coverage");
+  const pictureError = document.getElementById("map-error");
+  function updatePicture() {
+    let country;
+    try { country = JSON.parse(localStorage.getItem("alertgap-check-preferences"))?.country; } catch { /* Default map. */ }
+    const covered = !country || country === "US";
+    coverage.hidden = covered;
+    picture.hidden = !covered || pictureState !== "ready";
+    pictureError.hidden = !covered || pictureState !== "failed";
+    if (!covered || pictureState !== "empty") return;
+    pictureState = "loading";
+    d3.json(COUNTY_SHAPES).then(us => {
+      drawCountyShapes(us, byFips, color);
+      pictureState = "ready";
+      updatePicture();
+    }).catch(() => { pictureState = "failed"; updatePicture(); });
+  }
+
+  updatePicture();
+  window.addEventListener("pageshow", updatePicture);
+  window.addEventListener("storage", event => {
+    if (event.key === "alertgap-check-preferences" || event.key === null) updatePicture();
+  });
+  drawLegend(color, maxPriority);
+  loadLive(byFips);
+  fillSearch(data.counties);
+  fillTable(data.counties.slice(0, 25));
+  window.addEventListener("alertgap:language", () => {
+    drawLegend(color, maxPriority);
+    fillTable(data.counties.slice(0, 25));
+    if (shownFips) showCounty(byFips.get(shownFips), true);
+    else if (searchEl.value.trim()) showCounty(null);
+  });
+}
+
+function drawCountyShapes(us, byFips, color) {
   const svg = d3.select("#map");
   const path = d3.geoPath();   // shapes are already projected (Albers USA)
 
@@ -58,6 +96,7 @@ function draw(data, us) {
     });
   }
   renderTitles();
+  window.addEventListener("alertgap:language", renderTitles);
 
   // State borders on top, for orientation.
   svg.append("path")
@@ -65,17 +104,6 @@ function draw(data, us) {
     .attr("class", "states")
     .attr("d", path);
 
-  drawLegend(color, maxPriority);
-  loadLive(byFips);
-  fillSearch(data.counties);
-  fillTable(data.counties.slice(0, 25));
-  window.addEventListener("alertgap:language", () => {
-    renderTitles();
-    drawLegend(color, maxPriority);
-    fillTable(data.counties.slice(0, 25));
-    if (shownFips) showCounty(byFips.get(shownFips), true);
-    else if (searchEl.value.trim()) showCounty(null);
-  });
 }
 
 function moe(x) {

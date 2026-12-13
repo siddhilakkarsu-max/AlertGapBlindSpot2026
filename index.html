@@ -33,8 +33,12 @@
 
     <div class="layout">
       <div class="map-box">
-        <svg id="map" viewBox="0 0 975 610" role="img"
-             aria-label="Map of US counties shaded by alert language gap" data-i18n-label="Map of US counties shaded by alert language gap"></svg>
+        <p id="map-coverage" hidden data-i18n>The gap map and county data cover the United States. You can still search the US data below.</p>
+        <div id="map-picture" hidden>
+          <svg id="map" viewBox="0 0 975 610" role="img"
+               aria-label="Map of US counties shaded by alert language gap" data-i18n-label="Map of US counties shaded by alert language gap"></svg>
+        </div>
+        <p id="map-error" role="status" hidden data-i18n>The map image could not load. You can still search for a county.</p>
         <div id="legend"></div>
         <p id="status" data-i18n>Loading data...</p>
       </div>
@@ -44,7 +48,7 @@
         <label for="search" data-i18n>Search</label>
         <input id="search" list="county-list" placeholder="e.g. Maui County, Hawaii" data-i18n-placeholder="e.g. Maui County, Hawaii">
         <datalist id="county-list"></datalist>
-        <div id="details"><p data-i18n>Click a county on the map, or search above.</p></div>
+        <div id="details"><p data-i18n>Search above for a US county.</p></div>
       </aside>
     </div>
 

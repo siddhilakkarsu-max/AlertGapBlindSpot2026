@@ -34,13 +34,14 @@ let savedArea = {};
 try { savedArea = JSON.parse(localStorage.getItem("alertgap-check-preferences")) || {}; } catch { /* New session. */ }
 const country = params.get("country") || (params.get("county") ? "US" : savedArea.country) || "US";
 const canadian = country === "CA";
+const demoCatalog = country === "US" ? null : canadian ? window.AlertGapCanada : window.AlertGapWorld;
 const city = params.has("city") ? params.get("city") : (params.get("county") ? "" : savedArea.city || "");
 const region = params.get("region") || (city === savedArea.city ? savedArea.region : "") || "";
 const fromCounty = params.get("county") ? { fips: params.get("county"), name: params.get("name") || params.get("county") } : null;
 let startLang = (params.get("lang") || "").trim();
 let items = [];
 function reload() {
-  try { items = store.list().filter(item => (item.country || "US") === (canadian ? "CA" : "US")); }
+  try { items = store.list().filter(item => (item.country || "US") === country); }
   catch { message(document.getElementById("io-msg"), "This browser could not load your saved translations."); }
 }
 reload();
@@ -87,17 +88,17 @@ SUGGESTED_LANGUAGES.forEach(l => $("language-list").appendChild(new Option(l)));
 function showTemplate() {
   const t = templates.find(t => t.type === typeSelect.value);
   englishBox.value = t ? t.english : "";
-  if (canadian && t) $("library-source").href = AlertGapCanada.source(t.type).url;
+  if (demoCatalog && t) $("library-source").href = demoCatalog.source(t.type).url;
 }
 typeSelect.addEventListener("change", showTemplate);
 
-if (canadian) {
-  message($("english-label"), "Canadian example in English");
-  message($("field-note"), "Keep [LOCATION] so the checker can insert the city.");
-  message($("library-source"), "Canadian warning examples");
+if (demoCatalog) {
+  message($("english-label"), canadian ? "Canadian example in English" : "AlertGap example in English");
+  message($("field-note"), "Keep [LOCATION] for the selected area.");
+  message($("library-source"), canadian ? "Canadian warning examples" : "IFRC preparedness guidance");
   $("us-library-sources").parentElement.hidden = true;
 }
-const templateData = canadian ? Promise.resolve({templates: AlertGapCanada.templates}) :
+const templateData = demoCatalog ? Promise.resolve({templates: demoCatalog.templates}) :
   fetch("data/fcc_templates.json").then(r => { if (!r.ok) throw Error("Unavailable"); return r.json(); });
 templateData
   .then(d => {
@@ -119,14 +120,14 @@ $("add-form").addEventListener("submit", e => {
   const submitter = $("submitter").value.trim();
   const result = $("add-msg");
   try {
-    const item = store.submit({country: canadian ? "CA" : "US", type: typeSelect.value, english: englishBox.value,
+    const item = store.submit({country, type: typeSelect.value, english: englishBox.value,
       templateVersion: templates.find(entry => entry.type === typeSelect.value)?.version,
       language: $("language").value, dialect: $("dialect").value, translation: $("translation").value,
       sourceUrl: $("source-url").value, submitter});
     reload();
     $("translation").value = "";
     message(result, "Saved in this browser for review.");
-    const query = new URLSearchParams({country: canadian ? "CA" : "US", lang: item.language, template: item.type, record: String(item.id)});
+    const query = new URLSearchParams({country, lang: item.language, template: item.type, record: String(item.id)});
     if (region) query.set("region", region);
     if (city) query.set("city", city);
     if (fromCounty) query.set("county", fromCounty.fips);
@@ -286,8 +287,8 @@ function render() {
 
 function showContext() {
   if (startLang) $("language").value = startLang;
-  if (canadian && city) {
-    message($("context"), startLang ? "Translating for {county} into {language}." : "Translating for {county}.", {county:city,language:startLang});
+  if (demoCatalog && (params.get("name") || city)) {
+    message($("context"), startLang ? "Translating for {county} into {language}." : "Translating for {county}.", {county:params.get("name") || city,language:startLang});
     return;
   }
   if (!fromCounty) return;

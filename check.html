@@ -42,19 +42,19 @@
         <ul id="country-options" role="listbox" aria-label="Country" data-i18n-label="Country" hidden></ul>
         <p id="country-message" role="status"></p>
       </div>
-      <p id="coverage" role="status" hidden data-i18n>Warning examples are available for the United States and Canada only.</p>
       <fieldset id="us-fields">
-        <label id="region-label" for="region" data-i18n>State or territory</label>
+        <label id="region-label" for="region" data-i18n>State or territory (optional)</label>
         <select id="region"><option value="" data-i18n>All states and territories</option></select>
+        <input id="region-text" maxlength="100" autocomplete="off" dir="auto" hidden disabled>
         <div id="county-row">
           <label for="county" data-i18n>County (optional)</label>
           <input id="county" list="county-list" placeholder="Search by county name" data-i18n-placeholder="Search by county name" autocomplete="off">
           <datalist id="county-list"></datalist>
         </div>
-        <label for="city" data-i18n>City or town</label>
-        <input id="city" dir="auto" maxlength="100" required autocomplete="off">
+        <label for="city" data-i18n>City or town (optional)</label>
+        <input id="city" dir="auto" maxlength="100" autocomplete="off" aria-describedby="city-hint">
         <datalist id="city-list"></datalist>
-        <p id="city-hint" hidden data-i18n>Choose a city from the pilot list.</p>
+        <p id="city-hint" class="helper" hidden></p>
         <label for="language" data-i18n>Language</label>
         <input id="language" list="languages" placeholder="Type or choose a language" data-i18n-placeholder="Type or choose a language" required maxlength="100" dir="auto">
         <datalist id="languages"></datalist>
@@ -71,7 +71,7 @@
         <section id="comparison" aria-labelledby="example-title">
           <div class="example-head">
             <strong class="demo-label" data-i18n>Demo only</strong>
-            <button id="warning-toggle" class="secondary" type="button" aria-expanded="false" aria-controls="template-panel" data-i18n>Pick a warning</button>
+            <button id="warning-toggle" type="button" aria-expanded="false" aria-controls="template-panel" data-i18n>Pick a warning</button>
           </div>
           <h2 id="example-title" tabindex="-1"></h2>
           <div class="wording-meta">
@@ -146,6 +146,7 @@
   <script src="review-store.js"></script>
   <script src="template-data.js"></script>
   <script src="canada-pilot.js"></script>
+  <script src="world-examples.js"></script>
   <script src="check.js"></script>
 </body>
 </html>
