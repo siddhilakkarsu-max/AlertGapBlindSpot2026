@@ -87,7 +87,7 @@
       if (feed?.failed) key = "Alerts unavailable";
       else if (feed?.checked && Date.now() - feed.checked < 60000) {
         const active = (feed.snapshot.get(area.fips) || []).filter(alert => AlertGapLive.active(alert));
-        count = active.length;
+        count = AlertGapLive.group(active).length;
         next = Math.min(next,AlertGapLive.nextExpiry(active));
         key = "Active alerts: {count}";
       }
