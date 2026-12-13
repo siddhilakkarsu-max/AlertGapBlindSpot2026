@@ -1,6 +1,8 @@
 // Interface labels only and alert messages keep their agency wording
 (() => {
   const rows = {
+    "Weather alert":["Ballaag ti paniempo","Alerta meteorológica","تنبيه جوي","Alerte météo"],
+    "Translation unavailable in {language}.":["Saan a magun-od ti patarus iti {language}.","Traducción no disponible en {language}.","الترجمة غير متاحة باللغة المحددة ({language}).","Traduction indisponible en {language}."],
     "This area will open next time.":["Daytoy a lugar ti lukatan iti sumaruno a panagbisita.","Esta zona se abrirá la próxima vez.","ستفتح هذه المنطقة في الزيارة القادمة.","Ce lieu s’ouvrira à votre prochaine visite."],
     "Forget this area":["Lipaten daytoy a lugar","Olvidar esta zona","إزالة هذه المنطقة","Oublier ce lieu"],
     "Live alerts in your language":["Dagiti agdama a ballaag iti pagsasaom","Alertas en tu idioma","تنبيهات مباشرة بلغتك","Alertes en cours dans votre langue"],

@@ -12,6 +12,7 @@ window.ResidentAlerts = (() => {
   // Reads a saved value or nothing
   const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
   let previous = "";
+  let lastAttempt, generation, retryNeeded = false;
   // The saved country and county and alert language
   function selection() {
     const settings = read("alertgap-check-preferences") || {};
@@ -38,19 +39,65 @@ window.ResidentAlerts = (() => {
     const key = Object.keys(codes).find(k => k.toLowerCase() === folded);
     if (key) return codes[key];
     if (Object.hasOwn(aliases,folded)) return aliases[folded];
-    return /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(name) ? name : "";
+    if (!/^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(folded)) return "";
+    try { return new Intl.Locale(folded).toString(); } catch { return ""; }
   }
   // Formats a time for the site language
   const formatTime = value => new Date(value).toLocaleString(AlertLocale.code(), {year:"numeric", month:"short", day:"numeric", hour:"numeric", minute:"2-digit", timeZoneName:"short"});
+  // NWS timestamps carry the issuing area's offset. Keep it even when the viewer is travelling.
+  function warningPeriod(a, target) {
+    const start = a.onset || a.effective, end = a.ends || a.expires;
+    if (!Number.isFinite(Date.parse(end))) return null;
+    const locale = Intl.DateTimeFormat.supportedLocalesOf(target || []).length ? target : "en-CA";
+    const fmt = new Intl.DateTimeFormat(locale,{year:"numeric",month:"numeric",day:"numeric",
+      hour:"2-digit",minute:"2-digit",timeZone:"UTC"});
+    function stamp(value) {
+      const offset = /([+-])(\d{2}):(\d{2})$/.exec(value);
+      const minutes = offset ? (Number(offset[2])*60 + Number(offset[3]))*(offset[1] === "+" ? 1 : -1) : 0;
+      return {when:fmt.format(Date.parse(value) + minutes*60000),zone:minutes ? "UTC"+offset[0] : "UTC"};
+    }
+    const until = stamp(end), period = document.createElement("p");
+    if (Number.isFinite(Date.parse(start)) && Date.parse(start) < Date.parse(end)) {
+      const from = stamp(start);
+      period.textContent = (from.zone === until.zone ? from.when : from.when+" "+from.zone) + " – " + until.when+" "+until.zone;
+    } else {
+      period.textContent = AlertLocale.inLanguage(target,"Until {time}",{time:until.when+" "+until.zone});
+    }
+    period.dir = "auto";
+    return period;
+  }
   // Writes an alert headline and description and instructions into a box
-  function body(box, a, lang) {
+  function body(box, a, lang, summary) {
     const content = document.createElement("div");
     content.lang = lang;
     content.dir = "auto";
-    for (const key of ["headline","instruction","description"]) {
-      if (a[key]) text(content, key === "instruction" ? "strong" : "p", a[key]);
+    const emitted = new Set([summary, a.event].filter(Boolean).map(normalize));
+    for (const key of ["instruction","description"]) {
+      for (const paragraph of paragraphs(a[key])) {
+        const value = normalize(paragraph);
+        if (!emitted.has(value)) text(content, key === "instruction" ? "strong" : "p", paragraph);
+        emitted.add(value);
+      }
     }
     box.append(content);
+  }
+  const normalize = value => value.trim().replace(/\s+/g," ").toLowerCase();
+  const paragraphs = value => (value || "").trim().split(/\n\s*\n|\n(?=\s*[*•-]\s)/).filter(Boolean);
+
+  function showWording(box, wording, lang, attribution, period) {
+    box.replaceChildren();
+    box.lang = lang;
+    box.dir = "auto";
+    const description = paragraphs(wording.description);
+    const title = wording.event || wording.headline || AlertLocale.inLanguage(lang,"Weather alert");
+    text(box,"h3",title);
+    const summary = [wording.headline,description[0],paragraphs(wording.instruction)[0]].find(
+      value => value && normalize(value) !== normalize(title));
+    if (summary) text(box,"p",summary);
+    if (period) box.append(period);
+    if (wording.areaDesc && normalize(wording.areaDesc) !== normalize(summary || "")) text(box,"p",wording.areaDesc);
+    body(box,wording,lang,summary);
+    if (attribution) text(box,"small",attribution);
   }
   // The official weather service page for an alert or an empty string
   function officialURL(a) {
@@ -61,7 +108,7 @@ window.ResidentAlerts = (() => {
   // Only caches agency wording for alerts still active in this county and never machine output
   function cachedWording(url, target, wording) {
     const saved = read(cacheKey);
-    if (!url || !Array.isArray(saved?.alerts) || !saved.alerts.some(alert => officialURL(alert) === url)) return null;
+    if (!url || !Array.isArray(saved?.alerts) || saved.alerts.filter(alert => officialURL(alert) === url).length !== 1) return null;
     if (!wording) return saved.translations?.[url]?.[target] || null;
     saved.translations ||= {};
     saved.translations[url] ||= {};
@@ -69,28 +116,39 @@ window.ResidentAlerts = (() => {
     try { localStorage.setItem(cacheKey, JSON.stringify(saved)); } catch { /* Offline storage is optional. */ }
   }
   // Matches the language within the same alert message
-  async function translation(box, a, language, source, target, url) {
-    const t = AlertLocale.t;
+  async function translation(box, a, language, source, target, url, signal, county, period) {
+    const t = (key, params) => AlertLocale.inLanguage(target,key,params);
+    text(box,"h3",t("Weather alert"));
     const note = text(box, "p", t("Checking for a translation…"));
+    if (period) box.append(period);
+    const complete = wording => wording && (wording.description || wording.instruction) &&
+      (!a.description || wording.description) && (!a.instruction || wording.instruction);
     if (target && url) {
       // Shows the agency translation of an alert
       function displayAgency(wording) {
-        note.textContent = t("Agency translation") + " · " + language;
-        body(box,wording,target);
+        showWording(box,wording,target,t("Agency translation"),period);
       }
-      const saved = cachedWording(url,target);
-      if (saved) { displayAgency(saved); return; }
+      const agency = (a.agencyVariants || []).find(v => matches(v.language,target) && complete(v));
+      const saved = agency || cachedWording(url,target);
+      if (complete(saved)) { displayAgency(saved); return; }
       try {
-        const raw = await AlertGapLive.read(url,"application/cap+xml","text",8000);
+        const raw = await AlertGapLive.read(url,"application/cap+xml","text",5000,signal);
+        if (signal.aborted) return;
         const xml = new DOMParser().parseFromString(raw, "application/xml");
         const cap = xml.documentElement;
         // Reads one field from an alert message
         const field = (node, key) => [...node.children].find(x => x.localName === key)?.textContent.trim() || "";
         const candidates = [...cap.children].filter(el => el.localName === "info" && matches(field(el,"language") || "en-US", target));
-        const info = candidates.length === 1 ? candidates[0] : null;
+        const areas = info => [...info.children].filter(n => n.localName === "area");
+        const local = candidates.filter(info => areas(info).some(area => [...area.children].some(
+          n => n.localName === "geocode" && field(n,"valueName") === "SAME" && field(n,"value").slice(1) === county)));
+        const relevant = local.length ? local : candidates.filter(info => !areas(info).some(area =>
+          [...area.children].some(n => n.localName === "geocode" && field(n,"valueName") === "SAME")));
+        const info = relevant.length === 1 ? relevant[0] : null;
         if (cap.localName === "alert" && field(cap,"identifier") === decodeURI(url.split("/").pop()) && info) {
-          const wording = Object.fromEntries(["headline","description","instruction"].map(k => [k,field(info,k)]));
-          if ((wording.description || wording.instruction) && (!a.instruction || wording.instruction)) {
+          const wording = Object.fromEntries(["event","headline","description","instruction"].map(k => [k,field(info,k)]));
+          wording.areaDesc = areas(info).map(area => field(area,"areaDesc")).filter(Boolean).join("; ");
+          if (complete(wording)) {
             cachedWording(url,target,wording);
             displayAgency(wording);
             return;
@@ -98,35 +156,15 @@ window.ResidentAlerts = (() => {
         }
       } catch { /* Keep the source visible. */ }
     }
-    note.textContent = t("No verified translation in {language}.", {language});
-    if (!target || !source || !window.Translator) return;
-    const options = {sourceLanguage:source, targetLanguage:target};
-    let availability;
+    if (signal.aborted) return;
     try {
-      availability = await Translator.availability(options);
-      if (availability === "unavailable") return;
-    } catch { return; }
-    const button = text(box, "button", t("Translate on this device"));
-    button.type = "button";
-    button.onclick = async () => {
-      button.disabled = true;
-      let translator;
-      try {
-        note.textContent = t("Preparing translation…");
-        translator = await Translator.create(options);
-        const output = {};
-        for (const key of ["headline","description","instruction"]) {
-          if (a[key]) output[key] = await translator.translate(a[key]);
-        }
-        note.textContent = t("Machine translation — needs review") + " · " + language;
-        body(box,output,target);
-        button.remove();
-      } catch {
-        note.textContent = t("Translation unavailable. Read the original below.");
-        button.disabled = false;
-      } finally { translator?.destroy(); }
-    };
-    if (availability === "available") button.click();
+      const output = await AlertGapTranslation.translate(a,source,target,{signal});
+      if (!signal.aborted) showWording(box,output,target,t("Machine translation — needs review"),period);
+    } catch {
+      if (signal.aborted) return;
+      retryNeeded = true;
+      note.textContent = t("Translation unavailable in {language}.",{language});
+    }
   }
   // True if an alert language matches the one wanted
   function matches(source, target) {
@@ -138,20 +176,15 @@ window.ResidentAlerts = (() => {
     } catch { return source.toLowerCase() === target.toLowerCase(); }
   }
   // One warning card with the event and sender and area and end time and wording
-  function card(a, language) {
-    const article = document.createElement("article"), t = AlertLocale.t;
-    text(article,"h3",a.event);
-    text(article,"p",[a.senderName, a.areaDesc].filter(Boolean).join(" · "));
-    if (a.expires) text(article,"p",t("Until {time}", {time:formatTime(a.expires)}));
+  function card(a, language, signal, county) {
+    const article = document.createElement("article");
     const source = a.language || "en-US", target = languageCode(language), url = officialURL(a);
-    if (!matches(source,target)) {
-      const translated = document.createElement("div");
-      article.append(translated);
-      translation(translated, a, language, source, target, url);
-    }
-    text(article,"small",t("Original alert") + " · " + source);
-    body(article,a,source);
-    if (url) text(article,"a",t("National Weather Service")).href = url;
+    const box = document.createElement("div");
+    article.append(box);
+    const period = warningPeriod(a,target);
+    if (matches(source,target)) showWording(box,a,source,"",period);
+    else translation(box,a,language,source,target,url,signal,county,period);
+    if (url) text(article,"a",AlertLocale.inLanguage(target,"National Weather Service")).href = url;
     return article;
   }
   // Shows this county warnings and labels the last saved result if the feed is down
@@ -180,7 +213,9 @@ window.ResidentAlerts = (() => {
         const translations = {};
         for (const a of alerts) {
           const url = officialURL(a);
-          if (saved?.translations?.[url]) translations[url] = saved.translations[url];
+          if (saved?.translations?.[url] && saved.alerts.some(old => officialURL(old) === url &&
+              old.sent === a.sent && old.headline === a.headline && old.description === a.description &&
+              old.instruction === a.instruction && old.areaDesc === a.areaDesc)) translations[url] = saved.translations[url];
         }
         try { localStorage.setItem(cacheKey, JSON.stringify({county:p.county,name,time:checked,alerts,translations})); } catch { /* Storage full or disabled. */ }
       }
@@ -191,11 +226,18 @@ window.ResidentAlerts = (() => {
     document.getElementById("read-warnings").hidden = alerts.length === 0;
     document.getElementById("last-checked").textContent = time ? t("Last checked {time}.", {time:formatTime(time)}) : "";
     const signature = JSON.stringify([p,AlertLocale.code(),alerts]);
-    if (signature !== previous) {
+    if (signature !== previous || (retryNeeded && !failed && checked && checked !== lastAttempt)) {
       previous = signature;
-      list.replaceChildren(...alerts.map(a => card(a,p.language)));
+      lastAttempt = checked;
+      retryNeeded = false;
+      generation?.abort();
+      generation = new AbortController();
+      list.replaceChildren(...alerts.map(a => card(a,p.language,generation.signal,p.county)));
     }
     return AlertGapLive.nextExpiry(alerts);
   }
-  return {render, selection};
+  function prepare(language) {
+    if (typeof language === "string") AlertGapTranslation.prepare("en",languageCode(language));
+  }
+  return {render, selection, prepare};
 })();

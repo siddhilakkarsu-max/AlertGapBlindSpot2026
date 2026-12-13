@@ -100,7 +100,7 @@ Review submissions improve the shared translation library. Residents can read wa
 
 For optional email and text delivery, follow the [notification service setup guide](docs/NOTIFICATIONS.md). It covers hosting, sender accounts, scheduled checks, verification and unsubscribing.
 
-The live alerts page reads the National Weather Service's public alert feed for the chosen county while the page is open. When the alert itself includes the agency's translation, AlertGap shows it. Otherwise, supported browsers can translate on the device, labeled as machine translation, with the original always visible. The last successful result is saved on the device, so reopening the page offline shows it and marks current conditions as unknown. The feed does not cover every local evacuation order.
+The live alerts page reads the National Weather Service's public alert feed for the chosen county while the page is open. Each warning shows a summary and its wording in the selected alert language. AlertGap checks the agency's translation first, then the browser's translator. If neither can provide the wording, the page can send public warning text and language codes to [MyMemory](https://mymemory.translated.net/doc/spec.php). Machine translations are labeled. The link on each warning opens the NWS source. If translation is unavailable, the page says so. The device saves the last successful feed and available agency translations for offline reading and marks current conditions as unknown. The feed does not cover every local evacuation order.
 
 ## Who else works on this (what we searched)
 

@@ -20,36 +20,77 @@ window.AlertGapLive = (() => {
     }
     return soonest;
   }
+  function copyKey(feature, alert) {
+    // Compare the publication and its full footprint. One VTEC event can have
+    // different instructions for different forecast zones in the same county.
+    if (!alert.sent || !alert.event || !(alert.sender || alert.senderName) ||
+        !(alert.description || alert.instruction)) return null;
+    const {id, "@id": resource, ...publication} = alert;
+    return JSON.stringify([publication,feature.geometry ?? null],(key,value) =>
+      value && typeof value === "object" && !Array.isArray(value)
+        ? Object.fromEntries(Object.keys(value).sort().map(name => [name,value[name]])) : value);
+  }
+  function bulletinKey(id, feature, alert) {
+    if (!id) return null;
+    const sorted = values => [...new Set(values || [])].sort();
+    return JSON.stringify([id, sorted(alert.geocode?.SAME), sorted(alert.geocode?.UGC),
+      sorted(alert.affectedZones), sorted(alert.parameters?.VTEC), feature.geometry ?? null,
+      alert.eventCode, alert.category, alert.severity, alert.urgency, alert.certainty,
+      alert.effective, alert.onset, alert.ends, alert.expires]);
+  }
+  function attachVariant(entry, alert) {
+    const language = (alert.language || "en-US").toLowerCase();
+    if (language === (entry.alert.language || "en-US").toLowerCase() ||
+        entry.alert.agencyVariants?.some(item => item.language.toLowerCase() === language)) return;
+    const {event,headline,description,instruction,areaDesc,senderName} = alert;
+    const variant = {language:alert.language || "en-US",event,headline,description,instruction,areaDesc,senderName};
+    entry.alert.agencyVariants = [...(entry.alert.agencyVariants || []), variant];
+  }
   // Groups active alerts by county and drops ones replaced by an update or cancellation
   function index(features) {
-    const actual = features.map(f => f.properties).filter(a => a?.status === "Actual");
+    const actual = features.filter(f => f?.properties?.status === "Actual");
     const superseded = new Set();
-    for (const a of actual) {
+    for (const {properties:a} of actual) {
       if (["Update", "Cancel"].includes(a.messageType)) {
         for (const ref of a.references || []) superseded.add(canonical(ref.identifier || ref["@id"]));
       }
     }
-    const byCounty = new Map(), seen = new Set();
-    for (const a of actual) {
-      const id = canonical(a.id || a["@id"]);
-      if (!["Update","Alert"].includes(a.messageType) || !active(a) || (id && (seen.has(id) || superseded.has(id)))) continue;
-      if (id) seen.add(id);
-      for (const fips of new Set((a.geocode?.SAME || []).filter(s => /^\d{6}$/.test(s)).map(s => s.slice(1)))) {
+    const byCounty = new Map(), byBulletin = new Map(), byCopy = new Map();
+    for (const feature of actual) {
+      const a = feature.properties, id = canonical(a.id || a["@id"] || feature.id);
+      if (!active(a) || (id && superseded.has(id))) continue;
+      const bulletin = bulletinKey(id,feature,a), copy = copyKey(feature,a);
+      let entry = byBulletin.get(bulletin) || byCopy.get(copy);
+      if (!entry) entry = {alert:{...a, ...(id ? {id} : {})}, counties:new Set()};
+      else if (byBulletin.has(bulletin)) attachVariant(entry,a);
+      if (bulletin) byBulletin.set(bulletin,entry);
+      if (copy) byCopy.set(copy,entry);
+      for (const zone of a.geocode?.SAME || []) {
+        if (!/^\d{6}$/.test(zone)) continue;
+        const fips = zone.slice(1);
+        if (entry.counties.has(fips)) continue;
+        entry.counties.add(fips);
         if (!byCounty.has(fips)) byCounty.set(fips, []);
-        byCounty.get(fips).push(a);
+        byCounty.get(fips).push(entry.alert);
       }
     }
     return byCounty;
   }
   // Fetches a link with a time limit
-  async function read(url, accept, method, timeout) {
+  async function read(url, accept, method, timeout, signal) {
     const controller = new AbortController();
+    const abort = () => controller.abort();
+    if (signal?.aborted) abort();
+    else signal?.addEventListener("abort",abort,{once:true});
     const timer = setTimeout(() => controller.abort(),timeout);
     try {
       const response = await fetch(url,{headers:{Accept:accept},cache:"no-cache",signal:controller.signal});
       if (!response.ok) throw Error("Feed unavailable");
       return await response[method]();
-    } finally { clearTimeout(timer); }
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort",abort);
+    }
   }
   // Reads every page of warnings for the state or for the whole country
   async function snapshot(state) {

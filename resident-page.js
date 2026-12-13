@@ -21,6 +21,7 @@
   });
 
   function setAlertLanguage(language) {
+    if (navigator.userActivation?.isActive) ResidentAlerts.prepare(language);
     changing = true;
     try {
       AlertLocale.setLanguage(language, false);
@@ -291,6 +292,8 @@
     if (event.detail?.source !== "restore" && place.county && place.language !== AlertLocale.language()) {
       place.language = AlertLocale.language();
       rememberDraft();
+      rememberLiveArea(place);
+      if (navigator.userActivation?.isActive) ResidentAlerts.prepare(place.language);
     }
     showMessage(message);
     render();

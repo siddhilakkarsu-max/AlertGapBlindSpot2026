@@ -15,7 +15,7 @@
   const langCodes = { ilocano: "ilo", ilokano: "ilo", spanish: "es", english: "en", french: "fr", german: "de",
     arabic: "ar", russian: "ru", italian: "it", korean: "ko", vietnamese: "vi", hindi: "hi", tagalog: "tl", japanese: "ja", swahili: "sw",
     portuguese: "pt", "haitian creole": "ht", "chinese (simplified)": "zh-Hans", "chinese (traditional)": "zh-Hant" };
-  let area, usTemplates, loadingUS, usFailed = false;
+  let area, usTemplates, loadingUS, retryType, usFailed = false;
   let localEvidence = {}, shared = [], sharedOffline = false, wordingOffline = false;
   let locationChoice, displayPlace, language, selected, shown;
   const canada = window.AlertGapCanada;
@@ -334,8 +334,12 @@
     $("english-disclosure").open = false;
     $("original-text").textContent = provider().render(selected.english, displayPlace);
     $("language-title").textContent = displayLanguage();
-    $("library-link").href = libraryLink(catalog.canonicalLanguage(language));
     resetReview();
+    refreshWording();
+  }
+  function refreshWording() {
+    if (!selected || $("workspace").hidden || reviewKind) return;
+    $("library-link").href = libraryLink(catalog.canonicalLanguage(language));
     try {
       shown = resolveWording(selected);
       displayWording();
@@ -401,7 +405,11 @@
   });
   $("match").addEventListener("click", () => openReview("approve"));
   $("report").addEventListener("click", () => openReview("flag"));
-  $("cancel-review").addEventListener("click", () => { const trigger = reviewKind === "flag" ? "report" : "match"; resetReview(); $(trigger).focus(); });
+  $("cancel-review").addEventListener("click", () => { const trigger = reviewKind === "flag" ? "report" : "match"; resetReview(); refreshWording(); $(trigger).focus(); });
+  window.addEventListener("storage", event => {
+    if (event.key === "alertgap-translations" || event.key === "alertgap-reference-feedback" || event.key === null) refreshWording();
+  });
+  window.addEventListener("pageshow", event => { if (event.persisted) refreshWording(); });
   document.addEventListener("selectionchange", () => {
     const selection = window.getSelection();
     if (selection?.isCollapsed || !$("translated-text").contains(selection?.anchorNode) ||
@@ -447,10 +455,14 @@
   async function loadUS(type) {
     if (loadingUS) return;
     loadingUS = true;
+    retryType = type;
+    let sharedUnavailable = false;
     try {
-      const [data, info, local, published] = await Promise.all([json("data/counties.json"), json("data/fcc_templates.json"),
-        json("data/local_evidence.json").catch(() => ({counties:{}})), loadShared(() => { sharedOffline = true; }),
-        catalog.load().catch(() => { wordingOffline = true; })]);
+      const [data, info, local, published, officialReady] = await Promise.all([json("data/counties.json"), json("data/fcc_templates.json"),
+        json("data/local_evidence.json").catch(() => ({counties:{}})), loadShared(() => { sharedUnavailable = true; }),
+        catalog.load().then(() => true, () => false)]);
+      sharedOffline = sharedUnavailable;
+      wordingOffline = !officialReady;
       shared = published;
       usTemplates = info.templates;
       localEvidence = local.counties;
@@ -466,7 +478,7 @@
   $("retry").addEventListener("click", event => {
     event.preventDefault();
     usFailed = false;
-    applySettings();
+    applySettings(retryType);
   });
   const saved = optionalRead();
   const linkedCounty = params.get("county");
